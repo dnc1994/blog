@@ -1,0 +1,73 @@
+export const metadata = {
+  title: '搜索就是写作',
+  description: '如果创造力是个搜索问题，那 AI 已经让「生成候选」变得不要钱了。写作剩下的功夫都在备料上：是备料把搜索空间缩小的，所以别人用同一个模型也写不出同一篇文章。',
+  date: '2026.11.23',
+  tags: ['AI', 'Writing', 'Philosophy'],
+  language: 'zh',
+  translationId: 'the-search-is-the-writing',
+  chinese: true,
+}
+
+下面是我为了写这篇文章，在半夜十二点零一分发给 Claude 的 prompt。原文是英文，一字未改。
+
+> Many have framed creativity as the ability to find connections between seemingly irrelevant fields. Some have also framed it as a search problem (https://www.tengbao.me/blog/creativity-is-a-search-problem/, also think of numerous examples in the AI era, e.g. somebody generated all possible melodies with a given set of parameters and the task essentially becomes finding the right one; also there is the famous monkey typing example)
+>
+> I find my creative pursuits (mostly writing blogs) increasingly become like this. AI has made this much more clear, if people still had doubts earlier.
+>
+> This also reinforces https://swyx.io/writing-mise-en-place. My writing workflow now becomes like that, where I keep accumulating ideas and finding connections, and when the time is ripe I dump all of those into AI and refine it together (exactly what I am doing right now typing this prompt)
+>
+> I want to write a blog post about this. Brainstorm the approaches
+
+后面的内容，都是从这段 prompt 和几轮来回里长出来的。我现在的看法是，我写作的功夫如今都花在**备料**上：动笔之前的收集和串联，早在我打开对话框之前，就把「这篇文章可以写成什么样」的空间缩得很小了。换一个人用同一个模型，写不出这一篇，因为他备的料不一样。
+
+## 两种说法，一回事
+
+关于创造力，我最常听到的说法是把看起来不相干的领域连起来。Teng Bao 的 [Creativity Is a Search Problem](https://www.tengbao.me/blog/creativity-is-a-search-problem/) 给了另一种：所有可能的作品早就躺在一个大得离谱的空间里，创作就是靠启发式（heuristics）一轮一轮把这个空间缩小，直到剩下的东西够好。
+
+这两种说法讲的是同一件事。大多数启发式只让你在原地附近找。跨领域的联想也是一条启发式，只不过它把你送到很远的地方，一个研究你这个题目的人没理由去的地方。
+
+## 生成从来就是便宜的那一半
+
+[猴子敲打字机](https://en.wikipedia.org/wiki/Infinite_monkey_theorem)，敲得够久总能敲出一部《哈姆雷特》；博尔赫斯的[巴别图书馆](https://en.wikipedia.org/wiki/The_Library_of_Babel)里什么书都有。可从来没人把它们当成作者。
+
+还有一件真事。2020 年，Damien Riehl 和 Noah Rubin 写了个程序，把所有 8 个音、12 拍的旋律穷举了一遍，大约 680 亿条，然后[全部放进了公有领域](http://allthemusic.info/)。他们本来想说的是版权法的事。副产品是一块硬盘，这个长度的流行旋律全在里面，还没人写出来的也在，但没有哪个写歌的人因此丢了饭碗。
+
+语言模型对文字做了同样的事。二十个像样的开头，一分钟就有，可该留哪一个，并没有因此变容易。所以我关心的是一个人的启发式从哪儿来，因为模型给不了的正是这一部分。
+
+## 空间是在备料的时候缩小的
+
+swyx 的 [Mise en Place Writing](https://swyx.io/writing-mise-en-place) 借的是后厨的规矩：开火之前，料要先备齐。他把写作也拆成两段。备料（他叫 pre-writing）是平时随手做的事，想到什么就记下来，碰到相关的链接就挂上去；动笔是另一回事，因为东西都已经摆在台面上，写起来很快。
+
+在他那里，动笔仍然要花上几个小时。到我这儿，这一步基本没了：那段 prompt 发出去不到一刻钟，这篇文章的完整初稿就有了。
+
+我以前想错的是备料备出来的到底是什么。我以为笔记是食材，最后会进到菜里，可那段 prompt 里的句子几乎一句都没留下来。它装的是一串决定：哪两种说法其实是一回事，哪些例子算证据，它印证了别人的哪一篇文章，以及拿我自己的写作流程当案例。每一个决定都排除掉了数不清的文章。在我的厨房里，备料与其说是切洋葱，不如说是定下今晚吃什么。
+
+{/* TODO(Linghao): 这里补一个具体细节会更好，比如这些笔记平时放在哪儿，或者 Teng Bao 和 swyx 这两个链接在那天晚上之前已经躺了多久。 */}
+
+后面几轮来回也是这样。Claude 看完 prompt，给了六个可以写的角度，我只回了一句：六个都要，而且这段 prompt 本身必须放进文章里。这句话没给文章添一个字，却定了它的形状。
+
+还有个证据，说来有点好笑。这个博客有一份写作风格指南，其实是一张清单，每篇稿子写完都由 AI 照着过一遍。清单里检查新意的那一节，早就写着「创造力是个搜索问题」。这篇文章的论点，在我意识到它是一篇文章之前，就已经被我写进工具里了。
+
+## 什么叫熟了
+
+那段 prompt 里我最解释不清的，是「when the time is ripe」，时机成熟的时候。
+
+一开始，新记下的一条笔记放进十几篇文章里的哪一篇都行。等到新存的东西只放得进其中一篇，而且我能用一句话说出这些笔记的共同点，就算熟了。这一篇的那句话是：Teng Bao 和 swyx 讲的，正好是我每次写东西时做的那两半。
+
+这都是事后的描述。到底怎么判断，我其实没有一套办法。
+
+{/* TODO(Linghao): 这一节最该是你自己的话，我手里只有一个短语。可以换成或补上「熟了」到底是什么感觉，或者一堆始终没熟的笔记。 */}
+
+## 搜索这个说法漏掉了什么
+
+搜索默认空间和目标都是不动的。[Margaret Boden](https://en.wikipedia.org/wiki/Margaret_Boden) 把创造力分成两种，一种是在已有的概念空间里探索，一种是把空间本身改掉；被人记得最久的作品往往属于后一种，它们改变了什么算「好」。这个反驳我认为是对的，我也答不上来。一篇把另外两篇博客连起来的博客，算探索，我对此没什么不安。
+
+## 是谁在搜
+
+这篇文章里的句子大部分是 Claude 写的，所以「这是不是 AI 写的」很好回答，答案也没什么信息量。更有用的测试是模型不变，把备的料换掉。什么都不给，直接让它写一篇讲创造力和搜索的文章，会得到一篇像样的文章，但不是这一篇。把我那段 prompt 交给一个陌生人，我猜他写出来的会和这篇差不多。
+
+那段 prompt 一共 145 个英文单词，标点也乱。我觉得整篇文章里，它是最属于我的部分。
+
+---
+
+*生成式 AI 使用声明：本文由 Claude 根据英文版改写为中文。*
