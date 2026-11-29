@@ -70,6 +70,18 @@ const talks = (
   </>
 )
 
+// A circle squeezed into coarse blocks: detail lost at every edge, still unmistakably a circle.
+const ninetyFive = (
+  <>
+    {R(144).map((i) => {
+      const x = 8 + (i % 12) * 7
+      const y = 8 + Math.floor(i / 12) * 7
+      return (x + 3.5 - 50) ** 2 + (y + 3.5 - 50) ** 2 <= 36 ** 2 ? <rect key={i} x={x} y={y} width={6.4} height={6.4} fill={I} /> : null
+    })}
+    <circle cx={50} cy={50} r={36} fill="none" stroke={A} strokeWidth={1.2} />
+  </>
+)
+
 // One set of things, two ways of cutting it: the tree sorts by shape, the dashed arcs by fill.
 const taxonomy = (() => {
   const elbow = (px: number, py: number, cx: number, cy: number) => `M${px} ${py}V${(py + cy) / 2}H${cx}V${cy}`
@@ -936,6 +948,7 @@ export const COVERS: Record<string, Cover> = {
   'aie-code-summit-2026-best-talks': { palette: P.ink, layout: 'framed', art: talks },
   'taxonomy-differences-matter': { palette: P.paper, layout: 'inset', art: taxonomy },
   'memory-systems-should-be-evolved': { palette: P.sky, layout: 'bleed', art: evolve },
+  'freedom-of-95': { palette: P.teal, layout: 'inset', art: ninetyFive },
   'software-speciation': { palette: P.forest, layout: 'framed', art: speciation },
   'bespoke-flywheel': { palette: P.orange, layout: 'bleed', art: flywheel },
   'ai-memory-negative-space': { palette: P.navy, layout: 'framed', art: negativeSpace },
