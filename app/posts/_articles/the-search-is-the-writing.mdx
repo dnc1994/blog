@@ -1,0 +1,79 @@
+export const metadata = {
+  title: 'The Search Is the Writing',
+  description: 'If creativity is a search problem, AI made generating candidates free. What is left of writing is the pre-writing that shrinks the search space, which is why nobody else with the same model finds the same post.',
+  date: '2026.11.29',
+  tags: ['AI', 'Writing', 'Philosophy'],
+  language: 'en',
+  translationId: 'the-search-is-the-writing',
+  canonical: true,
+}
+
+Here is the note I typed into Claude a minute past midnight to start this post. I have not cleaned it up.
+
+> Many have framed creativity as the ability to find connections between seemingly irrelevant fields. Some have also framed it as a search problem (https://www.tengbao.me/blog/creativity-is-a-search-problem/, also think of numerous examples in the AI era, e.g. somebody generated all possible melodies with a given set of parameters and the task essentially becomes finding the right one; also there is the famous monkey typing example)
+>
+> I find my creative pursuits (mostly writing blogs) increasingly become like this. AI has made this much more clear, if people still had doubts earlier.
+>
+> This also reinforces https://swyx.io/writing-mise-en-place. My writing workflow now becomes like that, where I keep accumulating ideas and finding connections, and when the time is ripe I dump all of those into AI and refine it together (exactly what I am doing right now typing this prompt)
+>
+> I want to write a blog post about this. Brainstorm the approaches
+
+Everything below came out of that dump and a few rounds of back-and-forth. My view is that the essence of my writing now lives in the **pre-writing**: the collecting and connecting that had already narrowed the space of possible posts before I opened the chat. Someone else with the same model would not get this post, because their pre-writing is different.
+
+## A far connection is a long jump
+
+The account of creativity I hear most often is that it means connecting fields that look unrelated. Teng Bao's [Creativity Is a Search Problem](https://www.tengbao.me/blog/creativity-is-a-search-problem/) gives a different one: every possible work already sits somewhere in an enormous space, and creating is "using heuristics to iteratively reduce a large search space" until what remains is good enough.
+
+These describe the same activity. Most heuristics tell you to look near where you already are. A connection between distant fields is a heuristic that sends you somewhere far away, to a region nobody working on your topic has a reason to visit.
+
+## Generating was always the cheap half
+
+The [monkeys at their typewriters](https://en.wikipedia.org/wiki/Infinite_monkey_theorem) eventually produce Hamlet, and Borges's [Library of Babel](https://en.wikipedia.org/wiki/The_Library_of_Babel) holds every possible book. Neither has ever been mistaken for an author.
+
+There is also a version that actually happened. In 2020 Damien Riehl and Noah Rubin wrote a program that enumerated every 8-note, 12-beat melody, about 68 billion of them, and [released them into the public domain](http://allthemusic.info/). Their point was about copyright law. The side effect is a hard drive containing every pop hook of that shape, including the ones nobody has written yet, and it has not put a single songwriter out of work.
+
+Language models did the same thing to prose. I can have twenty competent openings in a minute, and knowing which one to keep did not get any cheaper. So the question I care about is where one person's heuristics come from, because that is the part the model does not supply.
+
+## Pre-writing is where the space shrinks
+
+swyx's [Mise en Place Writing](https://swyx.io/writing-mise-en-place) borrows the kitchen practice of preparing every ingredient before you cook. Pre-writing is a constant, low-intensity habit of capturing ideas and attaching links to them as they turn up; drafting is a separate sitting that goes fast because everything is already on the counter.
+
+In his version the drafting is still a block of hours. In mine it has mostly disappeared: a full draft of this post existed within a quarter of an hour of the dump.
+
+What I had wrong was what pre-writing produces. I thought of my notes as ingredients that would end up in the dish, but almost none of the dump's prose survived. What it contains is a list of decisions: which two framings are secretly one, which examples count as evidence, which other post this one reinforces, and that my own workflow is the case study. Each of those rules out an enormous number of possible posts. The prep, in my kitchen, is less about chopping onions than about deciding what is for dinner.
+
+{/* TODO(Linghao): one concrete detail here would help -- e.g. where these notes live, or how long the Teng Bao and swyx links had been sitting there before tonight. */}
+
+The back-and-forth worked the same way. Claude answered the dump with six angles the post could take, and I replied in one line that I wanted all six and that the dump itself had to be shown. That line added no sentences to the post, and it decided its shape.
+
+One more piece of evidence is a little funny. The style guide for this blog is a checklist an AI agent runs against every finished draft, and its section on novelty already says that creativity is a search problem. I had written this post's thesis into my tooling before I noticed it was a post.
+
+## Ripe means only one post is left
+
+The phrase in the dump I can explain least is "when the time is ripe."
+
+In search terms it is a stopping rule. Early on, a new note could belong to any of a dozen posts. The notes are ripe when the next thing I save only fits one, and I can say in a sentence what they have in common. For this post the sentence was that Teng Bao and swyx were describing the two halves of what I do every time I write.
+
+The same rule predicts what an early dump gets you. The model is handed a space I have not narrowed, and it answers from the middle of it, which is how you get a post anyone could have written.
+
+{/* TODO(Linghao): this section is the most "you" and I only had one phrase to go on. A real dump you sent too early, and what came back, would make the last paragraph evidence instead of a prediction. */}
+
+## "Isn't creativity more than search?"
+
+Search assumes the space and the target hold still. [Margaret Boden](https://en.wikipedia.org/wiki/Margaret_Boden) separates exploring a conceptual space from transforming it, and the works people remember longest tend to be the ones that changed what counted as good.
+
+I mostly agree, with one amendment. Inside the chat, the model explores the space the dump describes and mostly takes it as given. If the space gets chosen or bent, that happens earlier, when I decide that a post about kitchen prep belongs next to a hard drive of melodies. So the part of creativity that is more than search sits in the pre-writing too. This post only explores, and I would not claim more for it.
+
+## "Then why not just publish the dump?"
+
+If the pre-writing is the essence, the post starts to look like padding. I don't think it is, for two reasons.
+
+The dump only works on someone who already has my notes. "The famous monkey typing example" is a pointer to an argument, and a reader who does not share my pre-writing needs the argument itself. Writing is what turns a list of my decisions into something another person can follow and disagree with.
+
+The search also does not end when I send the dump; the space has only become small enough to finish. Between the first draft and this one, I sent a version back for being verbose, threw out a header that could have sat on top of any essay, and cut a sentence because it gave readers nothing. That was the same recognition at work, applied to drafts instead of notes.
+
+The dump is 145 words long and badly punctuated. The rest of this post is what it took for those 145 words to make sense to someone who is not me.
+
+---
+
+*Generative AI Usage Disclosure: Drafted by Claude from the note quoted at the top and the conversation that followed, then checked against my style guide.*
