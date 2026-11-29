@@ -933,9 +933,9 @@ const signal = (() => {
 export const COVERS: Record<string, Cover> = {
   'what-to-pursue-instead-of-happiness': { palette: P.yellow, layout: 'inset', art: signal },
   'aie-code-summit-2026-best-talks': { palette: P.ink, layout: 'framed', art: talks },
-  'freedom-of-95': { palette: P.teal, layout: 'inset', art: ninetyFive },
   'taxonomy-differences-matter': { palette: P.paper, layout: 'inset', art: taxonomy },
   'memory-systems-should-be-evolved': { palette: P.sky, layout: 'bleed', art: evolve },
+  'freedom-of-95': { palette: P.teal, layout: 'inset', art: ninetyFive },
   'software-speciation': { palette: P.forest, layout: 'framed', art: speciation },
   'bespoke-flywheel': { palette: P.orange, layout: 'bleed', art: flywheel },
   'ai-memory-negative-space': { palette: P.navy, layout: 'framed', art: negativeSpace },
