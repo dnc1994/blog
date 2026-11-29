@@ -70,27 +70,17 @@ const talks = (
   </>
 )
 
-// Ninety-five squares kept in the grid; the five let go drift free.
-const ninetyFive = (() => {
-  const gone = new Set([4, 17, 31, 58, 86])
-  const drift: [number, number, number][] = [[24, 12, -18], [41, 6, 12], [55, 15, -8], [68, 4, 22], [80, 13, -14]]
-  return (
-    <>
-      {R(100).map((i) => {
-        const x = 15 + (i % 10) * 7
-        const y = 27 + Math.floor(i / 10) * 7
-        return gone.has(i) ? (
-          <rect key={i} x={x + 0.4} y={y + 0.4} width={4.8} height={4.8} fill="none" stroke={I} strokeWidth={0.5} strokeDasharray="1 1" opacity={0.5} />
-        ) : (
-          <rect key={i} x={x} y={y} width={5.6} height={5.6} fill={I} />
-        )
-      })}
-      {drift.map(([x, y, r], i) => (
-        <rect key={i} x={x} y={y} width={5.6} height={5.6} fill={A} transform={`rotate(${r} ${x + 2.8} ${y + 2.8})`} />
-      ))}
-    </>
-  )
-})()
+// A circle squeezed into coarse blocks: detail lost at every edge, still unmistakably a circle.
+const ninetyFive = (
+  <>
+    {R(144).map((i) => {
+      const x = 8 + (i % 12) * 7
+      const y = 8 + Math.floor(i / 12) * 7
+      return (x + 3.5 - 50) ** 2 + (y + 3.5 - 50) ** 2 <= 36 ** 2 ? <rect key={i} x={x} y={y} width={6.4} height={6.4} fill={I} /> : null
+    })}
+    <circle cx={50} cy={50} r={36} fill="none" stroke={A} strokeWidth={1.2} />
+  </>
+)
 
 // One set of things, two ways of cutting it: the tree sorts by shape, the dashed arcs by fill.
 const taxonomy = (() => {
