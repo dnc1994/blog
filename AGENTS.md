@@ -92,7 +92,7 @@ Full reference: `docs/visual-style.md`. Essentials:
 
 - `/projects`: data in `app/projects/data.tsx` (logos in `logos.tsx`). The home page shows 3 random projects.
 - `/gallery`: photos in `app/gallery/data.ts`, hosted on R2 (`r2.linghao.io`), lightbox in `gallery-grid.tsx`.
-- `/lists`: curation hub (`app/lists/page.tsx`) with one folder per list (`ai-research`, `design`, `sci-fi`, `working-with-ai`), each with its own `data.ts`. Lists and their items are sorted alphabetically at render time, so data files can be in any order.
+- `/lists`: curation hub (`app/lists/page.tsx`) with one folder per list (`ai-research`, `design`, `games-and-interactives`, `sci-fi`, `working-with-ai`), each with its own `data.ts`. Lists and their items are sorted alphabetically at render time, so data files can be in any order.
 - `/resume`: content in `app/resume/source.ts`, rendering in `page.tsx`. The recruiter PDF's `resume-pdf/main.tex` is generated from the same source: after editing `source.ts`, run `npm run resume:tex` and commit `main.tex` too. See `docs/resume.md`.
 - Book covers: `/posts?view=books` shows posts as covers (`components/books-view.tsx`, lengths from `lib/books.ts`), and the home page shows the covers listed in `app/featured.ts`. Each post has a hand-drawn cover in `components/book-cover-art.tsx`, keyed by slug; a post without an entry gets a generic fallback cover, so add one to `COVERS` when publishing a post. Cover palettes are fixed artwork colours, exempt from the `rurikon-*` rule.
 - `/tags/all`: tag browser. Standalone pages: `/the-best-things`, `/hyperbola`, `/my-subscriptions`, `/taste-loss-taxonomy`.
