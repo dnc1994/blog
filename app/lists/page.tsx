@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { resources as designResources } from './design/data'
 import { resources as aiResearchResources } from './ai-research/data'
+import { resources as gamesAndInteractivesResources } from './games-and-interactives/data'
 import { resources as sciFiResources } from './sci-fi/data'
 import { resources as workingWithAIResources } from './working-with-ai/data'
 
@@ -25,6 +26,12 @@ const lists = [
     name: 'AI Research',
     description: 'Papers, articles, and resources on AI research worth reading.',
     count: aiResearchResources.length,
+  },
+  {
+    slug: 'games-and-interactives',
+    name: 'Games and Interactives',
+    description: 'Games, toys, and interactive pieces worth playing with.',
+    count: gamesAndInteractivesResources.length,
   },
   {
     slug: 'sci-fi',
