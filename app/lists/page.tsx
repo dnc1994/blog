@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { resources as designResources } from './design/data'
 import { resources as aiResearchResources } from './ai-research/data'
 import { resources as gamesAndInteractivesResources } from './games-and-interactives/data'
+import { resources as buildingAgentsResources } from './building-agents/data'
 import { resources as sciFiResources } from './sci-fi/data'
 import { resources as workingWithAIResources } from './working-with-ai/data'
 
@@ -32,6 +33,12 @@ const lists = [
     name: 'Games and Interactives',
     description: 'Games, toys, and interactive pieces worth playing with.',
     count: gamesAndInteractivesResources.length,
+  },
+  {
+    slug: 'building-agents',
+    name: 'Building Agents',
+    description: 'First-principles engineering writing on how agents are built.',
+    count: buildingAgentsResources.length,
   },
   {
     slug: 'sci-fi',

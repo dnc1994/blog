@@ -13,6 +13,7 @@ const STATIC_ROUTES = [
   '/gallery',
   '/lists',
   '/lists/ai-research',
+  '/lists/building-agents',
   '/lists/design',
   '/lists/games-and-interactives',
   '/lists/sci-fi',
