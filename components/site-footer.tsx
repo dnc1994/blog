@@ -3,6 +3,8 @@ import { ShellButton } from '@/components/shell/terminal'
 
 const links = [
   { label: 'Telegram', href: 'https://t.me/linghao' },
+  { label: 'Channel', href: 'https://t.me/s/LinghaoCh' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/linghaozh' },
   { label: 'GitHub', href: 'https://github.com/dnc1994' },
   { label: '★ Star', href: 'https://github.com/dnc1994/blog' },
   { label: 'RSS', href: '/feed.xml' },
