@@ -9,7 +9,7 @@ export const dynamic = 'force-static'
 const STATIC_ROUTES = [
   '',
   '/posts',
-  '/projects',
+  '/experiments',
   '/gallery',
   '/lists',
   '/lists/ai-research',

@@ -37,11 +37,11 @@ export const COMMANDS = [
 
 const HELP = `navigation
   ls [-a]            latest posts (-a: all of them)
-  ls projects        things I built
+  ls experiments     things I made for fun
   open <n|words>     open post n from ls, or the best title match
   grep <words>       search titles and tags
   tags [tag]         topics, or filter posts by one
-  cd <page>          about · posts · projects · gallery · curation
+  cd <page>          about · posts · experiments · gallery · curation
   dive               fly through a 3D map of everything I've written
 
 misc
@@ -52,7 +52,7 @@ misc
 const PAGES: Record<string, string> = {
   '~': '/', '/': '/', about: '/', home: '/',
   posts: '/posts', writing: '/posts',
-  projects: '/projects',
+  experiments: '/experiments', projects: '/experiments',
   gallery: '/gallery', photos: '/gallery',
   curation: '/lists', lists: '/lists',
 }
@@ -111,7 +111,7 @@ export function run(raw: string, ctx: Context): Result {
       return { lines: [out(HELP, 'dim')] }
 
     case 'ls': {
-      if (arg === 'projects' || arg === 'projects/') {
+      if (['experiments', 'experiments/', 'projects', 'projects/'].includes(arg)) {
         return {
           lines: [out(ctx.projects.map((p) => `${p.name}/`).join('\n'), 'dim'),
             out("open one with `open <name>`", 'dim')],
@@ -220,7 +220,7 @@ export function run(raw: string, ctx: Context): Result {
       if (/-\w*r/.test(arg) && /(\/|\*|~)/.test(arg)) {
         return {
           lines: [
-            out(`removing /posts …\nremoving /projects …\nremoving /memories …`, 'warn'),
+            out(`removing /posts …\nremoving /experiments …\nremoving /memories …`, 'warn'),
             out('just kidding. memory here is append-only.', 'hi'),
           ],
         }

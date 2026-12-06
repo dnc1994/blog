@@ -4,6 +4,7 @@ import { ShellButton } from '@/components/shell/terminal'
 const links = [
   { label: 'Telegram', href: 'https://t.me/linghao' },
   { label: 'GitHub', href: 'https://github.com/dnc1994' },
+  { label: '★ Star', href: 'https://github.com/dnc1994/blog' },
   { label: 'RSS', href: '/feed.xml' },
 ]
 
@@ -11,6 +12,7 @@ export default function SiteFooter() {
   return (
     <footer className='flex flex-wrap justify-between gap-x-6 gap-y-2 py-5 mb-4 border-t border-rurikon-border font-mono text-xs text-rurikon-300'>
       <span className='flex flex-wrap gap-x-4'>
+        <span>Made with ❤️ by Linghao Zhang since 2016.</span>
         <span>Stay informed. Stay authentic.</span>
         <span className='text-rurikon-300'>
           <ShellButton />

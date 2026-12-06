@@ -5,14 +5,14 @@ Linghao Zhang's blog at [linghao.io](https://linghao.io): a static Next.js site 
 ## Features
 
 - **Memory Dump design**: dark by default (cream light mode via the toggle), glitch headlines, scanlines, and article lists rendered as hex dumps whose titles decode from noise
-- **Hidden shell**: press `` ` `` anywhere (or tap `>_ shell` in the footer) for a working terminal: `ls`, `open 3`, `grep memory`, `tags`, `cd projects`, `theme light`, `magi <question>`, and more
+- **Hidden shell**: press `` ` `` anywhere (or tap `>_ shell` in the footer) for a working terminal: `ls`, `open 3`, `grep memory`, `tags`, `cd experiments`, `theme light`, `magi <question>`, and more
 - **`/dive`**: jack in and fall through a shaft of streaming glyphs into a 3D map of every post, laid out by what the posts say; click a node to dive into it
 - MDX posts with Shiki syntax highlighting, KaTeX math, side notes and link cards
 - Multilingual posts (English / 中文) with a language switcher
 - Drafts that are committed but never published
 - Tag filtering, TOC sidebar for long posts, anchor links on headings
 - Optional per-post soundtrack (YouTube player)
-- Projects page, photo gallery with lightbox, curated lists, resume page
+- Experiments page (games, side projects, fiction), photo gallery with lightbox, curated lists, resume page
 - RSS feed generated on every build
 
 ## Getting started
@@ -60,7 +60,7 @@ MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<Block
 
 ## Other content
 
-- **Projects**: `app/projects/data.tsx` (logos in `logos.tsx`)
+- **Experiments**: `app/experiments/data.tsx` (logos in `logos.tsx`)
 - **Gallery**: `app/gallery/data.ts`, images hosted on Cloudflare R2
 - **Lists**: `app/lists/<list>/data.ts`
 - **Resume**: `app/resume/source.ts` (see `docs/resume.md`)
@@ -70,11 +70,11 @@ MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<Block
 ```
 app/
   layout.tsx, globals.css   Root layout, theme script, design tokens
-  page.mdx                  Home (hero, recent dump, projects, featured)
+  page.mdx                  Home (hero, pinned covers, recent dump, experiments)
   posts/ misc/              Index pages, [slug] pages, _articles/*.mdx
   notes/                    Legacy /notes/* compatibility routes
   dive/                     /dive (3D net dive)
-  gallery/ lists/ projects/ resume/ tags/ …
+  gallery/ lists/ experiments/ resume/ tags/ …
 components/
   navbar, site-footer, content-frame   Site shell
   decode, dump-list, home              Decode effect, hex-dump lists, home sections
