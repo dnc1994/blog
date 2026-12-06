@@ -18,4 +18,10 @@ export const resources: DesignResource[] = [
     description: 'Shu Ding’s Vercel Labs prototype that compiles a React page into a single function from inputs to layout, so a design can be analyzed with calculus.',
     url: 'https://calculus-of-interfaces.vercel.app/',
   },
+  {
+    id: 'ascii-rest',
+    name: 'ascii.rest',
+    description: 'An MIT-licensed library of animated ASCII art (scenes, loaders, charts, type, logos) to drop into React, Next.js, Astro or plain HTML pages, or play in a terminal.',
+    url: 'https://ascii.rest/',
+  },
 ]
