@@ -81,7 +81,8 @@ Full reference: `docs/visual-style.md`. Essentials:
 - **Hidden shell**: press `` ` `` anywhere (or the footer's `>_ shell`). UI in `components/shell/terminal.tsx`, mounted via `components/shell/shell-mount.tsx` in the layout. Commands are a pure function in `components/shell/commands.ts`: to add one, add a `case` to `run()` and a line to `HELP`.
 - **`/dive`**: a net-dive into a 3D map of all posts. `lib/dive-map.ts` computes the layout at build time (TF-IDF over post text → classical MDS → force-directed relax) and edges between nearest neighbours. The client side in `components/dive/`:
   - `dive-experience.tsx`: gate, boot lines, HUD and fallbacks.
-  - `dive-scene.tsx`: Three.js scene and phases `ready → boot → descent → explore → diving`.
+  - `dive-scene.tsx`: Three.js scene and phases `ready → boot → descent → explore → diving → tunnel`.
+  - `text-walls.ts`: canvas textures of real sentences from the posts (`lines` on each node, extracted at build time in `lib/dive-map.ts`): the shaft walls, the ring of words around each node (its opening line), and the plunge tunnel you fly through after clicking a node.
   - `glyph-rain.ts`: instanced glyph shader.
   - `crt-pass.ts`: post-processing pass.
   - `dive-audio.ts`: synthesized WebAudio sound.

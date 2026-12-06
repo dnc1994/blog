@@ -6,9 +6,10 @@ import type { DiveMap } from '@/lib/dive-map'
 import type { DiveAudio } from './dive-audio'
 import { createGlyphRain, cylinderColumns, glyphAtlas, ringColumns } from './glyph-rain'
 import { CRTShader } from './crt-pass'
+import { ringTexture, wallTexture, type WallLine } from './text-walls'
 
 export type Hover = { index: number; x: number; y: number; pinned: boolean } | null
-export type Phase = 'loading' | 'ready' | 'boot' | 'descent' | 'explore' | 'diving'
+export type Phase = 'loading' | 'ready' | 'boot' | 'descent' | 'explore' | 'diving' | 'tunnel'
 export type AudioRef = { current: DiveAudio | null }
 export type DiveApi = { jackIn: (audio: AudioRef) => void }
 
@@ -26,12 +27,18 @@ type Props = {
 const BOOT = 1.7
 const DESCENT = 5.2
 const ARRIVE = 2.4
+const APPROACH = 0.95
+const TUNNEL = 2.7
 // Geometry
 const SHAFT_TOP = 330
 const SHAFT_END = 44
 const SHAFT_R = 7
 const FLOOR_Y = -20
 const CEIL_Y = 28
+// The plunge tunnel lives far below everything else, out of sight.
+const TUNNEL_Y = -3000
+const TUNNEL_LEN = 420
+const TUNNEL_R = 5
 
 function hasWebGL() {
   try {
@@ -187,6 +194,27 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         return s
       })
 
+      // every node wears its opening line as a slowly turning ring of words
+      const tint = (group: string, white: number) =>
+        '#' + (groupColor.get(group) ?? new THREE.Color('#3AA99F')).clone().lerp(new THREE.Color('#ffffff'), white).getHexString()
+      const rings = map.nodes.map((n, i) => {
+        const t = ringTexture(THREE, n.lines[0] ?? n.title, tint(n.group, 0.45))
+        const r = n.size * 1.3
+        const geo = new THREE.CylinderGeometry(r, r, (2 * Math.PI * r * 48) / 1024, 64, 1, true)
+        const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        const ring = new THREE.Mesh(geo, mat)
+        ring.position.set(n.x, n.y, n.z)
+        const holder = new THREE.Group()
+        holder.rotation.set(Math.sin(i * 5.3) * 0.55, 0, Math.cos(i * 3.7) * 0.55)
+        holder.position.copy(ring.position)
+        ring.position.set(0, 0, 0)
+        holder.add(ring)
+        ring.userData = { scale: 1, target: 1, opacity: 0, spin: (i % 2 ? -1 : 1) * (0.12 + (i % 5) * 0.03) }
+        scene.add(holder)
+        disposables.push(t)
+        return ring
+      })
+
       const neighbours = map.nodes.map(() => new Set<number>())
       const edgePos: number[] = []
       for (const [a, b] of map.edges) {
@@ -228,6 +256,21 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       )
       shaft.add(shaftRain.mesh)
       disposables.push(shaftRain.material, shaftRain.mesh.geometry)
+
+      // the shaft walls are written in sentences from every post
+      const allLines: WallLine[] = map.nodes.flatMap((n) => n.lines.map((text) => ({ text, color: tint(n.group, 0.3) })))
+      const wallTex = wallTexture(THREE, allLines, small ? { width: 1024, height: 512, rows: 12 } : {})
+      const wallR = SHAFT_R - 0.9
+      const wallH = SHAFT_TOP - SHAFT_END + 70
+      // one texture tile spans the circumference; keep glyphs square
+      const tileH = 2 * Math.PI * wallR * 0.5
+      wallTex.repeat.set(-1, wallH / tileH) // negative: read correctly from inside
+      const wallMat = new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, opacity: 0.85, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })
+      const wallGeo = new THREE.CylinderGeometry(wallR, wallR, wallH, 72, 1, true)
+      const wall = new THREE.Mesh(wallGeo, wallMat)
+      wall.position.y = SHAFT_END - 30 + wallH / 2
+      shaft.add(wall)
+      disposables.push(wallTex)
 
       const ringMat = new THREE.LineBasicMaterial({ color: 0x3aa99f, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })
       for (let y = SHAFT_TOP; y > SHAFT_END - 10; y -= 13) {
@@ -344,6 +387,11 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           const near = i === -1 || j === i || neighbours[i].has(j)
           s.userData.target = s.userData.base * (j === i ? 2.2 : 1)
           s.userData.opacity = near ? 1 : 0.15
+          const ring = rings[j].userData
+          ring.target = j === i ? 1.9 : 1
+          ring.opacity = i === -1 ? 0.8 : j === i ? 1 : near ? 0.8 : 0.06
+          // neighbours of the focused post show their titles
+          titleSprites[j].userData.opacity = i !== -1 && j !== i && near ? 0.95 : 0
         })
         const pos: number[] = []
         if (i !== -1) {
@@ -370,8 +418,51 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       // dive into a node: fly at it, warp the lens, flash, then open the post
       let diveTarget = -1
       const diveFrom = new THREE.Vector3()
+      // the plunge: a tunnel whose walls are this post's own sentences
+      let tunnel: T.Group | null = null
+      let tunnelTex: T.Texture | null = null
+      let tunnelTitle: T.Sprite | null = null
+      const buildTunnel = (i: number) => {
+        const n = map.nodes[i]
+        const lines = (n.lines.length ? n.lines : [n.title]).map((text, k) => ({ text, color: tint(n.group, k === 0 ? 0.75 : 0.4) }))
+        const t = wallTexture(THREE, lines, { ...(small ? { width: 1024, height: 512, rows: 10 } : { rows: 16 }), seed: i + 11 })
+        const tile = 2 * Math.PI * TUNNEL_R * 0.5
+        t.repeat.set(-1, TUNNEL_LEN / tile)
+        const g = new THREE.Group()
+        const wallMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(TUNNEL_R, TUNNEL_R, TUNNEL_LEN, 72, 1, true),
+          new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        )
+        wallMesh.rotation.x = Math.PI / 2 // axis along z
+        wallMesh.position.z = -TUNNEL_LEN / 2 + 10
+        g.add(wallMesh)
+        const ribMat = new THREE.LineBasicMaterial({ color: new THREE.Color(tint(n.group, 0.2)), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
+        for (let z = 0; z > -TUNNEL_LEN; z -= 14) {
+          const pts: T.Vector3[] = []
+          for (let k = 0; k <= 6; k++) {
+            const a = (k / 6) * Math.PI * 2 + z * 0.02
+            pts.push(new THREE.Vector3(Math.cos(a) * (TUNNEL_R + 0.4), Math.sin(a) * (TUNNEL_R + 0.4), z))
+          }
+          g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ribMat))
+        }
+        // the title waits at the far end and fills the view on impact
+        const { tex: tt, aspect } = titleTexture(THREE, n.title, '#ffffff')
+        const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: tt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
+        title.scale.set(7, 7 * (96 / 1024), 1)
+        title.center.set(aspect / 2, 0.5)
+        title.position.z = -TUNNEL_LEN + 40
+        g.add(title)
+        g.position.y = TUNNEL_Y
+        scene.add(g)
+        disposables.push(t, tt)
+        tunnel = g
+        tunnelTex = t
+        tunnelTitle = title
+      }
+
       const startDive = (i: number) => {
         diveTarget = i
+        if (!reduced) buildTunnel(i)
         diveFrom.copy(camera.position)
         controls.enabled = false
         audio.current?.plunge()
@@ -424,6 +515,17 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         controls.enabled = true
         controls.update()
         shaft.visible = false
+        // the titles that flew past in the shaft become labels on the map
+        titleSprites.forEach((s, i) => {
+          const n = map.nodes[i]
+          scene.add(s)
+          s.position.set(n.x, n.y - n.size * 1.25, n.z)
+          s.scale.set(7.5, 7.5 * (96 / 1024), 1)
+          ;(s.material as T.SpriteMaterial).opacity = 0
+          s.userData.opacity = 0
+          s.visible = false
+        })
+        rings.forEach((r) => (r.userData.opacity = 0.8))
         setPhase('explore')
       }
 
@@ -512,7 +614,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
             setPhase('explore')
           }
         } else if (phase === 'diving' && diveTarget !== -1) {
-          const k = clamp01(t / 0.95)
+          const k = clamp01(t / APPROACH)
           const target = sprites[diveTarget].position
           const e = easeInOut(k)
           v.copy(target).sub(diveFrom).multiplyScalar(e * 0.97).add(diveFrom)
@@ -521,8 +623,40 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           camera.fov = 55 + 50 * e
           camera.updateProjectionMatrix()
           U.uAberration.value = 0.002 + e * 0.04
-          U.uFlash.value = Math.max(U.uFlash.value, clamp01((k - 0.7) / 0.3))
+          U.uFlash.value = Math.max(U.uFlash.value, clamp01((k - 0.7) / 0.3) * (tunnel ? 0.8 : 1))
           if (k >= 1 && diveTarget !== -1) {
+            if (tunnel) {
+              // through the node and into its text
+              camera.up.set(0, 1, 0)
+              camera.position.set(0, TUNNEL_Y, 0)
+              camera.lookAt(0, TUNNEL_Y, -TUNNEL_LEN)
+              fog.density = 0.018
+              audio.current?.whoosh(TUNNEL + 0.3)
+              setPhase('tunnel')
+            } else {
+              const slug = map.nodes[diveTarget].slug
+              diveTarget = -1
+              cb.current.onOpen(slug)
+            }
+          }
+        } else if (phase === 'tunnel' && diveTarget !== -1 && tunnelTitle) {
+          const k = clamp01(t / TUNNEL)
+          const e = k * k * (3 - 2 * k) // accelerate away, brake into the title
+          const stopZ = tunnelTitle.position.z + 3.2
+          const z = stopZ * e
+          const speed = Math.sin(k * Math.PI)
+          const shake = speed * 0.1
+          camera.position.set((Math.random() - 0.5) * shake, TUNNEL_Y + (Math.random() - 0.5) * shake, z)
+          camera.up.set(Math.sin(k * 1.4), Math.cos(k * 1.4), 0) // slow roll
+          camera.lookAt(0, TUNNEL_Y, z - 10)
+          camera.fov = 62 + 34 * speed
+          camera.updateProjectionMatrix()
+          if (tunnelTex) tunnelTex.offset.x += dt * 0.05
+          tunnelTitle.material.opacity = clamp01((k - 0.25) / 0.3)
+          U.uAberration.value = Math.max(U.uAberration.value, 0.003 + speed * 0.014)
+          U.uFlash.value = Math.max(U.uFlash.value, clamp01((k - 0.9) / 0.1))
+          cb.current.onDepth(Math.round((SHAFT_TOP - SHAFT_END + 20) * 11 + 400 + -z * 22))
+          if (k >= 1) {
             const slug = map.nodes[diveTarget].slug
             diveTarget = -1
             cb.current.onOpen(slug)
@@ -566,6 +700,23 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           const m = s.material as T.SpriteMaterial
           m.opacity += (u.opacity - m.opacity) * Math.min(1, dt * 8)
         })
+        const inMap = phase === 'explore' && !arriving
+        rings.forEach((ring) => {
+          const u = ring.userData
+          u.scale += (u.target - u.scale) * Math.min(1, dt * 7)
+          ring.scale.setScalar(u.scale)
+          ring.rotation.y += dt * u.spin * timeScale
+          const m = ring.material as T.MeshBasicMaterial
+          m.opacity += ((inMap ? u.opacity : 0) - m.opacity) * Math.min(1, dt * 5)
+        })
+        if (inMap) {
+          titleSprites.forEach((s) => {
+            const m = s.material as T.SpriteMaterial
+            m.opacity += ((s.userData.opacity ?? 0) - m.opacity) * Math.min(1, dt * 8)
+            s.visible = m.opacity > 0.01
+          })
+        }
+        if (shaft.visible) wallTex.offset.x += dt * 0.012 * timeScale
         edgeMat.opacity += ((hovered === -1 ? 0.25 : 0.06) - edgeMat.opacity) * Math.min(1, dt * 8)
         hiMat.opacity = 0.75 + Math.sin(clockT * 8) * 0.25
 
@@ -598,6 +749,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       const shaftRingFade = (o: number) => {
         ringMat.opacity = 0.4 * o
         shaftRain.material.uniforms.uOpacity.value = o
+        wallMat.opacity = 0.85 * o
         titleSprites.forEach((s) => ((s.material as T.SpriteMaterial).opacity = 0.9 * o))
       }
 

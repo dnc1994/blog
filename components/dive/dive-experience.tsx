@@ -48,11 +48,13 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
   const api = useRef<DiveApi | null>(null)
   const audio = useRef<AudioRef>({ current: null })
   const last = useRef('')
+  const lastNode = useRef(-1)
 
   const onHover = useCallback((h: Hover) => {
     const key = h ? `${h.index}:${Math.round(h.x / 2)}:${Math.round(h.y / 2)}:${h.pinned}` : ''
     if (key !== last.current) {
       last.current = key
+      if (h) lastNode.current = h.index
       setHover(h)
     }
   }, [])
@@ -99,6 +101,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
 
   const gate = phase === 'loading' || phase === 'ready'
   const exploring = phase === 'explore' || phase === 'diving'
+  const plunging = phase === 'tunnel' ? map.nodes[lastNode.current] : null
   const node = hover ? map.nodes[hover.index] : null
   const group = node ? map.groups.find((g) => g.id === node.group) : null
   const countByGroup = (id: string) => map.nodes.filter((n) => n.group === id).length
@@ -133,7 +136,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
             </h1>
             <p className='mt-6 font-display text-base sm:text-lg leading-relaxed text-[#B5CFC9]'>
               Fall through {map.nodes.length} memories, mapped by what they say.
-              Every light down there is a post.
+              Everything down there is written in their own words.
             </p>
             <div className='mt-10 flex flex-col sm:flex-row items-center justify-center gap-3'>
               <button
@@ -185,6 +188,14 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
         </div>
       </div>
 
+      {/* Plunge readout */}
+      {plunging && (
+        <div aria-hidden='true' className='pointer-events-none absolute inset-x-0 bottom-[12%] z-10 px-6 text-center'>
+          <div className='text-[11px] tracking-[0.4em] text-[#DA702C]'>DECODING MEMORY</div>
+          <div className='mt-2 text-xs tracking-[0.12em] text-[#8FB3AC]'>{plunging.date}</div>
+        </div>
+      )}
+
       {/* Hover / tap label */}
       {exploring && node && hover && (
         <div
@@ -202,6 +213,15 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               duration={380 + node.title.length * 8}
               className='block mt-1 font-display text-base leading-snug text-[#E8F4F1]'
             />
+            {node.lines[0] && (
+              <DecodeText
+                key={node.slug + ':line'}
+                text={node.lines[0]}
+                delay={180}
+                duration={700}
+                className='block mt-1.5 font-sans text-xs leading-relaxed tracking-normal text-[#8FB3AC]'
+              />
+            )}
             {hover.pinned && <div className='mt-2 text-xs text-[#5ED3C6]'>tap again to dive in ↓</div>}
           </div>
         </div>
@@ -251,10 +271,10 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
             ))}
           </ul>
           <p className='max-w-xs text-right text-[#6E8F89] normal-case tracking-normal'>
-            <span className='hidden sm:inline'>drag to orbit · scroll to zoom · click a node to dive in</span>
+            <span className='hidden sm:inline'>drag to orbit · scroll to zoom · click a node to plunge into it</span>
             <span className='sm:hidden'>drag to orbit · pinch to zoom · tap a node</span>
             <br />
-            nearby posts share ideas, not just tags
+            each ring is a post&apos;s opening line · nearby posts share ideas
           </p>
         </div>
       </div>

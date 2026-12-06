@@ -20,6 +20,8 @@ export type DiveNode = {
   y: number
   z: number
   size: number
+  /** A few real sentences from the post; the first is its opening line. */
+  lines: string[]
 }
 
 export type DiveMap = {
@@ -75,6 +77,27 @@ function tokenize(text: string): string[] {
     if (cjk[i] !== '\n' && cjk[i + 1] !== '\n') tokens.push(cjk[i] + cjk[i + 1])
   }
   return tokens
+}
+
+// Sentences the dive is built from: the opening line plus a few spread
+// through the post. Kept short so they read at a glance while moving.
+function excerpts(body: string, max = 6): string[] {
+  const text = body
+    .split('\n')
+    .filter((l) => !/^\s*(#|\||>|[-*+]\s|\d+\.\s|export\s|import\s|---)/.test(l) && !/[{}<>]/.test(l))
+    .join('\n')
+    .replace(/[*_~]+/g, '')
+    .replace(/\[\^?[^\]]*\]/g, '')
+  const sentences = (text.match(/[^\n.!?。！？]+[.!?。！？]+["”’)]?/g) ?? [])
+    .map((x) => x.replace(/\s+/g, ' ').trim())
+    .filter((x) => {
+      const cjk = Array.from(x).filter((c) => CJK.test(c)).length
+      return cjk > x.length / 3 ? x.length >= 10 && x.length <= 46 : x.length >= 28 && x.length <= 110
+    })
+  if (sentences.length <= max) return sentences
+  const picked = [sentences[0]]
+  for (let i = 1; i < max; i++) picked.push(sentences[1 + Math.floor(((i - 1) / (max - 1)) * (sentences.length - 1))])
+  return [...new Set(picked)]
 }
 
 // Classical MDS: top-k eigenvectors of the double-centred squared-distance matrix
@@ -170,7 +193,9 @@ export async function buildDiveMap(): Promise<DiveMap> {
         ...Array(3).fill(tokenize(title)).flat(),
         ...(p.tags ?? []).flatMap((t) => Array(4).fill('tag:' + t.toLowerCase())),
       ]
-      return { post: p, tokens, words: body.split(/\s+/).length + Array.from(body).filter((c) => CJK.test(c)).length }
+      // Posts that are collections of other people's sentences keep only their title.
+      const lines = /-excerpts$/.test(p.slug) ? [] : excerpts(body)
+      return { post: p, tokens, lines, words: body.split(/\s+/).length + Array.from(body).filter((c) => CJK.test(c)).length }
     })
   )
 
@@ -227,6 +252,7 @@ export async function buildDiveMap(): Promise<DiveMap> {
       y: +coords[i][1].toFixed(3),
       z: +coords[i][2].toFixed(3),
       size: +(0.55 + 0.75 * Math.sqrt(d.words / maxWords)).toFixed(3),
+      lines: d.lines,
     }
   })
 
