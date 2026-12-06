@@ -3,11 +3,11 @@ import { DecodeText } from '@/components/decode'
 import { DumpList } from '@/components/dump-list'
 import { getDedupedArticlesFromSection } from '@/lib/articles'
 import { toDumpEntries } from '@/lib/dump'
-import { projects } from '@/app/projects/data'
+import { KINDS, byKind } from '@/app/experiments/data'
 import { RandomSubset } from '@/components/random-subset'
 import { BookLink } from '@/components/books-view'
 import { getBooks } from '@/lib/books'
-import { FEATURED_POSTS } from '@/app/featured'
+import { FEATURED_POSTS, PINNED_RECENT } from '@/app/featured'
 
 export function SectionLabel({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
@@ -74,10 +74,14 @@ export async function RecentDump({ count = 8 }: { count?: number }) {
 
 export async function FeaturedCovers() {
   const posts = await getDedupedArticlesFromSection('posts')
-  const offsets = new Map(toDumpEntries(posts).map((e) => [e.slug, e.offset]))
+  const entries = toDumpEntries(posts) // newest first
+  const offsets = new Map(entries.map((e) => [e.slug, e.offset]))
   const books = await getBooks()
-  // Drafts and unknown slugs simply drop out.
-  const featured = FEATURED_POSTS.flatMap((slug) => books.find((b) => b.slug === slug) ?? [])
+  // The newest posts first, then the hand-picked ones. Drafts and unknown
+  // slugs simply drop out.
+  const recent = entries.slice(0, PINNED_RECENT).map((e) => e.slug)
+  const slugs = [...new Set([...recent, ...FEATURED_POSTS])]
+  const featured = slugs.flatMap((slug) => books.find((b) => b.slug === slug) ?? [])
   if (featured.length === 0) return null
   return (
     <section aria-labelledby='pinned' className='pb-14'>
@@ -103,42 +107,57 @@ export async function FeaturedCovers() {
   )
 }
 
-export function ProjectsPs({ count = 3 }: { count?: number }) {
+export function ExperimentsLs({ count = 3 }: { count?: number }) {
   return (
-    <section aria-labelledby='ps' className='pb-14'>
-      <SectionLabel id='ps'>$ ps aux | grep projects</SectionLabel>
-      {/* Without JS the list would stay transparent; show the first few instead. */}
+    <section aria-labelledby='experiments' className='pb-14'>
+      <SectionLabel id='experiments'>$ ls ~/experiments/</SectionLabel>
+      {/* Without JS the lists would stay transparent; show the first few instead. */}
       <noscript>
         <style>{'[data-random-subset]{opacity:1!important}'}</style>
       </noscript>
-      <RandomSubset count={count} className='grid gap-3 grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]'>
-        {projects.map((p) => (
-          <li
-            key={p.id}
-            className='group relative h-full p-5 border border-rurikon-border hover:border-rurikon-accent transition-colors'
-          >
-            <span className='font-mono text-xs text-rurikon-signal'>RUN</span>{' '}
-            {/* Stretched link: descriptions may contain their own links */}
-            <Link
-              href={p.repoUrl}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='ml-1 font-display text-xl text-rurikon-600 group-hover:text-rurikon-800 after:absolute after:inset-0'
-            >
-              {p.name}
-            </Link>
-            <div className='relative z-10 mt-2 w-fit text-[0.95rem] leading-relaxed text-rurikon-400 [&_a]:underline [&_a]:decoration-rurikon-200 [&_a:hover]:text-rurikon-accent'>
-              {p.description}
+      <div className='grid gap-3 lg:grid-cols-3'>
+        {KINDS.map((k) => {
+          const items = byKind(k.kind)
+          if (items.length === 0) return null
+          return (
+            <div key={k.kind} className='flex flex-col p-5 border border-rurikon-border'>
+              <h3 className='flex items-baseline justify-between gap-3 font-mono text-xs'>
+                <span className='text-rurikon-signal'>{k.dir}</span>
+                <span className='text-rurikon-300'>{k.label}</span>
+              </h3>
+              <RandomSubset count={count} className='mt-4 flex-1 space-y-4'>
+                {items.map((p) => (
+                  <li key={p.id}>
+                    {p.url ? (
+                      <Link
+                        href={p.url}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        className='font-display text-lg text-rurikon-600 hover:text-rurikon-accent transition-colors'
+                      >
+                        {p.name}
+                      </Link>
+                    ) : (
+                      <span className='font-display text-lg text-rurikon-600'>
+                        {p.name} <span className='font-mono text-xs text-rurikon-signal'>soon</span>
+                      </span>
+                    )}
+                    <div className='mt-1 line-clamp-2 text-[0.95rem] leading-relaxed text-rurikon-400'>
+                      {p.description}
+                    </div>
+                  </li>
+                ))}
+              </RandomSubset>
+              <Link
+                href={`/experiments#${k.kind}`}
+                className='inline-block mt-5 font-mono text-xs text-rurikon-accent hover:text-rurikon-800 transition-colors'
+              >
+                all {items.length} →
+              </Link>
             </div>
-          </li>
-        ))}
-      </RandomSubset>
-      <Link
-        href='/projects'
-        className='inline-block mt-4 font-mono text-xs text-rurikon-accent hover:text-rurikon-800 transition-colors'
-      >
-        all {projects.length} processes →
-      </Link>
+          )
+        })}
+      </div>
     </section>
   )
 }

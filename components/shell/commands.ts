@@ -9,7 +9,7 @@ export type ShellPost = {
   tags: string[]
 }
 
-export type ShellProject = { name: string; url: string }
+export type ShellProject = { name: string; url: string; kind: 'play' | 'tools' | 'fiction' }
 
 export type Tone = 'out' | 'dim' | 'hi' | 'warn' | 'ok'
 export type Line = { text: string; tone: Tone }
@@ -37,30 +37,53 @@ export const COMMANDS = [
 
 const HELP = `navigation
   ls [-a]            latest posts (-a: all of them)
-  ls projects        things I built
+  ls experiments     things I made for fun: play/ tools/ fiction/
   open <n|words>     open post n from ls, or the best title match
+  open <name>        launch an experiment, e.g. \`open stillwater\`
   grep <words>       search titles and tags
   tags [tag]         topics, or filter posts by one
-  cd <page>          about · posts · projects · gallery · curation
+  cd <page>          about · posts · experiments · gallery · curation
   dive               fly through a 3D map of everything I've written
 
 misc
-  whoami · cat <file> · fortune · theme [dark|light]
+  whoami · fortune · theme [dark|light]
+  cat <file>         about · mottos · podcasts · elsewhere · friends · colophon
   magi <question>    put it to a vote
   history · clear · exit (or press \` / Esc)`
 
 const PAGES: Record<string, string> = {
   '~': '/', '/': '/', about: '/', home: '/',
   posts: '/posts', writing: '/posts',
-  projects: '/projects',
+  experiments: '/experiments', projects: '/experiments',
   gallery: '/gallery', photos: '/gallery',
   curation: '/lists', lists: '/lists',
+  play: '/experiments#play', tools: '/experiments#tools', fiction: '/experiments#fiction',
 }
 
 const FILES: Record<string, string> = {
   'about.md': "Hey, I'm Linghao. My mission is to synthesize knowledge and share it freely with all.",
   'mottos.md': 'Stay Informed. Stay Authentic.\nConsume to Survive, Create to Thrive.',
-  'readme.md': 'Synthesist in the Shell. A memory dump since 2016.\nTry `ls`, `grep memory`, or `dive`.',
+  'podcasts.md':
+    'ByteTalk · https://bytetalk.limboy.me/posts/episode-10/\n闭门造车 (上) · https://gulugulufm.github.io/podcasts/8/\n闭门造车 (下) · https://gulugulufm.github.io/podcasts/9/',
+  'elsewhere.md':
+    'telegram    https://t.me/linghao\nchannel     https://t.me/s/LinghaoCh\nlinkedin    https://www.linkedin.com/in/linghaozh\ngithub      https://github.com/dnc1994\ndouban      https://www.douban.com/people/instante_42/',
+  'friends.md':
+    'Shu Ding    https://shud.in/\nForeseaz    https://www.foreseaz.com/\nJustZht     https://www.justzht.com/\nYiming      https://yiming.dev/\nBojie Li    https://01.me/\nYocson      https://www.yocson.com/',
+  'colophon.md':
+    'Memory Dump theme designed and built with Claude. Light mode uses Flexoki by Steph Ango.\nAll content licensed under CC BY-NC-ND 4.0 unless specified otherwise.\nMade with ❤️ by Linghao Zhang since 2016.',
+  'readme.md': 'Synthesist in the Shell. A memory dump since 2016.\nTry `ls`, `ls experiments`, `grep memory`, or `dive`.',
+}
+
+const KIND_DIRS = ['play', 'tools', 'fiction'] as const
+
+function experimentList(projects: ShellProject[], kinds: readonly string[]) {
+  return kinds
+    .map((k) => {
+      const names = projects.filter((p) => p.kind === k).map((p) => `  ${p.name}`)
+      return names.length ? `${k}/\n${names.join('\n')}` : ''
+    })
+    .filter(Boolean)
+    .join('\n')
 }
 
 const FORTUNES = [
@@ -111,9 +134,13 @@ export function run(raw: string, ctx: Context): Result {
       return { lines: [out(HELP, 'dim')] }
 
     case 'ls': {
-      if (arg === 'projects' || arg === 'projects/') {
+      const dir = arg.toLowerCase().replace(/^~?\/?(experiments\/)?|\/$/g, '')
+      const kinds = ['experiments', 'projects'].includes(arg.toLowerCase().replace(/\/$/, ''))
+        ? KIND_DIRS
+        : KIND_DIRS.filter((k) => k === dir)
+      if (kinds.length) {
         return {
-          lines: [out(ctx.projects.map((p) => `${p.name}/`).join('\n'), 'dim'),
+          lines: [out(experimentList(ctx.projects, kinds), 'dim'),
             out("open one with `open <name>`", 'dim')],
         }
       }
@@ -127,12 +154,17 @@ export function run(raw: string, ctx: Context): Result {
     case 'open':
     case 'cat': {
       if (c === 'cat') {
-        const f = FILES[arg.toLowerCase()]
+        const key = arg.toLowerCase()
+        const f = FILES[key] ?? FILES[key + '.md']
         if (f) return { lines: [out(f, 'hi')] }
         if (!arg) return { lines: [out('usage: cat <file>   files: ' + Object.keys(FILES).join(' '), 'warn')] }
       }
       if (!arg) return { lines: [out('usage: open <n|words>', 'warn')] }
-      const project = ctx.projects.find((p) => p.name.toLowerCase().startsWith(arg.toLowerCase()))
+      // Names are often "中文 English", so match any part, preferring a prefix.
+      const q = arg.toLowerCase()
+      const project =
+        ctx.projects.find((p) => p.name.toLowerCase().startsWith(q)) ??
+        ctx.projects.find((p) => p.name.toLowerCase().includes(q))
       if (project && isNaN(Number(arg))) {
         return { lines: [out(`→ launching ${project.name} …`, 'ok')], action: { type: 'navigate', href: project.url, external: true } }
       }
@@ -220,7 +252,7 @@ export function run(raw: string, ctx: Context): Result {
       if (/-\w*r/.test(arg) && /(\/|\*|~)/.test(arg)) {
         return {
           lines: [
-            out(`removing /posts …\nremoving /projects …\nremoving /memories …`, 'warn'),
+            out(`removing /posts …\nremoving /experiments …\nremoving /memories …`, 'warn'),
             out('just kidding. memory here is append-only.', 'hi'),
           ],
         }

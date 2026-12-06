@@ -8,7 +8,7 @@ import ThemeToggle from "@/components/theme-toggle";
 const items = [
   { href: "/", label: "about" },
   { href: "/posts", label: "posts" },
-  { href: "/projects", label: "projects" },
+  { href: "/experiments", label: "experiments" },
   { href: "/lists", label: "curation" },
 ];
 
