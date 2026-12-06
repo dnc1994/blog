@@ -232,3 +232,66 @@ export function StillwaterLogo(props: LogoProps) {
     </svg>
   )
 }
+
+export function PocketPlanetLogo(props: LogoProps) {
+  return (
+    <svg viewBox='0 0 64 64' fill='none' aria-hidden='true' {...props}>
+      <rect x='1.5' y='1.5' width='61' height='61' rx='14' className='fill-rurikon-50 stroke-rurikon-200' />
+      {/* Rock under the island */}
+      <path d='M15 37L26 51L32 45L37 53L49 37Z' className='fill-rurikon-300' />
+      {/* Island slab */}
+      <rect x='12' y='32' width='40' height='7' rx='3.5' className='fill-white stroke-rurikon-400' />
+      {/* Tree */}
+      <path d='M24 32V26' className='stroke-rurikon-500' strokeWidth='2' strokeLinecap='round' />
+      <circle cx='24' cy='22' r='5.5' className='fill-rurikon-700' />
+      {/* Capsule */}
+      <rect x='37' y='25' width='8' height='7' rx='3' className='fill-rurikon-400' />
+      {/* Stardust */}
+      <path d='M44 11L45.4 14.6L49 16L45.4 17.4L44 21L42.6 17.4L39 16L42.6 14.6Z' className='fill-rurikon-700' />
+      <circle cx='33' cy='14' r='1.3' className='fill-rurikon-400' />
+      <circle cx='52' cy='24' r='1.1' className='fill-rurikon-400' />
+    </svg>
+  )
+}
+
+export function ChonkHopLogo(props: LogoProps) {
+  return (
+    <svg viewBox='0 0 64 64' fill='none' aria-hidden='true' {...props}>
+      <rect x='1.5' y='1.5' width='61' height='61' rx='14' className='fill-rurikon-50 stroke-rurikon-200' />
+      {/* Lily pad */}
+      <ellipse cx='32' cy='48' rx='21' ry='5.5' className='fill-white stroke-rurikon-400' />
+      {/* Fly */}
+      <circle cx='50' cy='15' r='2' className='fill-rurikon-500' />
+      <path d='M47 12.5L44.5 11M47.5 16L45 17.5' className='stroke-rurikon-300' strokeWidth='1.4' strokeLinecap='round' />
+      {/* Eyes */}
+      <circle cx='24' cy='23' r='5.5' className='fill-rurikon-700' />
+      <circle cx='40' cy='23' r='5.5' className='fill-rurikon-700' />
+      {/* Very round body */}
+      <ellipse cx='32' cy='36' rx='16' ry='12.5' className='fill-rurikon-700' />
+      <circle cx='24' cy='22.5' r='2.2' className='fill-white' />
+      <circle cx='40' cy='22.5' r='2.2' className='fill-white' />
+      <path d='M25 37C28 40.5 36 40.5 39 37' className='stroke-white' strokeWidth='2' strokeLinecap='round' />
+    </svg>
+  )
+}
+
+export function PositiveControlLogo(props: LogoProps) {
+  return (
+    <svg viewBox='0 0 64 64' fill='none' aria-hidden='true' {...props}>
+      <rect x='1.5' y='1.5' width='61' height='61' rx='14' className='fill-rurikon-50 stroke-rurikon-200' />
+      {/* Launch switch plate */}
+      <rect x='11' y='14' width='42' height='36' rx='6' className='fill-white stroke-rurikon-300' />
+      {/* Key positions */}
+      <path d='M21 37A11 11 0 0 1 43 37' className='stroke-rurikon-300' strokeWidth='1.8' strokeLinecap='round' strokeDasharray='2.5 3.2' />
+      <circle cx='21' cy='37' r='1.8' className='fill-rurikon-400' />
+      <circle cx='43' cy='37' r='2.6' className='fill-rurikon-700' />
+      {/* Key, turned */}
+      <circle cx='32' cy='37' r='5.5' className='fill-rurikon-200 stroke-rurikon-400' />
+      <path d='M32 37L39.5 29.5' className='stroke-rurikon-700' strokeWidth='3.2' strokeLinecap='round' />
+      {/* Status lamps */}
+      <rect x='17' y='19' width='8' height='3.5' rx='1.75' className='fill-rurikon-300' />
+      <rect x='28' y='19' width='8' height='3.5' rx='1.75' className='fill-rurikon-300' />
+      <rect x='39' y='19' width='8' height='3.5' rx='1.75' className='fill-rurikon-700' />
+    </svg>
+  )
+}

@@ -13,6 +13,6 @@ export default async function ShellMount() {
     date: e.date,
     tags: e.tags,
   }))
-  const projectIndex = experiments.flatMap((p) => (p.url ? [{ name: p.name, url: p.url }] : []))
+  const projectIndex = experiments.flatMap((p) => (p.url ? [{ name: p.name, url: p.url, kind: p.kind }] : []))
   return <Terminal posts={posts} projects={projectIndex} />
 }
