@@ -79,11 +79,10 @@ Full reference: `docs/visual-style.md`. Essentials:
 ### Easter eggs
 
 - **Hidden shell**: press `` ` `` anywhere (or the footer's `>_ shell`). UI in `components/shell/terminal.tsx`, mounted via `components/shell/shell-mount.tsx` in the layout. Commands are a pure function in `components/shell/commands.ts`: to add one, add a `case` to `run()` and a line to `HELP`.
-- **`/dive`**: a net-dive into a 3D map of all posts. `lib/dive-map.ts` computes the layout at build time (TF-IDF over post text → classical MDS → force-directed relax) and edges between nearest neighbours. The client side in `components/dive/`:
-  - `dive-experience.tsx`: gate, boot lines, HUD and fallbacks.
-  - `dive-scene.tsx`: Three.js scene and phases `ready → boot → descent → explore → diving → tunnel`.
-  - `text-walls.ts`: canvas textures of real sentences from the posts (`lines` on each node, extracted at build time in `lib/dive-map.ts`): the shaft walls, the ring of words around each node (its opening line), and the plunge tunnel you fly through after clicking a node.
-  - The map is travelled, not just orbited: clicking a post (or ←/→) flies to it and re-centres the orbit there (`focusOn` / `hop` in `dive-scene.tsx`), its other sentences orbit it, and a panel in `dive-experience.tsx` offers the plunge. Esc pulls back to the whole map.
+- **`/dive`**: a fall into "the stacks": every post as its book cover in a lattice of shelves where depth is time (one wall per year, newest first) and height is topic. `lib/dive-map.ts` supplies each post's group, date and a few real sentences (`lines`) at build time; its TF-IDF layout and edges are currently unused by the scene. The client side in `components/dive/`:
+  - `dive-experience.tsx`: gate, boot lines, HUD, the panel for the book pulled close, and fallbacks. It also renders hidden `<svg data-cover>` artwork that the scene paints onto its books.
+  - `dive-scene.tsx`: Three.js scene and phases `ready → boot → descent → explore → diving → tunnel`. In `explore` you float through the lattice (scroll or swipe travels through the years, drag slides across a wall); clicking a book or ←/→ pulls it close (`focusOn` / `hop`), and clicking it again or Enter plunges.
+  - `text-walls.ts`: canvas textures of the posts' sentences: the shaft walls, the line written along each book's shelf, and the plunge tunnel.
   - `glyph-rain.ts`: instanced glyph shader.
   - `crt-pass.ts`: post-processing pass.
   - `dive-audio.ts`: synthesized WebAudio sound.

@@ -9,6 +9,7 @@ import { DecodeText } from '@/components/decode'
 import type { DiveMap } from '@/lib/dive-map'
 import type { AudioRef, DiveApi, Hover, Phase } from './dive-scene'
 import { createDiveAudio } from './dive-audio'
+import { coverFor } from '@/components/book-cover'
 
 // three.js only loads when someone actually dives
 const DiveScene = dynamic(() => import('./dive-scene'), { ssr: false })
@@ -46,6 +47,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
   const [failed, setFailed] = useState(false)
   const [sound, setSound] = useState(false)
   const [focus, setFocus] = useState(-1)
+  const [year, setYear] = useState(0)
   const api = useRef<DiveApi | null>(null)
   const audio = useRef<AudioRef>({ current: null })
   const last = useRef('')
@@ -98,12 +100,12 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, jackIn])
 
-  // On the map: arrows wander between nearby posts, Enter plunges, Esc pulls back
+  // In the stacks: arrows pull the next book close, Enter plunges, Esc puts it back
   useEffect(() => {
     if (phase !== 'explore') return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') api.current?.hop(1)
-      else if (e.key === 'ArrowLeft') api.current?.hop(-1)
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') api.current?.hop(1)
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') api.current?.hop(-1)
       else if (e.key === 'Enter') api.current?.plunge()
       else if (e.key === 'Escape') api.current?.back()
       else return
@@ -134,10 +136,23 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
           onDepth={setDepth}
           onPhase={setPhase}
           onFocus={setFocus}
+          onYear={setYear}
           onReady={(a) => (api.current = a)}
           onFail={() => setFailed(true)}
         />
       )}
+
+      {/* Cover artwork for the scene to paint onto its books (read by dive-scene) */}
+      <div aria-hidden='true' className='absolute h-0 w-0 overflow-hidden'>
+        {map.nodes.map((n) => {
+          const c = coverFor(n.slug, n.title)
+          return (
+            <svg key={n.slug} data-cover={n.slug} data-layout={c.layout} data-bg={c.palette.bg} data-ink={c.palette.ink} data-accent={c.palette.accent} viewBox='0 0 100 100'>
+              {c.art}
+            </svg>
+          )
+        })}
+      </div>
 
       {/* Gate */}
       {!failed && (
@@ -154,7 +169,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               Into the net
             </h1>
             <p className='mt-6 font-display text-base sm:text-lg leading-relaxed text-[#B5CFC9]'>
-              Fall through {map.nodes.length} memories, mapped by what they say.
+              Fall into the stacks: {map.nodes.length} volumes, every year of them at once.
               Everything down there is written in their own words.
             </p>
             <div className='mt-10 flex flex-col sm:flex-row items-center justify-center gap-3'>
@@ -241,7 +256,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
                 className='block mt-1.5 font-sans text-xs leading-relaxed tracking-normal text-[#8FB3AC]'
               />
             )}
-            <div className='mt-2 text-[10px] tracking-[0.12em] text-[#5ED3C6]'>click to travel here</div>
+            <div className='mt-2 text-[10px] tracking-[0.12em] text-[#5ED3C6]'>click to pull it close</div>
           </div>
         </div>
       )}
@@ -270,11 +285,11 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               >
                 PLUNGE IN ↵
               </button>
-              <button type='button' onClick={() => api.current?.hop(-1)} className='text-[#8FB3AC] hover:text-[#5ED3C6] transition-colors' aria-label='Back along your trail'>
-                ← back
+              <button type='button' onClick={() => api.current?.hop(-1)} className='text-[#8FB3AC] hover:text-[#5ED3C6] transition-colors' aria-label='Next newer book'>
+                ← newer
               </button>
-              <button type='button' onClick={() => api.current?.hop(1)} className='text-[#8FB3AC] hover:text-[#5ED3C6] transition-colors' aria-label='Travel to a nearby post'>
-                nearby →
+              <button type='button' onClick={() => api.current?.hop(1)} className='text-[#8FB3AC] hover:text-[#5ED3C6] transition-colors' aria-label='Next older book'>
+                older →
               </button>
               <button type='button' onClick={() => api.current?.back()} className='ml-auto text-[#6E8F89] hover:text-[#5ED3C6] transition-colors'>
                 esc
@@ -295,9 +310,9 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
           <div>
             <div className='flex items-center gap-2 font-bold text-[#E8F4F1]'>
               <span className='pulse-dot inline-block h-2 w-2 rounded-full bg-[#3AA99F]' />
-              {phase === 'descent' ? 'LINK ACTIVE · FREE FALL' : `NET · ${map.nodes.length} NODES · ${map.edges.length} LINKS`}
+              {phase === 'descent' ? 'LINK ACTIVE · FREE FALL' : `THE STACKS · ${map.nodes.length} VOLUMES`}
             </div>
-            <div className='mt-1 text-[#6E8F89]'>DEPTH {String(depth).padStart(4, '0')}</div>
+            <div className='mt-1 text-[#6E8F89]'>{phase === 'explore' && year ? `YEAR ${year}` : `DEPTH ${String(depth).padStart(4, '0')}`}</div>
           </div>
           <div className='flex gap-2'>
             <button
@@ -328,10 +343,10 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
             ))}
           </ul>
           <p className='max-w-xs text-right text-[#6E8F89] normal-case tracking-normal'>
-            <span className='hidden sm:inline'>click a post to travel there · ← → wander · ↵ plunge</span>
-            <span className='sm:hidden'>tap a post to travel to it</span>
+            <span className='hidden sm:inline'>scroll to travel through the years · click a book to pull it close</span>
+            <span className='sm:hidden'>swipe up to travel back · tap a book</span>
             <br />
-            each ring is a post&apos;s opening line
+            depth is time · height is topic · ← → book by book
           </p>
         </div>
       </div>
