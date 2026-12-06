@@ -83,6 +83,7 @@ Full reference: `docs/visual-style.md`. Essentials:
   - `dive-experience.tsx`: gate, boot lines, HUD and fallbacks.
   - `dive-scene.tsx`: Three.js scene and phases `ready → boot → descent → explore → diving → tunnel`.
   - `text-walls.ts`: canvas textures of real sentences from the posts (`lines` on each node, extracted at build time in `lib/dive-map.ts`): the shaft walls, the ring of words around each node (its opening line), and the plunge tunnel you fly through after clicking a node.
+  - The map is travelled, not just orbited: clicking a post (or ←/→) flies to it and re-centres the orbit there (`focusOn` / `hop` in `dive-scene.tsx`), its other sentences orbit it, and a panel in `dive-experience.tsx` offers the plunge. Esc pulls back to the whole map.
   - `glyph-rain.ts`: instanced glyph shader.
   - `crt-pass.ts`: post-processing pass.
   - `dive-audio.ts`: synthesized WebAudio sound.

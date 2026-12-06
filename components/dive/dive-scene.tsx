@@ -8,10 +8,18 @@ import { createGlyphRain, cylinderColumns, glyphAtlas, ringColumns } from './gly
 import { CRTShader } from './crt-pass'
 import { ringTexture, wallTexture, type WallLine } from './text-walls'
 
-export type Hover = { index: number; x: number; y: number; pinned: boolean } | null
+export type Hover = { index: number; x: number; y: number } | null
 export type Phase = 'loading' | 'ready' | 'boot' | 'descent' | 'explore' | 'diving' | 'tunnel'
 export type AudioRef = { current: DiveAudio | null }
-export type DiveApi = { jackIn: (audio: AudioRef) => void }
+export type DiveApi = {
+  jackIn: (audio: AudioRef) => void
+  /** Plunge into the post you are visiting. */
+  plunge: () => void
+  /** Wander: +1 travels to a nearby post you have not just seen, -1 retraces. */
+  hop: (dir: 1 | -1) => void
+  /** Leave the post and pull back to the whole map. */
+  back: () => void
+}
 
 type Props = {
   map: DiveMap
@@ -19,6 +27,8 @@ type Props = {
   onOpen: (slug: string) => void
   onDepth: (depth: number) => void
   onPhase: (p: Phase) => void
+  /** The post the visitor has travelled to (-1: none, looking at the whole map). */
+  onFocus: (index: number) => void
   onReady: (api: DiveApi) => void
   onFail: () => void
 }
@@ -87,10 +97,10 @@ function titleTexture(THREE: typeof import('three'), text: string, color: string
   return { tex, aspect: Math.min(1, (ctx.measureText(label).width + 40) / 1024) }
 }
 
-export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onReady, onFail }: Props) {
+export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFocus, onReady, onFail }: Props) {
   const mount = useRef<HTMLDivElement>(null)
-  const cb = useRef({ onHover, onOpen, onDepth, onPhase })
-  cb.current = { onHover, onOpen, onDepth, onPhase }
+  const cb = useRef({ onHover, onOpen, onDepth, onPhase, onFocus })
+  cb.current = { onHover, onOpen, onDepth, onPhase, onFocus }
 
   useEffect(() => {
     if (!hasWebGL()) {
@@ -368,7 +378,12 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       const raycaster = new THREE.Raycaster()
       const pointer = new THREE.Vector2(9, 9)
       let hovered = -1
-      let pinned = -1
+      // The map is a place you travel through: `focused` is the post you are at.
+      let focused = -1
+      const trail: number[] = []
+      let fly: { from: T.Vector3; to: T.Vector3; tFrom: T.Vector3; tTo: T.Vector3; start: number; dur: number } | null = null
+      let satellites: T.Group | null = null
+      const edgesOf = map.nodes.map((_, i) => map.edges.flatMap(([a, b], e) => (a === i || b === i ? [e] : [])))
       let downAt = { x: 0, y: 0 }
       let audio: AudioRef = { current: null }
 
@@ -380,30 +395,110 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         cb.current.onPhase(p)
       }
 
-      const setFocus = (i: number) => {
-        if (i !== hovered && i !== -1) audio.current?.blip()
-        hovered = i
+      // Light up the post you are at (or, with none, the one under the pointer)
+      // together with the posts it links to; everything else recedes.
+      const applyEmphasis = () => {
+        const c = focused !== -1 ? focused : hovered
         sprites.forEach((s, j) => {
-          const near = i === -1 || j === i || neighbours[i].has(j)
-          s.userData.target = s.userData.base * (j === i ? 2.2 : 1)
+          const near = c === -1 || j === c || neighbours[c].has(j) || j === hovered
+          s.userData.target = s.userData.base * (j === c ? 2.2 : j === hovered ? 1.6 : 1)
           s.userData.opacity = near ? 1 : 0.15
           const ring = rings[j].userData
-          ring.target = j === i ? 1.9 : 1
-          ring.opacity = i === -1 ? 0.8 : j === i ? 1 : near ? 0.8 : 0.06
-          // neighbours of the focused post show their titles
-          titleSprites[j].userData.opacity = i !== -1 && j !== i && near ? 0.95 : 0
+          ring.target = j === c ? 1.9 : j === hovered ? 1.4 : 1
+          ring.opacity = c === -1 ? 0.8 : j === c ? 1 : near ? 0.8 : 0.06
+          titleSprites[j].userData.want = c !== -1 && near && j !== focused
         })
         const pos: number[] = []
-        if (i !== -1) {
-          const A = map.nodes[i]
-          for (const j of neighbours[i]) {
+        if (c !== -1) {
+          const A = map.nodes[c]
+          for (const j of neighbours[c]) {
             const B = map.nodes[j]
             pos.push(A.x, A.y, A.z, B.x, B.y, B.z)
           }
         }
         hiGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-        renderer.domElement.style.cursor = i === -1 ? 'grab' : 'pointer'
+        renderer.domElement.style.cursor = hovered === -1 ? 'grab' : 'pointer'
+      }
+
+      const setHovered = (i: number) => {
+        if (i !== hovered && i !== -1) audio.current?.blip()
+        hovered = i
+        applyEmphasis()
         if (i !== -1 && !reduced) U.uAberration.value = Math.max(U.uAberration.value, 0.006)
+      }
+
+      // the rest of a post's sentences orbit it while you are there
+      const clearSatellites = () => {
+        if (!satellites) return
+        satellites.traverse((o) => {
+          const m = o as T.Mesh
+          m.geometry?.dispose?.()
+          const mat = m.material as T.MeshBasicMaterial | undefined
+          mat?.map?.dispose()
+          mat?.dispose?.()
+        })
+        scene.remove(satellites)
+        satellites = null
+      }
+      const buildSatellites = (i: number) => {
+        clearSatellites()
+        const n = map.nodes[i]
+        const g = new THREE.Group()
+        g.position.set(n.x, n.y, n.z)
+        n.lines.slice(1, small ? 3 : 4).forEach((text, k) => {
+          const t = ringTexture(THREE, text, tint(n.group, 0.6))
+          const r = n.size * (2.6 + k * 0.75)
+          const mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(r, r, (2 * Math.PI * r * 48) / 1024 / 2, 96, 1, true),
+            new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+          )
+          t.repeat.x = 2
+          const holder = new THREE.Group()
+          holder.rotation.set(Math.sin(i * 1.7 + k * 2.1) * 0.9, 0, Math.cos(i * 2.3 + k * 1.3) * 0.9)
+          mesh.userData = { spin: (k % 2 ? 1 : -1) * (0.1 + k * 0.03) }
+          holder.add(mesh)
+          g.add(holder)
+        })
+        scene.add(g)
+        satellites = g
+      }
+
+      const flyTo = (target: T.Vector3, distance: number) => {
+        const dir = camera.position.clone().sub(controls.target).normalize()
+        fly = {
+          from: camera.position.clone(),
+          to: target.clone().addScaledVector(dir, distance),
+          tFrom: controls.target.clone(),
+          tTo: target.clone(),
+          start: performance.now(),
+          dur: reduced ? 0.01 : 1.15,
+        }
+        controls.enabled = false
+      }
+
+      const focusOn = (i: number, remember = true) => {
+        if (phase !== 'explore' || arriving || i === focused) return
+        focused = i
+        if (remember) trail.push(i)
+        audio.current?.blip()
+        buildSatellites(i)
+        controls.minDistance = 3
+        flyTo(sprites[i].position, 6 + map.nodes[i].size * 2.4)
+        pulses.forEach((p) => (p.userData.t = 1))
+        applyEmphasis()
+        if (!reduced) U.uAberration.value = Math.max(U.uAberration.value, 0.012)
+        cb.current.onFocus(i)
+      }
+
+      const unfocus = () => {
+        if (focused === -1) return
+        focused = -1
+        trail.length = 0
+        clearSatellites()
+        controls.minDistance = 8
+        flyTo(new THREE.Vector3(0, 0, 0), endZ)
+        applyEmphasis()
+        cb.current.onFocus(-1)
       }
 
       const pick = (clientX: number, clientY: number) => {
@@ -470,9 +565,9 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       }
 
       const onMove = (e: PointerEvent) => {
-        if (phase !== 'explore' || touch || pinned !== -1) return
+        if (phase !== 'explore' || touch || arriving) return
         const i = pick(e.clientX, e.clientY)
-        if (i !== hovered) setFocus(i)
+        if (i !== hovered) setHovered(i)
       }
       const onDown = (e: PointerEvent) => {
         downAt = { x: e.clientX, y: e.clientY }
@@ -481,17 +576,11 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         if (phase !== 'explore') return
         if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return
         const i = pick(e.clientX, e.clientY)
-        if (i === -1) {
-          pinned = -1
-          setFocus(-1)
-          return
-        }
-        if (touch && pinned !== i) {
-          pinned = i
-          setFocus(i)
-          return
-        }
-        startDive(i)
+        if (fly || arriving) return
+        // click a post to travel to it; click the one you are at to plunge in
+        if (i === -1) unfocus()
+        else if (i === focused) startDive(i)
+        else focusOn(i)
       }
       renderer.domElement.addEventListener('pointermove', onMove)
       renderer.domElement.addEventListener('pointerdown', onDown)
@@ -522,14 +611,34 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           s.position.set(n.x, n.y - n.size * 1.25, n.z)
           s.scale.set(7.5, 7.5 * (96 / 1024), 1)
           ;(s.material as T.SpriteMaterial).opacity = 0
-          s.userData.opacity = 0
+          s.userData.want = false
           s.visible = false
         })
         rings.forEach((r) => (r.userData.opacity = 0.8))
         setPhase('explore')
       }
 
+      const newest = map.nodes.reduce((best, n, i) => (n.date > map.nodes[best].date ? i : best), 0)
       const api: DiveApi = {
+        plunge() {
+          if (phase === 'explore' && !arriving && !fly && focused !== -1) startDive(focused)
+        },
+        hop(dir) {
+          if (phase !== 'explore' || arriving || fly) return
+          if (focused === -1) return focusOn(newest)
+          if (dir < 0) {
+            trail.pop()
+            const prev = trail[trail.length - 1]
+            return prev === undefined ? unfocus() : focusOn(prev, false)
+          }
+          const recent = new Set(trail.slice(-8))
+          const options = [...neighbours[focused]]
+          const next = options.find((j) => !recent.has(j)) ?? options[0]
+          if (next !== undefined) focusOn(next)
+        },
+        back: () => {
+          if (phase === 'explore' && !fly) unfocus()
+        },
         jackIn(a) {
           if (phase !== 'ready') return
           audio = a
@@ -684,8 +793,23 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
             enterExplore()
           }
         } else if (phase === 'explore') {
-          controls.autoRotate = !reduced && pinned === -1 && hovered === -1
-          controls.update()
+          if (fly) {
+            const k = clamp01((now - fly.start) / 1000 / fly.dur)
+            const e = easeInOut(k)
+            camera.position.lerpVectors(fly.from, fly.to, e)
+            controls.target.lerpVectors(fly.tFrom, fly.tTo, e)
+            camera.lookAt(controls.target)
+            camera.fov = 55 + 10 * Math.sin(k * Math.PI)
+            camera.updateProjectionMatrix()
+            if (k >= 1) {
+              fly = null
+              controls.enabled = true
+              controls.update()
+            }
+          } else {
+            controls.autoRotate = !reduced && hovered === -1
+            controls.update()
+          }
           const depth = Math.round((SHAFT_TOP - SHAFT_END + 20) * 11 + 400 + camera.position.length() * 6)
           if (depth !== lastDepth) {
             lastDepth = depth
@@ -701,6 +825,16 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           m.opacity += (u.opacity - m.opacity) * Math.min(1, dt * 8)
         })
         const inMap = phase === 'explore' && !arriving
+        // while visiting a post, lift it above the panel at the bottom of the screen
+        const shiftTo = inMap && focused !== -1 ? (small ? 0.17 : 0.13) : 0
+        if (Math.abs(shiftTo - viewShift) > 0.0005) {
+          viewShift += (shiftTo - viewShift) * Math.min(1, dt * 4)
+          const w = el.clientWidth, h = el.clientHeight
+          camera.setViewOffset(w, h, 0, h * viewShift, w, h)
+        } else if (viewShift !== shiftTo) {
+          viewShift = shiftTo
+          if (shiftTo === 0) camera.clearViewOffset()
+        }
         rings.forEach((ring) => {
           const u = ring.userData
           u.scale += (u.target - u.scale) * Math.min(1, dt * 7)
@@ -712,8 +846,17 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         if (inMap) {
           titleSprites.forEach((s) => {
             const m = s.material as T.SpriteMaterial
-            m.opacity += ((s.userData.opacity ?? 0) - m.opacity) * Math.min(1, dt * 8)
+            // with no post chosen, titles surface as you come close to them
+            const close = focused === -1 && hovered === -1 ? clamp01((20 - s.position.distanceTo(camera.position)) / 7) * 0.85 : 0
+            const want = s.userData.want ? 0.95 : close
+            m.opacity += (want - m.opacity) * Math.min(1, dt * 8)
             s.visible = m.opacity > 0.01
+          })
+          satellites?.children.forEach((holder) => {
+            const mesh = holder.children[0] as T.Mesh
+            mesh.rotation.y += dt * mesh.userData.spin * timeScale
+            const m = mesh.material as T.MeshBasicMaterial
+            m.opacity += (0.9 - m.opacity) * Math.min(1, dt * 2.5)
           })
         }
         if (shaft.visible) wallTex.offset.x += dt * 0.012 * timeScale
@@ -725,7 +868,8 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           u.t += dt * u.speed * timeScale
           if (u.t > 1) {
             u.t = 0
-            u.edge = Math.floor(Math.random() * map.edges.length)
+            const own = focused !== -1 ? edgesOf[focused] : []
+            u.edge = own.length ? own[Math.floor(Math.random() * own.length)] : Math.floor(Math.random() * map.edges.length)
           }
           const [a, b] = map.edges[u.edge]
           const A = map.nodes[a], B = map.nodes[b]
@@ -733,11 +877,11 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         })
         topMat.opacity = 0.6 + Math.sin(clockT * 2.3) * 0.3
 
-        const focus = phase === 'explore' && !arriving ? (pinned !== -1 ? pinned : hovered) : -1
+        const focus = phase === 'explore' && !arriving && hovered !== focused ? hovered : -1
         if (focus !== -1) {
           v.copy(sprites[focus].position).project(camera)
           const rect = el.getBoundingClientRect()
-          cb.current.onHover({ index: focus, x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height, pinned: pinned !== -1 })
+          cb.current.onHover({ index: focus, x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height })
         } else {
           cb.current.onHover(null)
         }
@@ -746,6 +890,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       }
 
       let arriving = false
+      let viewShift = 0
       const shaftRingFade = (o: number) => {
         ringMat.opacity = 0.4 * o
         shaftRain.material.uniforms.uOpacity.value = o
