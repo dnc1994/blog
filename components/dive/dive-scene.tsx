@@ -326,10 +326,13 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         shelf.set(key, [...(shelf.get(key) ?? []), i])
       }
       const place = map.nodes.map(() => new THREE.Vector3())
+      // each book's note: higher shelves sing higher, and neighbours on a shelf step up the scale
+      const degree = map.nodes.map(() => 0)
       for (const [key, list] of shelf) {
         const [year, group] = key.split('|')
         // stagger the walls sideways so books in different years don't hide each other
         const shift = Math.round(Math.sin((newestYear - Number(year)) * 2.4) * 2) * COL
+        list.forEach((i, k) => (degree[i] = map.groups.length - 1 - (groupRow.get(group) ?? 4) + k))
         list.forEach((i, k) => place[i].set((k - (list.length - 1) / 2) * COL + shift, rowY(groupRow.get(group) ?? 4), wallZ(Number(year))))
       }
       const zFar = wallZ(oldestYear)
@@ -525,6 +528,8 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
 
       // ---------- interaction ----------
       const raycaster = new THREE.Raycaster()
+      const panV = new THREE.Vector3()
+      const prevCam = new THREE.Vector3()
       const pointer = new THREE.Vector2(9, 9)
       const HOME = new THREE.Vector3(0, 4.6, 11)
       const camT = HOME.clone() // where the camera is heading
@@ -566,8 +571,11 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         renderer.domElement.style.cursor = hovered !== -1 ? 'pointer' : dragging ? 'grabbing' : 'grab'
       }
 
+      // where a book sits across the screen, for stereo placement
+      const panOf = (i: number) => Math.max(-1, Math.min(1, panV.copy(place[i]).project(camera).x))
+
       const setHovered = (i: number) => {
-        if (i !== hovered && i !== -1) audio.current?.blip()
+        if (i !== hovered && i !== -1 && i !== focused) audio.current?.note(degree[i], panOf(i), 'hover')
         hovered = i
         applyEmphasis()
       }
@@ -575,7 +583,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const focusOn = (i: number) => {
         if (phase !== 'explore' || arriving || i === focused) return
         focused = i
-        audio.current?.blip()
+        audio.current?.note(degree[i], panOf(i) * 0.5, 'focus')
         camT.copy(place[i])
         camT.z += focusDistance()
         fovKick = reduced ? 0 : 1
@@ -722,6 +730,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const enterExplore = () => {
         camera.up.set(0, 1, 0)
         camera.position.copy(HOME)
+        prevCam.copy(HOME)
         camT.copy(HOME)
         camera.lookAt(HOME.x, HOME.y, HOME.z - 12)
         shaft.visible = false
@@ -837,6 +846,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
             U.uFlash.value = 0.45
             U.uAberration.value = 0.02
             audio.current?.drone()
+            audio.current?.arrive()
             arriving = true
             setPhase('explore')
           }
@@ -858,7 +868,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
               camera.position.set(0, TUNNEL_Y, 0)
               camera.lookAt(0, TUNNEL_Y, -TUNNEL_LEN)
               fog.density = 0.018
-              audio.current?.whoosh(TUNNEL + 0.3)
+              audio.current?.tunnel(TUNNEL)
               setPhase('tunnel')
             } else {
               const slug = map.nodes[diveTarget].slug
@@ -920,6 +930,10 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           fovKick += (0 - fovKick) * Math.min(1, dt * 3)
           camera.fov = 55 + 9 * fovKick
           camera.updateProjectionMatrix()
+          // sound follows travel: older shelves are lower and darker, speed is a rush of air
+          const moved3 = camera.position.distanceTo(prevCam) / Math.max(dt, 0.001)
+          prevCam.copy(camera.position)
+          audio.current?.travel((WALL0 - (camera.position.z - focusDistance())) / (WALL0 - zFar), moved3 / 24)
           const year = Math.min(newestYear, Math.max(oldestYear, Math.round(newestYear - (WALL0 - (camera.position.z - focusDistance())) / GAP)))
           if (year !== lastYear) {
             lastYear = year
