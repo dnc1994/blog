@@ -44,7 +44,7 @@ export function createDiveAudio(): DiveAudio | null {
   master.connect(comp).connect(ctx.destination)
 
   // the room: a few seconds of decaying stereo noise as an impulse response
-  const REVERB = 3.4
+  const REVERB = 2.6 // convolution cost grows with length
   const impulse = ctx.createBuffer(2, Math.floor(ctx.sampleRate * REVERB), ctx.sampleRate)
   for (let c = 0; c < 2; c++) {
     const d = impulse.getChannelData(c)
@@ -98,6 +98,10 @@ export function createDiveAudio(): DiveAudio | null {
     rushGain: GainNode
     stop: (() => void)[]
   } | null = null
+
+  let travelAt = -1
+  let travelD = -1
+  let travelS = -1
 
   const sweep = (seconds: number, peak: number) => {
     const t = ctx.currentTime
@@ -261,15 +265,28 @@ export function createDiveAudio(): DiveAudio | null {
     travel(depth, speed) {
       if (!ambience) return
       const t = ctx.currentTime
-      const d = Math.max(0, Math.min(1, depth))
-      const s = Math.max(0, Math.min(1, speed))
+      // This is called every frame. Scheduling automation that often piles
+      // events onto each parameter's timeline and drags the whole page down,
+      // so update about ten times a second, only when something has moved,
+      // and replace the pending ramp instead of stacking another on top.
+      const d = Math.round(Math.max(0, Math.min(1, depth)) * 100) / 100
+      const s = Math.round(Math.max(0, Math.min(1, speed)) * 50) / 50
+      if (t - travelAt < 0.1 || (d === travelD && s === travelS)) return
+      travelAt = t
+      travelD = d
+      travelS = s
+      const glide = (param: AudioParam, value: number, time: number) => {
+        if (typeof param.cancelAndHoldAtTime === 'function') param.cancelAndHoldAtTime(t)
+        else param.cancelScheduledValues(t)
+        param.setTargetAtTime(value, t, time)
+      }
       // the whole drone sinks as you go back in time, and lifts a little while you move
       const root = ROOT * Math.pow(2, (-8 * d + 2 * s) / 12)
-      ambience.oscs.forEach(({ osc, ratio }) => osc.frequency.setTargetAtTime(root * ratio, t, 0.35))
-      ambience.filter.frequency.setTargetAtTime(560 - 380 * d + 900 * s, t, 0.2)
-      ambience.air.gain.setTargetAtTime(0.014 * (1 - d) * (1 - d) + 0.001, t, 0.5)
-      ambience.rushFilter.frequency.setTargetAtTime(380 + 2400 * s, t, 0.1)
-      ambience.rushGain.gain.setTargetAtTime(0.0001 + 0.2 * Math.pow(s, 1.3), t, 0.1)
+      ambience.oscs.forEach(({ osc, ratio }) => glide(osc.frequency, root * ratio, 0.35))
+      glide(ambience.filter.frequency, 560 - 380 * d + 900 * s, 0.2)
+      glide(ambience.air.gain, 0.014 * (1 - d) * (1 - d) + 0.001, 0.5)
+      glide(ambience.rushFilter.frequency, 380 + 2400 * s, 0.12)
+      glide(ambience.rushGain.gain, 0.0001 + 0.2 * Math.pow(s, 1.3), 0.12)
     },
 
     plunge() {
