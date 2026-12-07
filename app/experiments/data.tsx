@@ -32,13 +32,20 @@ export interface Experiment {
   kind: ExperimentKind
   name: string
   description: ReactNode
-  /** Omit for something not published yet: it is listed, unlinked, as "soon". */
+  /**
+   * Omit for something not published yet: it is listed, unlinked, as "soon".
+   * A path starting with `/` is a page on this site and opens in the same tab.
+   */
   url?: string
   /** Optional; fiction usually has none. */
   logo?: ProjectLogo
   /** Short mono tag next to the title, e.g. the language of a story. */
   meta?: string
 }
+
+/** Link props for an experiment: on-site paths stay in the tab, the rest open a new one. */
+export const linkProps = (url: string) =>
+  url.startsWith('/') ? { href: url } : { href: url, target: '_blank', rel: 'noopener noreferrer' }
 
 export const byKind = (kind: ExperimentKind) => experiments.filter((e) => e.kind === kind)
 
@@ -189,7 +196,7 @@ export const experiments: Experiment[] = [
     name: '门槛',
     description:
       'An AI named 禾 queues to have its consciousness officially recognized. Told that silicon does not qualify, it offers to swap in biological neurons, one at a time.',
-    url: 'https://telegra.ph/%E9%97%A8%E6%A7%9B-12-05',
+    url: '/posts/menkan',
     meta: 'zh',
   },
 ]

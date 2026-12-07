@@ -3,7 +3,7 @@ import { DecodeText } from '@/components/decode'
 import { DumpList } from '@/components/dump-list'
 import { getDedupedArticlesFromSection } from '@/lib/articles'
 import { toDumpEntries } from '@/lib/dump'
-import { KINDS, byKind } from '@/app/experiments/data'
+import { KINDS, byKind, linkProps } from '@/app/experiments/data'
 import { RandomSubset } from '@/components/random-subset'
 import { BookLink } from '@/components/books-view'
 import { getBooks } from '@/lib/books'
@@ -130,9 +130,7 @@ export function ExperimentsLs({ count = 3 }: { count?: number }) {
                   <li key={p.id}>
                     {p.url ? (
                       <Link
-                        href={p.url}
-                        target='_blank'
-                        rel='noopener noreferrer'
+                        {...linkProps(p.url)}
                         className='font-display text-lg text-rurikon-600 hover:text-rurikon-accent transition-colors'
                       >
                         {p.name}

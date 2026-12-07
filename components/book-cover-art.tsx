@@ -955,7 +955,30 @@ const ladder = (
   </>
 )
 
+// The threshold: one official stamp, and a queue of units swapped one by one from silicon squares to living cells.
+const threshold = (
+  <>
+    <g transform='rotate(-12 50 38)'>
+      <circle cx={50} cy={38} r={27} fill='none' stroke={A} strokeWidth={3} />
+      <circle cx={50} cy={38} r={21} fill='none' stroke={A} strokeWidth={1} />
+      <rect x={31} y={34} width={38} height={8} fill={A} />
+    </g>
+    {R(2).flatMap((r) =>
+      R(9).map((c) => {
+        const x = 10 + c * 10
+        const y = 78 + r * 10
+        return r * 9 + c < 5 ? (
+          <circle key={`${r}-${c}`} cx={x} cy={y} r={3} fill={I} />
+        ) : (
+          <rect key={`${r}-${c}`} x={x - 2.6} y={y - 2.6} width={5.2} height={5.2} fill='none' stroke={I} strokeWidth={0.9} />
+        )
+      }),
+    )}
+  </>
+)
+
 export const COVERS: Record<string, Cover> = {
+  menkan: { palette: P.blush, layout: 'inset', art: threshold },
   'the-search-is-the-writing': { palette: P.sage, layout: 'framed', art: search },
   'taste-ladder': { palette: P.navy, layout: 'framed', art: ladder },
   'what-to-pursue-instead-of-happiness': { palette: P.yellow, layout: 'inset', art: signal },
