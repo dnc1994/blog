@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { KINDS, byKind, experiments, type Experiment } from './data'
+import { KINDS, byKind, experiments, linkProps, type Experiment } from './data'
 
 export const metadata = {
   title: 'Experiments',
@@ -12,9 +12,7 @@ function Title({ item }: { item: Experiment }) {
   if (!item.url) return <span className={titleClass}>{item.name}</span>
   return (
     <Link
-      href={item.url}
-      target='_blank'
-      rel='noopener noreferrer'
+      {...linkProps(item.url)}
       draggable={false}
       className={`${titleClass} hover:text-rurikon-accent transition-colors`}
     >

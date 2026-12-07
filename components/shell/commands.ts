@@ -166,7 +166,7 @@ export function run(raw: string, ctx: Context): Result {
         ctx.projects.find((p) => p.name.toLowerCase().startsWith(q)) ??
         ctx.projects.find((p) => p.name.toLowerCase().includes(q))
       if (project && isNaN(Number(arg))) {
-        return { lines: [out(`→ launching ${project.name} …`, 'ok')], action: { type: 'navigate', href: project.url, external: true } }
+        return { lines: [out(`→ launching ${project.name} …`, 'ok')], action: { type: 'navigate', href: project.url, external: !project.url.startsWith('/') } }
       }
       const n = Number(arg)
       const post = Number.isInteger(n) ? ctx.posts.find((p) => p.n === n) : search(ctx.posts, arg)[0]
