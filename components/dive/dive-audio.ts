@@ -4,8 +4,6 @@
 // Signal path: every voice goes to a dry bus and, in varying amounts, to a
 // generated reverb (the size of the stacks), then through a compressor.
 
-export type NoteKind = 'hover' | 'focus'
-
 export type DiveAudio = {
   /** The fall: noise sweep over a rising tone. */
   whoosh: (seconds: number) => void
@@ -19,8 +17,6 @@ export type DiveAudio = {
    * darker, and moving raises a rush of air.
    */
   travel: (depth: number, speed: number) => void
-  /** A book's note. `degree` indexes a pentatonic scale; `pan` is -1..1. */
-  note: (degree: number, pan: number, kind: NoteKind) => void
   /** Diving at a cover. */
   plunge: () => void
   /** The tunnel: a riser that resolves into a chord as the title arrives. */
@@ -29,10 +25,9 @@ export type DiveAudio = {
   dispose: () => void
 }
 
-// D major pentatonic, two octaves from D4
-const SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0, 987.77]
-// Drone roots from the newest wall to the oldest: D2, B1, A1, F#1
-const ROOTS = [73.42, 61.74, 55.0, 46.25]
+// The drone's root at the newest wall (D2); it glides down a minor sixth by the oldest.
+const ROOT = 73.42
+const LEVEL = 1.5
 
 export function createDiveAudio(): DiveAudio | null {
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -40,7 +35,7 @@ export function createDiveAudio(): DiveAudio | null {
   const ctx = new Ctx()
 
   const master = ctx.createGain()
-  master.gain.value = 0.9
+  master.gain.value = LEVEL
   const comp = ctx.createDynamicsCompressor()
   comp.threshold.value = -16
   comp.ratio.value = 4
@@ -64,7 +59,7 @@ export function createDiveAudio(): DiveAudio | null {
   const reverb = ctx.createConvolver()
   reverb.buffer = impulse
   const wet = ctx.createGain()
-  wet.gain.value = 0.55
+  wet.gain.value = 0.8
   reverb.connect(wet).connect(master)
 
   /** Route a node to the dry bus and the reverb. */
@@ -103,7 +98,6 @@ export function createDiveAudio(): DiveAudio | null {
     rushGain: GainNode
     stop: (() => void)[]
   } | null = null
-  let root = -1
 
   const sweep = (seconds: number, peak: number) => {
     const t = ctx.currentTime
@@ -188,7 +182,7 @@ export function createDiveAudio(): DiveAudio | null {
       ].map(({ ratio, type }) => {
         const osc = ctx.createOscillator()
         osc.type = type
-        osc.frequency.value = ROOTS[0] * ratio
+        osc.frequency.value = ROOT * ratio
         osc.connect(filter)
         osc.start(t)
         return { osc, ratio }
@@ -202,7 +196,7 @@ export function createDiveAudio(): DiveAudio | null {
       const airOscs = [4, 6.01].map((ratio) => {
         const osc = ctx.createOscillator()
         osc.type = 'sine'
-        osc.frequency.value = ROOTS[0] * ratio
+        osc.frequency.value = ROOT * ratio
         osc.connect(air)
         osc.start(t)
         return { osc, ratio }
@@ -230,7 +224,6 @@ export function createDiveAudio(): DiveAudio | null {
         rushGain,
         stop: [...all.map(({ osc }) => () => osc.stop()), () => lfo.stop(), () => rush.stop()],
       }
-      root = 0
     },
 
     arrive() {
@@ -242,8 +235,8 @@ export function createDiveAudio(): DiveAudio | null {
       o.frequency.exponentialRampToValueAtTime(36, t + 0.7)
       const g = ctx.createGain()
       g.gain.setValueAtTime(0.0001, t)
-      g.gain.exponentialRampToValueAtTime(0.3, t + 0.02)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1)
+      g.gain.exponentialRampToValueAtTime(0.5, t + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4)
       o.connect(g)
       out(g, 1, 0.5)
       o.start(t)
@@ -262,7 +255,7 @@ export function createDiveAudio(): DiveAudio | null {
       n.start(t)
       n.stop(t + 0.7)
       // and the room answers: D, A, F#
-      chord([146.83, 220.0, 369.99], t + 0.15, 0.6, 4.5, 0.035)
+      chord([146.83, 220.0, 369.99], t + 0.15, 0.6, 5.5, 0.075)
     },
 
     travel(depth, speed) {
@@ -270,47 +263,13 @@ export function createDiveAudio(): DiveAudio | null {
       const t = ctx.currentTime
       const d = Math.max(0, Math.min(1, depth))
       const s = Math.max(0, Math.min(1, speed))
-      // the root steps down as you go back in time
-      const next = Math.min(ROOTS.length - 1, Math.floor(d * ROOTS.length))
-      if (next !== root) {
-        root = next
-        ambience.oscs.forEach(({ osc, ratio }) => osc.frequency.setTargetAtTime(ROOTS[next] * ratio, t, 0.5))
-      }
-      ambience.filter.frequency.setTargetAtTime(400 - 210 * d + 260 * s, t, 0.25)
-      ambience.air.gain.setTargetAtTime(0.0035 * (1 - d) + 0.0008, t, 0.6)
-      ambience.rushFilter.frequency.setTargetAtTime(420 + 1900 * s, t, 0.12)
-      ambience.rushGain.gain.setTargetAtTime(0.0001 + 0.06 * s * s, t, 0.12)
-    },
-
-    note(degree, pan, kind) {
-      const t = ctx.currentTime
-      const f = SCALE[Math.max(0, Math.min(SCALE.length - 1, Math.round(degree)))]
-      const focus = kind === 'focus'
-      const p = panner(pan * 0.8)
-      const voice = (freq: number, type: OscillatorType, gain: number, decay: number) => {
-        const o = ctx.createOscillator()
-        o.type = type
-        o.frequency.value = freq
-        const g = ctx.createGain()
-        g.gain.setValueAtTime(0.0001, t)
-        g.gain.exponentialRampToValueAtTime(gain, t + (focus ? 0.012 : 0.006))
-        g.gain.exponentialRampToValueAtTime(0.0001, t + decay)
-        o.connect(g).connect(p)
-        o.start(t)
-        o.stop(t + decay + 0.05)
-      }
-      if (focus) {
-        // a struck, glassy tone: fundamental, octave, and a quiet inharmonic partial
-        voice(f, 'sine', 0.16, 1.6)
-        voice(f * 2, 'sine', 0.055, 0.9)
-        voice(f * 2.76, 'sine', 0.022, 0.35)
-        voice(f / 2, 'triangle', 0.065, 1.2)
-        out(p, 0.7, 1)
-      } else {
-        voice(f, 'sine', 0.075, 0.28)
-        voice(f * 2, 'sine', 0.02, 0.15)
-        out(p, 0.8, 0.6)
-      }
+      // the whole drone sinks as you go back in time, and lifts a little while you move
+      const root = ROOT * Math.pow(2, (-8 * d + 2 * s) / 12)
+      ambience.oscs.forEach(({ osc, ratio }) => osc.frequency.setTargetAtTime(root * ratio, t, 0.35))
+      ambience.filter.frequency.setTargetAtTime(560 - 380 * d + 900 * s, t, 0.2)
+      ambience.air.gain.setTargetAtTime(0.014 * (1 - d) * (1 - d) + 0.001, t, 0.5)
+      ambience.rushFilter.frequency.setTargetAtTime(380 + 2400 * s, t, 0.1)
+      ambience.rushGain.gain.setTargetAtTime(0.0001 + 0.2 * Math.pow(s, 1.3), t, 0.1)
     },
 
     plunge() {
@@ -361,7 +320,7 @@ export function createDiveAudio(): DiveAudio | null {
       lp.connect(g)
       out(g, 1, 0.5)
       // resolution: the riser lands on an open D chord
-      chord([293.66, 440.0, 587.33, 739.99], land, 0.03, 2.6, 0.05)
+      chord([293.66, 440.0, 587.33, 739.99], land, 0.03, 2.6, 0.085)
       const sub = ctx.createOscillator()
       sub.type = 'sine'
       sub.frequency.setValueAtTime(110, land)
@@ -379,7 +338,7 @@ export function createDiveAudio(): DiveAudio | null {
     },
 
     setEnabled(on) {
-      master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.15)
+      master.gain.setTargetAtTime(on ? LEVEL : 0, ctx.currentTime, 0.15)
       if (on && ctx.state === 'suspended') void ctx.resume()
     },
 

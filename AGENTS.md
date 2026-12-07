@@ -85,7 +85,7 @@ Full reference: `docs/visual-style.md`. Essentials:
   - `text-walls.ts`: canvas textures of the posts' sentences: the shaft walls, the line written along each book's shelf, and the plunge tunnel.
   - `glyph-rain.ts`: instanced glyph shader.
   - `crt-pass.ts`: post-processing pass.
-  - `dive-audio.ts`: synthesized WebAudio sound (no files): a drone whose root and brightness follow how deep in time you are, air that follows travel speed, a pentatonic note per book (pitch by shelf, panned by screen position), an arrival impact, and a tunnel riser that resolves into a chord, all through a generated reverb. Levels can't be judged headlessly; render through an `OfflineAudioContext` to at least check peaks.
+  - `dive-audio.ts`: synthesized WebAudio sound (no files): a drone whose pitch and brightness follow how deep in time you are, air that follows travel speed, an arrival impact, and a tunnel riser that resolves into a chord, all through a generated reverb. Levels can't be judged headlessly; render through an `OfflineAudioContext` to at least check peaks.
 
   Three.js is only loaded on this route. Append `?timescale=0.15` to slow the sequence for inspecting frames.
 
