@@ -283,25 +283,15 @@ export function createDiveAudio(): DiveAudio | null {
       // the whole drone sinks as you go back in time, and lifts a little while you move
       const root = ROOT * Math.pow(2, (-8 * d + 2 * s) / 12)
       ambience.oscs.forEach(({ osc, ratio }) => glide(osc.frequency, root * ratio, 0.35))
-      glide(ambience.filter.frequency, 560 - 380 * d + 900 * s, 0.2)
+      glide(ambience.filter.frequency, 560 - 380 * d + 450 * s, 0.2)
       glide(ambience.air.gain, 0.014 * (1 - d) * (1 - d) + 0.001, 0.5)
       glide(ambience.rushFilter.frequency, 380 + 2400 * s, 0.12)
-      glide(ambience.rushGain.gain, 0.0001 + 0.2 * Math.pow(s, 1.3), 0.12)
+      glide(ambience.rushGain.gain, 0.0001 + 0.09 * Math.pow(s, 1.3), 0.12)
     },
 
     plunge() {
       const t = ctx.currentTime
-      const o = ctx.createOscillator()
-      o.type = 'triangle'
-      o.frequency.setValueAtTime(700, t)
-      o.frequency.exponentialRampToValueAtTime(50, t + 0.9)
-      const g = ctx.createGain()
-      g.gain.setValueAtTime(0.09, t)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1)
-      o.connect(g)
-      out(g, 1, 0.4)
-      o.start(t)
-      o.stop(t + 1.05)
+      // just air: a pitched swoop here sounded like an arcade effect
       sweep(0.9, 0.16)
       // the stacks fall away behind you
       if (ambience) {
