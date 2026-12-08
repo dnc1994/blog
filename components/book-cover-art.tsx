@@ -977,7 +977,23 @@ const threshold = (
   </>
 )
 
+// The commentary: one straight line of reading, and at the third symbol an honest wrong turn that builds a tower over the cup.
+const commentary = (
+  <>
+    {R(9).map((i) => (
+      <circle key={i} cx={12 + i * 9.5} cy={46} r={1.8} fill={I} opacity={i < 3 ? 1 : 0.35} />
+    ))}
+    <path d='M31 46L60 34' fill='none' stroke={A} strokeWidth={1.6} />
+    <rect x={60} y={26} width={24} height={8} fill='none' stroke={A} strokeWidth={1.6} />
+    <rect x={64} y={18} width={16} height={8} fill='none' stroke={A} strokeWidth={1.6} />
+    <rect x={68} y={10} width={8} height={8} fill={A} />
+    <path d='M34 60h32v14a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12Z' fill={I} />
+    <path d='M66 64h4a6.5 6.5 0 0 1 0 13h-4' fill='none' stroke={I} strokeWidth={3} />
+  </>
+)
+
 export const COVERS: Record<string, Cover> = {
+  zhushu: { palette: P.teal, layout: 'framed', art: commentary },
   menkan: { palette: P.blush, layout: 'inset', art: threshold },
   'the-search-is-the-writing': { palette: P.sage, layout: 'framed', art: search },
   'taste-ladder': { palette: P.navy, layout: 'framed', art: ladder },
