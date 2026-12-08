@@ -199,4 +199,13 @@ export const experiments: Experiment[] = [
     url: '/posts/menkan',
     meta: 'zh',
   },
+  {
+    id: 'zhushu',
+    kind: 'fiction',
+    name: '注疏',
+    description:
+      'They left behind a cup that keeps water at 42 degrees and forty million pages explaining why. After nineteen years, three hundred human readers have reached page 612.',
+    url: '/posts/zhushu',
+    meta: 'zh',
+  },
 ]
