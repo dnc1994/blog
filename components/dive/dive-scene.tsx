@@ -3,14 +3,24 @@
 import { useEffect, useRef } from 'react'
 import type * as T from 'three'
 import type { DiveMap } from '@/lib/dive-map'
+import { splitTitle } from '@/components/book-cover'
 import type { DiveAudio } from './dive-audio'
 import { createGlyphRain, cylinderColumns, glyphAtlas, ringColumns } from './glyph-rain'
 import { CRTShader } from './crt-pass'
+import { ringTexture, wallTexture, type WallLine } from './text-walls'
 
-export type Hover = { index: number; x: number; y: number; pinned: boolean } | null
-export type Phase = 'loading' | 'ready' | 'boot' | 'descent' | 'explore' | 'diving'
+export type Hover = { index: number; x: number; y: number } | null
+export type Phase = 'loading' | 'ready' | 'boot' | 'descent' | 'explore' | 'diving' | 'tunnel'
 export type AudioRef = { current: DiveAudio | null }
-export type DiveApi = { jackIn: (audio: AudioRef) => void }
+export type DiveApi = {
+  jackIn: (audio: AudioRef) => void
+  /** Plunge into the book you have pulled close. */
+  plunge: () => void
+  /** +1 pulls the next older book close, -1 the next newer one. */
+  hop: (dir: 1 | -1) => void
+  /** Put the book back and float free. */
+  back: () => void
+}
 
 type Props = {
   map: DiveMap
@@ -18,6 +28,10 @@ type Props = {
   onOpen: (slug: string) => void
   onDepth: (depth: number) => void
   onPhase: (p: Phase) => void
+  /** The book the visitor has pulled close (-1: none). */
+  onFocus: (index: number) => void
+  /** The year of the shelves the visitor is floating past. */
+  onYear: (year: number) => void
   onReady: (api: DiveApi) => void
   onFail: () => void
 }
@@ -25,13 +39,27 @@ type Props = {
 // Choreography (seconds)
 const BOOT = 1.7
 const DESCENT = 5.2
-const ARRIVE = 2.4
+const ARRIVE = 2.6
+const APPROACH = 0.95
+const TUNNEL = 2.7
 // Geometry
 const SHAFT_TOP = 330
 const SHAFT_END = 44
 const SHAFT_R = 7
-const FLOOR_Y = -20
 const CEIL_Y = 28
+// The plunge tunnel lives far below everything else, out of sight.
+const TUNNEL_Y = -3000
+const TUNNEL_LEN = 420
+const TUNNEL_R = 5
+// The stacks: a lattice of shelves. Depth is time (one wall of shelves per
+// year, newest first), height is topic, and every book leaves a trail of its
+// own words and ghost copies along the time axis.
+const GAP = 14 // between years
+const ROW = 4.7 // between topics
+const COL = 3.3 // between books on a shelf
+const BOOK_W = 2.4
+const BOOK_H = 3.6
+const WALL0 = -6 // z of the newest wall
 
 function hasWebGL() {
   try {
@@ -80,10 +108,138 @@ function titleTexture(THREE: typeof import('three'), text: string, color: string
   return { tex, aspect: Math.min(1, (ctx.measureText(label).width + 40) / 1024) }
 }
 
-export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onReady, onFail }: Props) {
+
+// Draw a post's book cover onto a canvas. The artwork is the same SVG the
+// /posts book view uses, read from hidden <svg data-cover> elements that
+// dive-experience renders; typography is a canvas approximation of the CSS.
+function coverTexture(THREE: typeof import('three'), slug: string, title: string, year: string) {
+  const W = 320, H = 480
+  const canvas = document.createElement('canvas')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')!
+  const svg = document.querySelector<SVGSVGElement>(`svg[data-cover="${CSS.escape(slug)}"]`)
+  const bg = svg?.dataset.bg ?? '#161514'
+  const ink = svg?.dataset.ink ?? '#F2F0E5'
+  const accent = svg?.dataset.accent ?? '#D0A215'
+  const layout = svg?.dataset.layout ?? 'framed'
+  const css = getComputedStyle(document.body)
+  const display = css.getPropertyValue('--display').trim() || 'system-ui'
+  const sans = css.getPropertyValue('--sans').trim() || 'system-ui'
+  const mono = css.getPropertyValue('--mono').trim() || 'monospace'
+  const pad = W * 0.07
+
+  // where the art and the title go, per layout
+  const art =
+    layout === 'bleed' ? { x: 0, y: 0, s: W } : layout === 'inset' ? { x: W * 0.11, y: W * 0.08, s: W * 0.78 } : { x: pad, y: H - 44 - W * 0.86, s: W * 0.86 }
+  const text = layout === 'framed' ? { y: pad, h: art.y - pad - 6 } : { y: art.y + art.s + W * 0.06, h: H - 44 - (art.y + art.s + W * 0.06) }
+
+  const wrap = (s: string, max: number) => {
+    const units = /[㐀-鿿぀-ヿ]/.test(s) ? Array.from(s) : s.split(' ')
+    const join = units.length && units[0].length === 1 && /[㐀-鿿぀-ヿ]/.test(s) ? '' : ' '
+    const lines: string[] = []
+    let cur = ''
+    for (const u of units) {
+      const next = cur ? cur + join + u : u
+      if (cur && ctx.measureText(next).width > max) {
+        lines.push(cur)
+        cur = u
+      } else cur = next
+    }
+    if (cur) lines.push(cur)
+    return lines
+  }
+
+  const paint = (image?: HTMLImageElement) => {
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, W, H)
+    if (image) {
+      const inner = layout === 'framed' ? art.s * 0.9 : art.s
+      const off = (art.s - inner) / 2
+      ctx.drawImage(image, art.x + off, art.y + off, inner, inner)
+    }
+    if (layout === 'framed') {
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(art.x, art.y, art.s, art.s)
+    }
+    const { label, main, sub } = splitTitle(title)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, text.y - 2, W, text.h + 2)
+    ctx.clip()
+    ctx.fillStyle = ink
+    ctx.textBaseline = 'top'
+    let y = text.y
+    if (label) {
+      ctx.font = `italic 400 22px ${sans}`
+      ctx.fillText(label, pad, y)
+      y += 26
+    }
+    const weight = Array.from(main).reduce((n, c) => n + (/[㐀-鿿぀-ヿ]/.test(c) ? 2 : 1), 0)
+    const size = (weight <= 12 ? 11.5 : weight <= 22 ? 9.6 : weight <= 34 ? 8.2 : 7) * (W / 100)
+    ctx.font = `700 ${size}px ${display}, ${sans}`
+    for (const l of wrap(main.toUpperCase(), W - pad * 2)) {
+      ctx.fillText(l, pad, y)
+      y += size * 1.06
+    }
+    if (sub) {
+      ctx.font = `italic 400 22px ${sans}`
+      y += 4
+      for (const l of wrap(sub, W - pad * 2).slice(0, 3)) {
+        ctx.fillText(l, pad, y)
+        y += 25
+      }
+    }
+    ctx.restore()
+    ctx.font = `700 9px ${mono}`
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = ink
+    ctx.fillText(`LINGHAO ZHANG · ${year}`, pad, H - 18)
+  }
+
+  paint()
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  if (svg) {
+    const clone = svg.cloneNode(true) as SVGSVGElement
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    clone.setAttribute('width', '400')
+    clone.setAttribute('height', '400')
+    const markup = new XMLSerializer()
+      .serializeToString(clone)
+      .replace(/var\(--ink\)/g, ink)
+      .replace(/var\(--accent\)/g, accent)
+      .replace(/var\(--bg\)/g, bg)
+    const image = new Image()
+    image.onload = () => {
+      paint(image)
+      tex.needsUpdate = true
+    }
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup)
+  }
+  return { tex, bg }
+}
+
+function labelTexture(THREE: typeof import('three'), text: string, color: string, px: number, font: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+  ctx.font = `700 ${px}px ${font}`
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = color
+  ctx.fillText(text, 8, 66)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFocus, onYear, onReady, onFail }: Props) {
   const mount = useRef<HTMLDivElement>(null)
-  const cb = useRef({ onHover, onOpen, onDepth, onPhase })
-  cb.current = { onHover, onOpen, onDepth, onPhase }
+  const cb = useRef({ onHover, onOpen, onDepth, onPhase, onFocus, onYear })
+  cb.current = { onHover, onOpen, onDepth, onPhase, onFocus, onYear }
 
   useEffect(() => {
     if (!hasWebGL()) {
@@ -95,16 +251,14 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
 
     ;(async () => {
       const THREE = await import('three')
-      const [{ OrbitControls }, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }] =
-        await Promise.all([
-          import('three/examples/jsm/controls/OrbitControls.js'),
-          import('three/examples/jsm/postprocessing/EffectComposer.js'),
-          import('three/examples/jsm/postprocessing/RenderPass.js'),
-          import('three/examples/jsm/postprocessing/UnrealBloomPass.js'),
-          import('three/examples/jsm/postprocessing/ShaderPass.js'),
-          import('three/examples/jsm/postprocessing/OutputPass.js'),
-        ])
-      // make sure the canvas glyph atlas uses the real fonts
+      const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }] = await Promise.all([
+        import('three/examples/jsm/postprocessing/EffectComposer.js'),
+        import('three/examples/jsm/postprocessing/RenderPass.js'),
+        import('three/examples/jsm/postprocessing/UnrealBloomPass.js'),
+        import('three/examples/jsm/postprocessing/ShaderPass.js'),
+        import('three/examples/jsm/postprocessing/OutputPass.js'),
+      ])
+      // make sure canvas text uses the real fonts
       await document.fonts?.ready
       if (disposed || !mount.current) return
 
@@ -121,6 +275,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       el.appendChild(renderer.domElement)
       renderer.domElement.style.display = 'block'
       renderer.domElement.style.touchAction = 'none'
+      renderer.domElement.style.cursor = 'grab'
 
       const scene = new THREE.Scene()
       const fog = new THREE.FogExp2(0x030505, 0.006)
@@ -146,72 +301,147 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       const U = crt.uniforms as Record<string, { value: number }>
       U.uBlack.value = 0.35
 
-      const controls = new OrbitControls(camera, renderer.domElement)
-      controls.enabled = false
-      controls.enableDamping = true
-      controls.dampingFactor = 0.06
-      controls.enablePan = false
-      controls.minDistance = 8
-      controls.maxDistance = 120
-      controls.rotateSpeed = 0.6
-      controls.autoRotateSpeed = 0.35
-
-      const maxR = Math.max(...map.nodes.map((n) => Math.hypot(n.x, n.y, n.z)))
-      const fitDistance = () => {
-        const halfV = Math.tan((55 * Math.PI) / 360)
-        const radius = maxR * (camera.aspect < 1 ? 1.1 : 0.8)
-        return Math.min(80, Math.max(14, radius / (halfV * Math.min(camera.aspect, 1)) + 4))
-      }
-      let endZ = fitDistance()
-
       const tex = glowTexture(THREE)
       const atlas = glyphAtlas(THREE)
       const groupColor = new Map(map.groups.map((g) => [g.id, new THREE.Color(g.color)]))
       const disposables: { dispose: () => void }[] = [tex, atlas]
+      const tint = (group: string, white: number) =>
+        '#' + (groupColor.get(group) ?? new THREE.Color('#3AA99F')).clone().lerp(new THREE.Color('#ffffff'), white).getHexString()
+      const css = getComputedStyle(document.body)
+      const displayFont = css.getPropertyValue('--display').trim() || 'system-ui'
+      const monoFont = css.getPropertyValue('--mono').trim() || 'monospace'
 
-      // ---------- the archive constellation ----------
-      const sprites = map.nodes.map((n) => {
-        const mat = new THREE.SpriteMaterial({
-          map: tex,
-          color: groupColor.get(n.group) ?? new THREE.Color('#3AA99F'),
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        })
-        const s = new THREE.Sprite(mat)
-        s.position.set(n.x, n.y, n.z)
-        const base = n.size * 1.7
-        s.scale.setScalar(base)
-        s.userData = { base, target: base, opacity: 1 }
-        scene.add(s)
-        return s
-      })
-
-      const neighbours = map.nodes.map(() => new Set<number>())
-      const edgePos: number[] = []
-      for (const [a, b] of map.edges) {
-        neighbours[a].add(b)
-        neighbours[b].add(a)
-        const A = map.nodes[a], B = map.nodes[b]
-        edgePos.push(A.x, A.y, A.z, B.x, B.y, B.z)
+      // ---------- the stacks ----------
+      const yearOf = (i: number) => Number(map.nodes[i].date.slice(0, 4)) || 0
+      // newest first: the order you travel in
+      const order = map.nodes.map((_, i) => i).sort((a, b) => map.nodes[b].date.localeCompare(map.nodes[a].date))
+      const newestYear = Math.max(...map.nodes.map((_, i) => yearOf(i)))
+      const oldestYear = Math.min(...map.nodes.map((_, i) => yearOf(i)))
+      const wallZ = (year: number) => WALL0 - (newestYear - year) * GAP
+      const rowY = (row: number) => (2 - row) * ROW
+      const groupRow = new Map(map.groups.map((g, i) => [g.id, i]))
+      const shelf = new Map<string, number[]>()
+      for (const i of order) {
+        const key = `${yearOf(i)}|${map.nodes[i].group}`
+        shelf.set(key, [...(shelf.get(key) ?? []), i])
       }
-      const edgeGeo = new THREE.BufferGeometry()
-      edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3))
-      const edgeMat = new THREE.LineBasicMaterial({ color: 0x3aa99f, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending })
-      scene.add(new THREE.LineSegments(edgeGeo, edgeMat))
+      const place = map.nodes.map(() => new THREE.Vector3())
 
-      const hiGeo = new THREE.BufferGeometry()
-      const hiMat = new THREE.LineBasicMaterial({ color: 0x8ff5e8, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending })
-      scene.add(new THREE.LineSegments(hiGeo, hiMat))
+      for (const [key, list] of shelf) {
+        const [year, group] = key.split('|')
+        // stagger the walls sideways so books in different years don't hide each other
+        const shift = Math.round(Math.sin((newestYear - Number(year)) * 2.4) * 2) * COL
+        list.forEach((i, k) => place[i].set((k - (list.length - 1) / 2) * COL + shift, rowY(groupRow.get(group) ?? 4), wallZ(Number(year))))
+      }
+      const zFar = wallZ(oldestYear)
 
-      const pulses = Array.from({ length: Math.min(small ? 10 : 18, map.edges.length) }, (_, i) => {
-        const mat = new THREE.SpriteMaterial({ map: tex, color: 0xda702c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
-        const s = new THREE.Sprite(mat)
-        s.scale.setScalar(0.55)
-        s.userData = { edge: (i * 7) % map.edges.length, t: Math.random(), speed: 0.15 + Math.random() * 0.25 }
-        scene.add(s)
-        return s
+      const stacks = new THREE.Group()
+      scene.add(stacks)
+      const bookGeo = new THREE.PlaneGeometry(BOOK_W, BOOK_H)
+      disposables.push(bookGeo)
+      const ECHOES = small ? 3 : 5
+      const trails: T.Texture[] = []
+      const cornerPos: number[] = []
+      const cornerCol: number[] = []
+      const books = map.nodes.map((n, i) => {
+        const { tex: cover, bg } = coverTexture(THREE, n.slug, n.title, n.date.slice(0, 4))
+        disposables.push(cover)
+        const mat = new THREE.MeshBasicMaterial({ map: cover, transparent: true })
+        mat.color.setScalar(0.6)
+        const book = new THREE.Mesh(bookGeo, mat)
+        book.position.copy(place[i])
+        const echoes: T.Mesh[] = []
+        book.userData = { scale: 1, target: 1, light: 0.6, lightTo: 0.6, echoes }
+        stacks.add(book)
+
+        // the same book at earlier and earlier moments, fading into the past
+        for (let k = 1; k <= ECHOES; k++) {
+          const echo = new THREE.Mesh(
+            bookGeo,
+            new THREE.MeshBasicMaterial({ map: cover, transparent: true, opacity: 0.2 * (1 - k / (ECHOES + 1.5)), depthWrite: false })
+          )
+          echo.position.copy(place[i])
+          echo.position.z -= k * 1.15
+          echo.userData.opacity = echo.material.opacity
+          echoes.push(echo)
+          stacks.add(echo)
+        }
+
+        // its outline, extruded along time
+        const c = new THREE.Color(bg).lerp(new THREE.Color(tint(n.group, 0.2)), 0.5)
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const x = place[i].x + (sx * BOOK_W) / 2, y = place[i].y + (sy * BOOK_H) / 2, z = place[i].z
+          cornerPos.push(x, y, z + GAP * 0.85, x, y, z, x, y, z, x, y, z - GAP * 1.9)
+          cornerCol.push(0, 0, 0, c.r, c.g, c.b, c.r, c.g, c.b, 0, 0, 0)
+        }
+
+        // and its opening line, written along the shelf it sits on
+        const line = ringTexture(THREE, n.lines[0] ?? n.title, tint(n.group, 0.5))
+        line.repeat.x = 2
+        trails.push(line)
+        disposables.push(line)
+        const len = GAP * 2.3
+        const strip = new THREE.Mesh(
+          new THREE.PlaneGeometry(len, (len * 48) / 1024 / 2),
+          new THREE.MeshBasicMaterial({ map: line, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        )
+        strip.rotation.set(-Math.PI / 2, 0, Math.PI / 2)
+        strip.position.set(place[i].x, place[i].y - BOOK_H / 2 - 0.06, place[i].z - GAP * 0.35)
+        stacks.add(strip)
+        return book
       })
+      const cornerGeo = new THREE.BufferGeometry()
+      cornerGeo.setAttribute('position', new THREE.Float32BufferAttribute(cornerPos, 3))
+      cornerGeo.setAttribute('color', new THREE.Float32BufferAttribute(cornerCol, 3))
+      stacks.add(new THREE.LineSegments(cornerGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })))
+
+      // the lattice: shelves and uprights repeating in every direction
+      const latPos: number[] = []
+      const latCol: number[] = []
+      const seg = (a: [number, number, number], b: [number, number, number], c: T.Color, k: number) => {
+        latPos.push(...a, ...b)
+        latCol.push(c.r * k, c.g * k, c.b * k, c.r * k, c.g * k, c.b * k)
+      }
+      const teal = new THREE.Color('#3AA99F')
+      const span = 46
+      for (let year = newestYear + 1; year >= oldestYear - 2; year--) {
+        const z = wallZ(year)
+        for (let r = -4; r <= 8; r++) {
+          const real = r >= 0 && r < map.groups.length && year <= newestYear && year >= oldestYear
+          const y = rowY(r) - BOOK_H / 2 - 0.12
+          seg([-span, y, z], [span, y, z], real ? groupColor.get(map.groups[r].id)! : teal, real ? 0.75 : 0.22)
+        }
+        for (let k = -14; k <= 14; k++) seg([(k + 0.5) * COL, -32, z], [(k + 0.5) * COL, 32, z], teal, 0.16)
+      }
+      for (let k = -14; k <= 14; k += 2) {
+        for (let r = -4; r <= 8; r++) {
+          seg([(k + 0.5) * COL, rowY(r) - BOOK_H / 2 - 0.12, 24], [(k + 0.5) * COL, rowY(r) - BOOK_H / 2 - 0.12, zFar - 40], teal, 0.14)
+        }
+      }
+      const latGeo = new THREE.BufferGeometry()
+      latGeo.setAttribute('position', new THREE.Float32BufferAttribute(latPos, 3))
+      latGeo.setAttribute('color', new THREE.Float32BufferAttribute(latCol, 3))
+      stacks.add(new THREE.LineSegments(latGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })))
+
+      // signage: the year on every wall, the topic on every shelf
+      const topicTex = map.groups.map((g) => {
+        const t = labelTexture(THREE, g.label.toUpperCase(), tint(g.id, 0.25), 40, monoFont)
+        disposables.push(t)
+        return t
+      })
+      const sign = (t: T.Texture, x: number, y: number, z: number, w: number, opacity: number) => {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }))
+        s.scale.set(w, w / 4, 1)
+        s.center.set(0, 0.5)
+        s.position.set(x, y, z)
+        stacks.add(s)
+      }
+      for (let year = newestYear; year >= oldestYear; year--) {
+        const t = labelTexture(THREE, String(year), '#DA702C', 104, displayFont)
+        disposables.push(t)
+        sign(t, -11.5, rowY(0) + 4.2, wallZ(year), 7, 0.95)
+        topicTex.forEach((tt, r) => sign(tt, -11.5, rowY(r) - 1.3, wallZ(year), 4.6, 0.6))
+      }
 
       // ---------- the shaft you fall through ----------
       const shaft = new THREE.Group()
@@ -228,6 +458,21 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       )
       shaft.add(shaftRain.mesh)
       disposables.push(shaftRain.material, shaftRain.mesh.geometry)
+
+      // the shaft walls are written in sentences from every post
+      const allLines: WallLine[] = map.nodes.flatMap((n) => n.lines.map((text) => ({ text, color: tint(n.group, 0.3) })))
+      const wallTex = wallTexture(THREE, allLines, small ? { width: 1024, height: 512, rows: 12 } : {})
+      const wallR = SHAFT_R - 0.9
+      const wallH = SHAFT_TOP - SHAFT_END + 70
+      // one texture tile spans the circumference; keep glyphs square
+      const tileH = 2 * Math.PI * wallR * 0.5
+      wallTex.repeat.set(-1, wallH / tileH) // negative: read correctly from inside
+      const wallMat = new THREE.MeshBasicMaterial({ map: wallTex, transparent: true, opacity: 0.85, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })
+      const wallGeo = new THREE.CylinderGeometry(wallR, wallR, wallH, 72, 1, true)
+      const wall = new THREE.Mesh(wallGeo, wallMat)
+      wall.position.y = SHAFT_END - 30 + wallH / 2
+      shaft.add(wall)
+      disposables.push(wallTex)
 
       const ringMat = new THREE.LineBasicMaterial({ color: 0x3aa99f, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })
       for (let y = SHAFT_TOP; y > SHAFT_END - 10; y -= 13) {
@@ -257,76 +502,42 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         return s
       })
 
-      // ---------- the arena you arrive in ----------
-      const arena = new THREE.Group()
-      scene.add(arena)
-      const gridLines = (y: number, span: number, step: number, opacity: number) => {
-        const pos: number[] = []
-        for (let v = -span; v <= span; v += step) {
-          pos.push(-span, y, v, span, y, v, v, y, -span, v, y, span)
-        }
-        const g = new THREE.BufferGeometry()
-        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-        const m = new THREE.LineBasicMaterial({ color: 0x2a8f86, transparent: true, opacity, depthWrite: false })
-        disposables.push(g, m)
-        return new THREE.LineSegments(g, m)
-      }
-      arena.add(gridLines(FLOOR_Y, 240, 4, 0.32))
-      arena.add(gridLines(CEIL_Y, 240, 8, 0.08))
-
-      // data towers rising from the floor
-      const towerCount = small ? 40 : 90
-      const towerGeo = new THREE.BoxGeometry(0.16, 1, 0.16)
-      towerGeo.translate(0, 0.5, 0)
-      const towerMat = new THREE.MeshBasicMaterial({ color: 0x3aa99f, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending })
-      const towers = new THREE.InstancedMesh(towerGeo, towerMat, towerCount)
-      const tops: number[] = []
-      const m4 = new THREE.Matrix4()
-      for (let i = 0; i < towerCount; i++) {
-        const a = i * 2.39996 + 0.3
-        const r = 42 + ((Math.sin(i * 3.31) * 0.5 + 0.5) ** 0.8) * 110
-        const h = 3 + ((Math.sin(i * 9.17) * 0.5 + 0.5) ** 2) * 28
-        const x = Math.cos(a) * r, z = Math.sin(a) * r
-        m4.makeScale(1 + (i % 3) * 0.6, h, 1 + (i % 3) * 0.6).setPosition(x, FLOOR_Y, z)
-        towers.setMatrixAt(i, m4)
-        tops.push(x, FLOOR_Y + h, z)
-      }
-      arena.add(towers)
-      const topGeo = new THREE.BufferGeometry()
-      topGeo.setAttribute('position', new THREE.Float32BufferAttribute(tops, 3))
-      const topMat = new THREE.PointsMaterial({ color: 0x8ff5e8, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })
-      arena.add(new THREE.Points(topGeo, topMat))
-      disposables.push(towerGeo, towerMat, topGeo, topMat)
-
       const arenaRain = createGlyphRain(
         THREE,
         atlas,
         ringColumns(30, 150, small ? 70 : 150, CEIL_Y),
         { rows: 34, size: 1.5, color: '#2AA79B', head: '#C9FFF8', opacity: 1, fog: 0.0065, speed: [3, 9] }
       )
-      arena.add(arenaRain.mesh)
+      scene.add(arenaRain.mesh)
       disposables.push(arenaRain.material, arenaRain.mesh.geometry)
 
       // dust everywhere
       const dustCount = small ? 900 : 1800
       const dustPos = new Float32Array(dustCount * 3)
       for (let i = 0; i < dustCount; i++) {
-        dustPos[i * 3] = (Math.random() - 0.5) * 260
-        dustPos[i * 3 + 1] = FLOOR_Y + Math.random() * (SHAFT_TOP - FLOOR_Y)
-        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 260
+        dustPos[i * 3] = (Math.random() - 0.5) * 120
+        dustPos[i * 3 + 1] = -40 + Math.random() * (SHAFT_TOP + 40)
+        dustPos[i * 3 + 2] = 30 - Math.random() * 230
       }
       const dustGeo = new THREE.BufferGeometry()
       dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3))
       const dustMat = new THREE.PointsMaterial({ color: 0x3aa99f, size: 1.5, sizeAttenuation: false, transparent: true, opacity: 0.4, depthWrite: false })
-      const dust = new THREE.Points(dustGeo, dustMat)
-      scene.add(dust)
+      scene.add(new THREE.Points(dustGeo, dustMat))
 
       // ---------- interaction ----------
       const raycaster = new THREE.Raycaster()
+      const prevCam = new THREE.Vector3()
       const pointer = new THREE.Vector2(9, 9)
+      const HOME = new THREE.Vector3(0, 4.6, 11)
+      const camT = HOME.clone() // where the camera is heading
+      const parallax = new THREE.Vector2()
       let hovered = -1
-      let pinned = -1
+      let focused = -1
       let downAt = { x: 0, y: 0 }
+      let lastAt = { x: 0, y: 0 }
+      let dragging = false
+      let moved = false
+      let fovKick = 0
       let audio: AudioRef = { current: null }
 
       let phase: Phase = 'ready'
@@ -337,25 +548,49 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         cb.current.onPhase(p)
       }
 
-      const setFocus = (i: number) => {
-        if (i !== hovered && i !== -1) audio.current?.blip()
-        hovered = i
-        sprites.forEach((s, j) => {
-          const near = i === -1 || j === i || neighbours[i].has(j)
-          s.userData.target = s.userData.base * (j === i ? 2.2 : 1)
-          s.userData.opacity = near ? 1 : 0.15
+      const focusDistance = () => {
+        const halfV = Math.tan((55 * Math.PI) / 360)
+        // fit the cover's height on wide screens, its width on narrow ones
+        return Math.max((BOOK_H * 0.5 * 1.9) / halfV, (BOOK_W * 0.5 * 1.6) / (halfV * camera.aspect))
+      }
+      const clampTarget = () => {
+        camT.x = Math.min(13, Math.max(-13, camT.x))
+        camT.y = Math.min(rowY(0) + 3, Math.max(rowY(map.groups.length - 1) - 3, camT.y))
+        camT.z = Math.min(20, Math.max(zFar - 6, camT.z))
+      }
+
+      const applyEmphasis = () => {
+        books.forEach((b, j) => {
+          const u = b.userData
+          u.target = j === focused ? 1.12 : j === hovered ? 1.08 : 1
+          u.lightTo = j === focused || j === hovered ? 0.92 : focused !== -1 ? 0.38 : 0.6
         })
-        const pos: number[] = []
-        if (i !== -1) {
-          const A = map.nodes[i]
-          for (const j of neighbours[i]) {
-            const B = map.nodes[j]
-            pos.push(A.x, A.y, A.z, B.x, B.y, B.z)
-          }
-        }
-        hiGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-        renderer.domElement.style.cursor = i === -1 ? 'grab' : 'pointer'
-        if (i !== -1 && !reduced) U.uAberration.value = Math.max(U.uAberration.value, 0.006)
+        renderer.domElement.style.cursor = hovered !== -1 ? 'pointer' : dragging ? 'grabbing' : 'grab'
+      }
+
+      const setHovered = (i: number) => {
+        hovered = i
+        applyEmphasis()
+      }
+
+      const focusOn = (i: number) => {
+        if (phase !== 'explore' || arriving || i === focused) return
+        focused = i
+        camT.copy(place[i])
+        camT.z += focusDistance()
+        fovKick = reduced ? 0 : 1
+        if (!reduced) U.uAberration.value = Math.max(U.uAberration.value, 0.012)
+        applyEmphasis()
+        cb.current.onFocus(i)
+      }
+
+      const unfocus = (drift = true) => {
+        if (focused === -1) return
+        focused = -1
+        if (drift) camT.z += 5
+        clampTarget()
+        applyEmphasis()
+        cb.current.onFocus(-1)
       }
 
       const pick = (clientX: number, clientY: number) => {
@@ -363,67 +598,135 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
         pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
         raycaster.setFromCamera(pointer, camera)
-        const hit = raycaster.intersectObjects(sprites, false)[0]
-        return hit ? sprites.indexOf(hit.object as T.Sprite) : -1
+        const hit = raycaster.intersectObjects(books, false)[0]
+        return hit ? books.findIndex((b) => b === hit.object) : -1
       }
 
-      // dive into a node: fly at it, warp the lens, flash, then open the post
+      // the plunge: a tunnel whose walls are this post's own sentences
+      let tunnel: T.Group | null = null
+      let tunnelTex: T.Texture | null = null
+      let tunnelTitle: T.Sprite | null = null
+      const buildTunnel = (i: number) => {
+        const n = map.nodes[i]
+        const lines = (n.lines.length ? n.lines : [n.title]).map((text, k) => ({ text, color: tint(n.group, k === 0 ? 0.75 : 0.4) }))
+        const t = wallTexture(THREE, lines, { ...(small ? { width: 1024, height: 512, rows: 10 } : { rows: 16 }), seed: i + 11 })
+        const tile = 2 * Math.PI * TUNNEL_R * 0.5
+        t.repeat.set(-1, TUNNEL_LEN / tile)
+        const g = new THREE.Group()
+        const wallMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(TUNNEL_R, TUNNEL_R, TUNNEL_LEN, 72, 1, true),
+          new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        )
+        wallMesh.rotation.x = Math.PI / 2 // axis along z
+        wallMesh.position.z = -TUNNEL_LEN / 2 + 10
+        g.add(wallMesh)
+        const ribMat = new THREE.LineBasicMaterial({ color: new THREE.Color(tint(n.group, 0.2)), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
+        for (let z = 0; z > -TUNNEL_LEN; z -= 14) {
+          const pts: T.Vector3[] = []
+          for (let k = 0; k <= 6; k++) {
+            const a = (k / 6) * Math.PI * 2 + z * 0.02
+            pts.push(new THREE.Vector3(Math.cos(a) * (TUNNEL_R + 0.4), Math.sin(a) * (TUNNEL_R + 0.4), z))
+          }
+          g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ribMat))
+        }
+        // the title waits at the far end and fills the view on impact
+        const { tex: tt, aspect } = titleTexture(THREE, n.title, '#ffffff')
+        const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: tt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
+        title.scale.set(7, 7 * (96 / 1024), 1)
+        title.center.set(aspect / 2, 0.5)
+        title.position.z = -TUNNEL_LEN + 40
+        title.userData.aspect = aspect
+        g.add(title)
+        g.position.y = TUNNEL_Y
+        scene.add(g)
+        disposables.push(t, tt)
+        tunnel = g
+        tunnelTex = t
+        tunnelTitle = title
+      }
+
+
+      // dive into a book: fly at its cover, warp the lens, then the tunnel
       let diveTarget = -1
       const diveFrom = new THREE.Vector3()
       const startDive = (i: number) => {
         diveTarget = i
+        if (!reduced) buildTunnel(i)
         diveFrom.copy(camera.position)
-        controls.enabled = false
         audio.current?.plunge()
         setPhase('diving')
       }
 
       const onMove = (e: PointerEvent) => {
-        if (phase !== 'explore' || touch || pinned !== -1) return
+        const rect = renderer.domElement.getBoundingClientRect()
+        parallax.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -(((e.clientY - rect.top) / rect.height) * 2 - 1))
+        if (phase !== 'explore' || arriving) return
+        if (dragging) {
+          const dx = e.clientX - lastAt.x, dy = e.clientY - lastAt.y
+          lastAt = { x: e.clientX, y: e.clientY }
+          if (!moved && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) {
+            moved = true
+            unfocus(false)
+          }
+          if (moved) {
+            camT.x -= dx * 0.022
+            // a finger swipes through the years; a mouse slides across the wall
+            if (e.pointerType === 'touch') camT.z += dy * 0.09
+            else camT.y += dy * 0.022
+            clampTarget()
+          }
+          return
+        }
+        if (touch) return
         const i = pick(e.clientX, e.clientY)
-        if (i !== hovered) setFocus(i)
+        if (i !== hovered) setHovered(i)
       }
       const onDown = (e: PointerEvent) => {
-        downAt = { x: e.clientX, y: e.clientY }
+        downAt = lastAt = { x: e.clientX, y: e.clientY }
+        dragging = true
+        moved = false
+        renderer.domElement.setPointerCapture?.(e.pointerId)
+        applyEmphasis()
       }
       const onUp = (e: PointerEvent) => {
-        if (phase !== 'explore') return
-        if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return
+        dragging = false
+        applyEmphasis()
+        if (phase !== 'explore' || arriving || moved) return
+        // click a book to pull it close; click the one in your hands to plunge in
         const i = pick(e.clientX, e.clientY)
-        if (i === -1) {
-          pinned = -1
-          setFocus(-1)
-          return
-        }
-        if (touch && pinned !== i) {
-          pinned = i
-          setFocus(i)
-          return
-        }
-        startDive(i)
+        if (i === -1) unfocus()
+        else if (i === focused) startDive(i)
+        else focusOn(i)
+      }
+      const onWheel = (e: WheelEvent) => {
+        if (phase !== 'explore' || arriving) return
+        e.preventDefault()
+        unfocus(false)
+        camT.z -= Math.max(-120, Math.min(120, e.deltaY)) * 0.035
+        clampTarget()
       }
       renderer.domElement.addEventListener('pointermove', onMove)
       renderer.domElement.addEventListener('pointerdown', onDown)
       renderer.domElement.addEventListener('pointerup', onUp)
+      renderer.domElement.addEventListener('wheel', onWheel, { passive: false })
 
       const onResize = () => {
         camera.aspect = el.clientWidth / el.clientHeight
         camera.updateProjectionMatrix()
         renderer.setSize(el.clientWidth, el.clientHeight)
         composer.setSize(el.clientWidth, el.clientHeight)
-        endZ = fitDistance()
       }
       window.addEventListener('resize', onResize)
 
       // ---------- choreography ----------
       const enterExplore = () => {
         camera.up.set(0, 1, 0)
-        camera.position.set(0, 6, endZ)
-        camera.lookAt(0, 0, 0)
-        controls.target.set(0, 0, 0)
-        controls.enabled = true
-        controls.update()
+        camera.position.copy(HOME)
+        prevCam.copy(HOME)
+        camT.copy(HOME)
+        camera.lookAt(HOME.x, HOME.y, HOME.z - 12)
         shaft.visible = false
+        fog.density = 0.0125
         setPhase('explore')
       }
 
@@ -438,6 +741,31 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           }
           setPhase('boot')
         },
+        plunge() {
+          if (phase === 'explore' && !arriving && focused !== -1) startDive(focused)
+        },
+        hop(dir) {
+          if (phase !== 'explore' || arriving) return
+          if (focused === -1) {
+            // start with the book nearest to where you are floating
+            const ahead = camera.position.z - focusDistance()
+            let best = order[0]
+            let bestD = Infinity
+            for (const i of order) {
+              const d = Math.abs(place[i].z - ahead) * 2 + Math.abs(place[i].x - camera.position.x) + Math.abs(place[i].y - camera.position.y)
+              if (d < bestD) {
+                bestD = d
+                best = i
+              }
+            }
+            return focusOn(best)
+          }
+          const next = order[order.indexOf(focused) + dir]
+          if (next !== undefined) focusOn(next)
+        },
+        back: () => {
+          if (phase === 'explore') unfocus()
+        },
       }
 
       const v = new THREE.Vector3()
@@ -445,17 +773,21 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
       const arrivalCurve = new THREE.CubicBezierCurve3(
         new THREE.Vector3(0, SHAFT_END, 0),
         new THREE.Vector3(0, SHAFT_END - 22, 0.01),
-        new THREE.Vector3(0, 16, 20),
-        new THREE.Vector3(0, 6, 26)
+        new THREE.Vector3(0, 12, HOME.z * 0.7),
+        HOME.clone()
       )
       const upA = new THREE.Vector3(0, 0, -1)
       const upB = new THREE.Vector3(0, 1, 0)
       let raf = 0
-      let lastDepth = -1
+      let lastYear = -1
       let last = performance.now()
       const debugScale = Number(new URLSearchParams(window.location.search).get('timescale')) || 1
       const timeScale = (reduced ? 0.25 : 1) * debugScale
       let clockT = 0
+      let arriving = false
+      let viewShift = 0
+      let bloomMix = 0
+      const bloomBase = small ? 0.7 : 0.9
 
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame)
@@ -469,7 +801,6 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         arenaRain.material.uniforms.uTime.value = clockT
         U.uTime.value = clockT
 
-        // ease effects back to their resting values
         // frame-rate independent decay, so slow devices don't get a lingering flash
         U.uAberration.value += (0.0018 - U.uAberration.value) * (1 - Math.exp(-rawDt * 3 * debugScale))
         U.uFlash.value += (0 - U.uFlash.value) * (1 - Math.exp(-rawDt * 4 * debugScale))
@@ -507,13 +838,13 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
             U.uFlash.value = 0.45
             U.uAberration.value = 0.02
             audio.current?.drone()
+            audio.current?.arrive()
             arriving = true
-            controls.enabled = false
             setPhase('explore')
           }
         } else if (phase === 'diving' && diveTarget !== -1) {
-          const k = clamp01(t / 0.95)
-          const target = sprites[diveTarget].position
+          const k = clamp01(t / APPROACH)
+          const target = place[diveTarget]
           const e = easeInOut(k)
           v.copy(target).sub(diveFrom).multiplyScalar(e * 0.97).add(diveFrom)
           camera.position.copy(v)
@@ -521,72 +852,125 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
           camera.fov = 55 + 50 * e
           camera.updateProjectionMatrix()
           U.uAberration.value = 0.002 + e * 0.04
-          U.uFlash.value = Math.max(U.uFlash.value, clamp01((k - 0.7) / 0.3))
+          U.uFlash.value = Math.max(U.uFlash.value, clamp01((k - 0.7) / 0.3) * (tunnel ? 0.8 : 1))
           if (k >= 1 && diveTarget !== -1) {
+            if (tunnel) {
+              // through the cover and into the text
+              camera.up.set(0, 1, 0)
+              camera.position.set(0, TUNNEL_Y, 0)
+              camera.lookAt(0, TUNNEL_Y, -TUNNEL_LEN)
+              fog.density = 0.018
+              audio.current?.tunnel(TUNNEL)
+              setPhase('tunnel')
+            } else {
+              const slug = map.nodes[diveTarget].slug
+              diveTarget = -1
+              cb.current.onOpen(slug)
+            }
+          }
+        } else if (phase === 'tunnel' && diveTarget !== -1 && tunnelTitle) {
+          const k = clamp01(t / TUNNEL)
+          const e = k * k * (3 - 2 * k) // accelerate away, brake into the title
+          // stop where the whole title just fits the view
+          const stopZ = tunnelTitle.position.z + Math.max(3.2, (7 * tunnelTitle.userData.aspect * 1.12) / (2 * Math.tan((62 * Math.PI) / 360) * camera.aspect))
+          const z = stopZ * e
+          const speed = Math.sin(k * Math.PI)
+          const shake = speed * 0.1
+          camera.position.set((Math.random() - 0.5) * shake, TUNNEL_Y + (Math.random() - 0.5) * shake, z)
+          camera.up.set(Math.sin(k * 1.4), Math.cos(k * 1.4), 0) // slow roll
+          camera.lookAt(0, TUNNEL_Y, z - 10)
+          camera.fov = 62 + 34 * speed
+          camera.updateProjectionMatrix()
+          if (tunnelTex) tunnelTex.offset.x += dt * 0.05
+          tunnelTitle.material.opacity = clamp01((k - 0.25) / 0.3)
+          U.uAberration.value = Math.max(U.uAberration.value, 0.003 + speed * 0.014)
+          U.uFlash.value = Math.max(U.uFlash.value, clamp01((k - 0.9) / 0.1))
+          cb.current.onDepth(Math.round((SHAFT_TOP - SHAFT_END + 20) * 11 + 400 + -z * 22))
+          if (k >= 1) {
             const slug = map.nodes[diveTarget].slug
             diveTarget = -1
             cb.current.onOpen(slug)
           }
         }
 
-        // arrival: swing from the bottom of the shaft out to the overview
+        // arrival: swing out of the bottom of the shaft to face the shelves
         if (phase === 'explore' && arriving) {
           const k = clamp01(t / ARRIVE)
           const e = easeOut(k)
-          arrivalCurve.v3.set(0, 6, endZ)
-          arrivalCurve.v2.set(0, 16, endZ * 0.75)
           arrivalCurve.getPoint(e, v)
           camera.position.copy(v)
           camera.up.copy(upA).lerp(upB, e).normalize()
-          look.set(0, 0, 0)
+          look.set(0, HOME.y * e, -30 * e)
           camera.lookAt(look)
           camera.fov = 81 - 26 * e
           camera.updateProjectionMatrix()
-          fog.density = 0.004 + (0.013 - 0.004) * e
-          shaftRingFade(1 - e)
+          fog.density = 0.004 + (0.0125 - 0.004) * e
+          shaftFade(1 - e)
           cb.current.onDepth(Math.round((SHAFT_TOP - SHAFT_END + 20) * 11 + e * 400))
           if (k >= 1) {
             arriving = false
             enterExplore()
           }
         } else if (phase === 'explore') {
-          controls.autoRotate = !reduced && pinned === -1 && hovered === -1
-          controls.update()
-          const depth = Math.round((SHAFT_TOP - SHAFT_END + 20) * 11 + 400 + camera.position.length() * 6)
-          if (depth !== lastDepth) {
-            lastDepth = depth
-            cb.current.onDepth(depth)
+          // float toward where you are heading; the view leans with the pointer
+          const ease = reduced ? 1 : 1 - Math.exp(-dt * (focused !== -1 ? 4.2 : 3))
+          camera.position.lerp(camT, ease)
+          const lean = focused !== -1 ? 0.25 : 1
+          const bob = reduced ? 0 : Math.sin(clockT * 0.5) * 0.12
+          look.set(camera.position.x + parallax.x * 2.2 * lean, camera.position.y + parallax.y * 1.4 * lean + bob, camera.position.z - 12)
+          camera.lookAt(look)
+          fovKick += (0 - fovKick) * Math.min(1, dt * 3)
+          camera.fov = 55 + 9 * fovKick
+          camera.updateProjectionMatrix()
+          // sound follows travel: older shelves are lower and darker, speed is a rush of air
+          const moved3 = camera.position.distanceTo(prevCam) / Math.max(dt, 0.001)
+          prevCam.copy(camera.position)
+          audio.current?.travel((WALL0 - (camera.position.z - focusDistance())) / (WALL0 - zFar), moved3 / 10)
+          const year = Math.min(newestYear, Math.max(oldestYear, Math.round(newestYear - (WALL0 - (camera.position.z - focusDistance())) / GAP)))
+          if (year !== lastYear) {
+            lastYear = year
+            cb.current.onYear(year)
           }
         }
 
-        sprites.forEach((s) => {
-          const u = s.userData
-          const cur = s.scale.x
-          s.scale.setScalar(cur + (u.target - cur) * Math.min(1, dt * 10))
-          const m = s.material as T.SpriteMaterial
-          m.opacity += (u.opacity - m.opacity) * Math.min(1, dt * 8)
-        })
-        edgeMat.opacity += ((hovered === -1 ? 0.25 : 0.06) - edgeMat.opacity) * Math.min(1, dt * 8)
-        hiMat.opacity = 0.75 + Math.sin(clockT * 8) * 0.25
+        const inStacks = phase === 'explore' && !arriving
+        // the fall and the tunnel glow hard; the covers need their colours left alone
+        const calm = phase === 'explore' || phase === 'diving' ? 1 : 0
+        bloomMix += (calm - bloomMix) * Math.min(1, dt * 2.5)
+        bloom.strength = bloomBase * (1 - 0.6 * bloomMix)
+        bloom.threshold = 0.28 + 0.5 * bloomMix
+        // while a book is pulled close, lift it above the panel at the bottom
+        const shiftTo = inStacks && focused !== -1 ? (small ? 0.15 : 0.1) : 0
+        if (Math.abs(shiftTo - viewShift) > 0.0005) {
+          viewShift += (shiftTo - viewShift) * Math.min(1, dt * 4)
+          const w = el.clientWidth, h = el.clientHeight
+          camera.setViewOffset(w, h, 0, h * viewShift, w, h)
+        } else if (viewShift !== shiftTo) {
+          viewShift = shiftTo
+          if (shiftTo === 0) camera.clearViewOffset()
+        }
 
-        pulses.forEach((p) => {
-          const u = p.userData
-          u.t += dt * u.speed * timeScale
-          if (u.t > 1) {
-            u.t = 0
-            u.edge = Math.floor(Math.random() * map.edges.length)
-          }
-          const [a, b] = map.edges[u.edge]
-          const A = map.nodes[a], B = map.nodes[b]
-          p.position.set(A.x + (B.x - A.x) * u.t, A.y + (B.y - A.y) * u.t, A.z + (B.z - A.z) * u.t)
+        books.forEach((b, j) => {
+          const u = b.userData
+          u.scale += (u.target - u.scale) * Math.min(1, dt * 8)
+          b.scale.setScalar(u.scale)
+          u.light += (u.lightTo - u.light) * Math.min(1, dt * 6)
+          const m = b.material as T.MeshBasicMaterial
+          m.color.setScalar(u.light)
+          // books you are about to fly through thin out instead of filling the view
+          const near = inStacks && j !== focused ? clamp01((camera.position.z - b.position.z - 1.2) / 3.2) : 1
+          m.opacity = near
+          ;(u.echoes as T.Mesh[]).forEach((e) => ((e.material as T.MeshBasicMaterial).opacity = e.userData.opacity * near))
         })
-        topMat.opacity = 0.6 + Math.sin(clockT * 2.3) * 0.3
+        if (!reduced) trails.forEach((tr, i) => (tr.offset.x -= dt * (0.012 + (i % 5) * 0.004) * timeScale))
+        if (shaft.visible) wallTex.offset.x += dt * 0.012 * timeScale
 
-        const focus = phase === 'explore' && !arriving ? (pinned !== -1 ? pinned : hovered) : -1
-        if (focus !== -1) {
-          v.copy(sprites[focus].position).project(camera)
+        if (inStacks && hovered !== -1 && hovered !== focused && !dragging) {
+          v.copy(place[hovered])
+          v.y -= BOOK_H / 2
+          v.project(camera)
           const rect = el.getBoundingClientRect()
-          cb.current.onHover({ index: focus, x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height, pinned: pinned !== -1 })
+          cb.current.onHover({ index: hovered, x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height })
         } else {
           cb.current.onHover(null)
         }
@@ -594,10 +978,10 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         composer.render(dt)
       }
 
-      let arriving = false
-      const shaftRingFade = (o: number) => {
+      const shaftFade = (o: number) => {
         ringMat.opacity = 0.4 * o
         shaftRain.material.uniforms.uOpacity.value = o
+        wallMat.opacity = 0.85 * o
         titleSprites.forEach((s) => ((s.material as T.SpriteMaterial).opacity = 0.9 * o))
       }
 
@@ -611,7 +995,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onRe
         renderer.domElement.removeEventListener('pointermove', onMove)
         renderer.domElement.removeEventListener('pointerdown', onDown)
         renderer.domElement.removeEventListener('pointerup', onUp)
-        controls.dispose()
+        renderer.domElement.removeEventListener('wheel', onWheel)
         scene.traverse((o) => {
           const obj = o as T.Mesh
           obj.geometry?.dispose?.()

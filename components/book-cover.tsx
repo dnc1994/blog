@@ -50,7 +50,7 @@ function fallbackArt(title: string, seed: number): ReactNode {
   )
 }
 
-function coverFor(slug: string, title: string): Cover {
+export function coverFor(slug: string, title: string): Cover {
   const h = hash(slug)
   return (
     COVERS[slug] ?? {
@@ -64,7 +64,7 @@ function coverFor(slug: string, title: string): Cover {
 const CJK = /[㐀-鿿぀-ヿ]/
 
 /** "Lead: rest" becomes a bold line plus a quieter line; "Notes: X" keeps X bold. */
-function splitTitle(title: string): { label?: string; main: string; sub?: string } {
+export function splitTitle(title: string): { label?: string; main: string; sub?: string } {
   const m = title.match(/^(.+?)[:：]\s*(.+)$/)
   if (!m) return { main: title }
   const [, lead, rest] = m
