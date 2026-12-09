@@ -528,7 +528,11 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const raycaster = new THREE.Raycaster()
       const prevCam = new THREE.Vector3()
       const pointer = new THREE.Vector2(9, 9)
-      const HOME = new THREE.Vector3(0, 4.6, 11)
+      // Arrive far enough back, and centred, that every shelf of the newest
+      // wall is in view; the bottom shelves used to sit below the screen.
+      const rows = map.groups.length
+      const wallHalf = ((rows - 1) / 2) * ROW + BOOK_H / 2 + 1.3
+      const HOME = new THREE.Vector3(0, rowY((rows - 1) / 2), WALL0 + wallHalf / Math.tan((55 * Math.PI) / 360))
       const camT = HOME.clone() // where the camera is heading
       const parallax = new THREE.Vector2()
       let hovered = -1
@@ -556,7 +560,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const clampTarget = () => {
         camT.x = Math.min(13, Math.max(-13, camT.x))
         camT.y = Math.min(rowY(0) + 3, Math.max(rowY(map.groups.length - 1) - 3, camT.y))
-        camT.z = Math.min(20, Math.max(zFar - 6, camT.z))
+        camT.z = Math.min(HOME.z + 6, Math.max(zFar - 6, camT.z))
       }
 
       const applyEmphasis = () => {
