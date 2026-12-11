@@ -24,4 +24,10 @@ export const resources: DesignResource[] = [
     description: 'An MIT-licensed library of animated ASCII art (scenes, loaders, charts, type, logos) to drop into React, Next.js, Astro or plain HTML pages, or play in a terminal.',
     url: 'https://ascii.rest/',
   },
+  {
+    id: 'evangelion-ui',
+    name: 'Evangelion UI',
+    description: 'Soham Waychal’s MIT-licensed kit of 41 accessible React components inspired by Neon Genesis Evangelion (alarms, telemetry, countdowns, hex fields, system maps), in three themes, meant to be copied into your project.',
+    url: 'https://www.ff.bio/ui/evangelion',
+  },
 ]
