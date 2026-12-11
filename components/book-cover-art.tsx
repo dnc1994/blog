@@ -992,7 +992,21 @@ const commentary = (
   </>
 )
 
+// The counterweight: a pulse that goes suspiciously flat, a balance weight, and four hens.
+const counterweight = (
+  <>
+    <path d='M8 30h10l4-12 6 24 5-16 3 4h8' fill='none' stroke={I} strokeWidth={1.8} strokeLinejoin='round' strokeLinecap='round' />
+    <path d='M44 30h48' fill='none' stroke={A} strokeWidth={1.8} strokeLinecap='round' />
+    <circle cx={50} cy={50} r={5} fill='none' stroke={I} strokeWidth={3} />
+    <path d='M40 56h20l8 26H32Z' fill={I} />
+    {R(4).map((i) => (
+      <circle key={i} cx={35 + i * 10} cy={91} r={1.8} fill={A} />
+    ))}
+  </>
+)
+
 export const COVERS: Record<string, Cover> = {
+  fama: { palette: P.forest, layout: 'framed', art: counterweight },
   zhushu: { palette: P.teal, layout: 'framed', art: commentary },
   menkan: { palette: P.blush, layout: 'inset', art: threshold },
   'the-search-is-the-writing': { palette: P.sage, layout: 'framed', art: search },
