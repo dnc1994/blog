@@ -18,6 +18,7 @@ const STATIC_ROUTES = [
   '/lists/games-and-interactives',
   '/lists/digital-self',
   '/lists/sci-fi',
+  '/lists/taxonomy',
   '/lists/working-with-ai',
   '/misc',
   '/resume',
