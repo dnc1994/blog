@@ -992,6 +992,22 @@ const commentary = (
   </>
 )
 
+// Constant time: every tick the same height and spacing, and a die under a coat that still shows its three.
+const constantTime = (
+  <>
+    {R(9).map((i) => (
+      <rect key={i} x={12 + i * 9.5 - 1.2} y={16} width={2.4} height={18} fill={I} />
+    ))}
+    <rect x={8} y={40} width={84} height={1.4} fill={I} opacity={0.35} />
+    <path d='M14 88C16 62 34 50 50 50C66 50 84 62 86 88Z' fill={I} />
+    <rect x={39} y={62} width={22} height={22} rx={3} fill={B} />
+    <circle cx={44.5} cy={67.5} r={2.3} fill={A} />
+    <circle cx={50} cy={73} r={2.3} fill={A} />
+    <circle cx={55.5} cy={78.5} r={2.3} fill={A} />
+    <rect x={8} y={88} width={84} height={2} fill={I} />
+  </>
+)
+
 // The counterweight: a pulse that goes suspiciously flat, a balance weight, and four hens.
 const counterweight = (
   <>
@@ -1006,6 +1022,7 @@ const counterweight = (
 )
 
 export const COVERS: Record<string, Cover> = {
+  hengding: { palette: P.ink, layout: 'inset', art: constantTime },
   fama: { palette: P.forest, layout: 'framed', art: counterweight },
   zhushu: { palette: P.teal, layout: 'framed', art: commentary },
   menkan: { palette: P.blush, layout: 'inset', art: threshold },

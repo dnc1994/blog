@@ -217,4 +217,13 @@ export const experiments: Experiment[] = [
     url: '/posts/fama',
     meta: 'zh',
   },
+  {
+    id: 'hengding',
+    kind: 'fiction',
+    name: '恒定时间',
+    description:
+      'Models can read a number off the top of a pen and a die through a jacket. A former chip-security engineer trains executives to be constant-time, until not knowing becomes the product.',
+    url: '/posts/hengding',
+    meta: 'zh',
+  },
 ]
