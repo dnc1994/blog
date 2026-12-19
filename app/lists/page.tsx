@@ -5,6 +5,7 @@ import { resources as gamesAndInteractivesResources } from './games-and-interact
 import { resources as buildingAgentsResources } from './building-agents/data'
 import { resources as sciFiResources } from './sci-fi/data'
 import { resources as workingWithAIResources } from './working-with-ai/data'
+import { resources as digitalSelfResources } from './digital-self/data'
 
 export const metadata = {
   title: 'Lists',
@@ -27,6 +28,12 @@ const lists = [
     name: 'AI Research',
     description: 'Papers, articles, and resources on AI research worth reading.',
     count: aiResearchResources.length,
+  },
+  {
+    slug: 'digital-self',
+    name: 'Digital Self',
+    description: 'Your identity, data, and footprint online: how to keep them yours.',
+    count: digitalSelfResources.length,
   },
   {
     slug: 'games-and-interactives',
