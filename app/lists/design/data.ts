@@ -30,4 +30,10 @@ export const resources: DesignResource[] = [
     description: 'Soham Waychal’s MIT-licensed kit of 41 accessible React components inspired by Neon Genesis Evangelion (alarms, telemetry, countdowns, hex fields, system maps), in three themes, meant to be copied into your project.',
     url: 'https://www.ff.bio/ui/evangelion',
   },
+  {
+    id: 'llm-ui-smells',
+    name: 'LLM UI Smells & How to Avoid Them',
+    description: 'A gist by birep cataloging the visual and copy tells of LLM-generated interfaces, why models produce them, and rules for simpler, more purposeful UIs.',
+    url: 'https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb',
+  },
 ]
