@@ -6,6 +6,7 @@ import { resources as buildingAgentsResources } from './building-agents/data'
 import { resources as sciFiResources } from './sci-fi/data'
 import { resources as workingWithAIResources } from './working-with-ai/data'
 import { resources as digitalSelfResources } from './digital-self/data'
+import { resources as taxonomyResources } from './taxonomy/data'
 
 export const metadata = {
   title: 'Lists',
@@ -52,6 +53,12 @@ const lists = [
     name: 'Sci-Fi',
     description: 'Stories about minds, machines, and what it means to be a self.',
     count: sciFiResources.length,
+  },
+  {
+    slug: 'taxonomy',
+    name: 'Taxonomy',
+    description: 'Maps of a field’s vocabulary: the names that let you notice, sort, and steer.',
+    count: taxonomyResources.length,
   },
   {
     slug: 'working-with-ai',
