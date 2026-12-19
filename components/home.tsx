@@ -7,7 +7,7 @@ import { KINDS, byKind, linkProps } from '@/app/experiments/data'
 import { RandomSubset } from '@/components/random-subset'
 import { BookLink } from '@/components/books-view'
 import { getBooks } from '@/lib/books'
-import { FEATURED_POSTS, PINNED_RECENT } from '@/app/featured'
+import { FEATURED_POSTS } from '@/app/featured'
 
 export function SectionLabel({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
@@ -77,11 +77,8 @@ export async function FeaturedCovers() {
   const entries = toDumpEntries(posts) // newest first
   const offsets = new Map(entries.map((e) => [e.slug, e.offset]))
   const books = await getBooks()
-  // The newest posts first, then the hand-picked ones. Drafts and unknown
-  // slugs simply drop out.
-  const recent = entries.slice(0, PINNED_RECENT).map((e) => e.slug)
-  const slugs = [...new Set([...recent, ...FEATURED_POSTS])]
-  const featured = slugs.flatMap((slug) => books.find((b) => b.slug === slug) ?? [])
+  // Only the hand-picked posts, in order. Drafts and unknown slugs drop out.
+  const featured = FEATURED_POSTS.flatMap((slug) => books.find((b) => b.slug === slug) ?? [])
   if (featured.length === 0) return null
   return (
     <section aria-labelledby='pinned' className='pb-14'>
