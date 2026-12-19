@@ -77,9 +77,13 @@ export async function FeaturedCovers() {
   const entries = toDumpEntries(posts) // newest first
   const offsets = new Map(entries.map((e) => [e.slug, e.offset]))
   const books = await getBooks()
-  // The newest posts first, then the hand-picked ones. Drafts and unknown
-  // slugs simply drop out.
-  const recent = entries.slice(0, PINNED_RECENT).map((e) => e.slug)
+  // The newest non-fiction posts first, then the hand-picked ones. Fiction
+  // lives under experiments, so it never takes an auto-pinned slot. Drafts
+  // and unknown slugs simply drop out.
+  const recent = entries
+    .filter((e) => !e.tags.includes('Fiction'))
+    .slice(0, PINNED_RECENT)
+    .map((e) => e.slug)
   const slugs = [...new Set([...recent, ...FEATURED_POSTS])]
   const featured = slugs.flatMap((slug) => books.find((b) => b.slug === slug) ?? [])
   if (featured.length === 0) return null
