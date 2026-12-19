@@ -208,4 +208,13 @@ export const experiments: Experiment[] = [
     url: '/posts/zhushu',
     meta: 'zh',
   },
+  {
+    id: 'fama',
+    kind: 'fiction',
+    name: '砝码',
+    description:
+      'Every model at the company needs one last sign-off before launch: a nineteen-year-old horse. It cannot read, so nothing can talk it round.',
+    url: '/posts/fama',
+    meta: 'zh',
+  },
 ]
