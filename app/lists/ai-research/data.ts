@@ -24,4 +24,10 @@ export const resources: AIResearchResource[] = [
     description: 'Tom Zahavy uses Einstein’s path to General Relativity as a case study to argue that LLMs handle induction and, increasingly, deduction, but lack abduction: the intuitive jump from experience to new axioms. He proposes interactive, physically consistent world models as the missing piece.',
     url: 'https://openreview.net/forum?id=klU4737opt',
   },
+  {
+    id: 'group-theory-positional-encodings',
+    name: 'Using Group Theory to Explore the Space of Positional Encodings for Attention',
+    description: 'Alok Puranik at Jane Street asks positional encodings to be linear, translation-invariant and continuous, and shows those constraints force them into a one-parameter matrix group defined by a single generator. Diagonalizable generators recover RoPE (optionally with exponential decay), ALiBi falls out of a defective one, and other defective generators point to unexplored polynomial encodings.',
+    url: 'https://blog.janestreet.com/using-group-theory-to-explore-positional-encodings-attention/',
+  },
 ]
