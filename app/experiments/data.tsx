@@ -6,6 +6,7 @@ import {
   FirecrackersLogo,
   GlassBrainLogo,
   HermesSidebarLogo,
+  KindlewickLogo,
   MagiLogo,
   PocketPlanetLogo,
   PositiveControlLogo,
@@ -96,6 +97,15 @@ export const experiments: Experiment[] = [
       'A first-person sandbox set on Chinese New Year\'s Eve in a southern village: pockets full of firecrackers, no quests, and everything in the yard, the lanes and the fields is fair game.',
     url: 'https://mandihong.linghao.io/',
     logo: FirecrackersLogo,
+  },
+  {
+    id: 'kindlewick',
+    kind: 'play',
+    name: 'Kindlewick',
+    description:
+      'You are Wick, the last candle: gather, build and kindle a dark land back to light. A cozy crafting game inspired by Forager, with seven dungeons that each play differently, and an ending.',
+    url: 'https://kindlewick.linghao.io/',
+    logo: KindlewickLogo,
   },
   {
     id: 'xuming',
