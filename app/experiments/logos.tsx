@@ -295,3 +295,25 @@ export function PositiveControlLogo(props: LogoProps) {
     </svg>
   )
 }
+
+export function KindlewickLogo(props: LogoProps) {
+  return (
+    <svg viewBox='0 0 64 64' fill='none' aria-hidden='true' {...props}>
+      <rect x='1.5' y='1.5' width='61' height='61' rx='14' className='fill-rurikon-50 stroke-rurikon-200' />
+      {/* Ring of light */}
+      <circle cx='32' cy='21' r='13' className='stroke-rurikon-300' strokeWidth='1.6' strokeLinecap='round' strokeDasharray='2.5 3.3' />
+      {/* Flame */}
+      <path d='M32 11C36 16 37.5 18.5 37.5 21.5C37.5 24.8 35 27 32 27C29 27 26.5 24.8 26.5 21.5C26.5 18.5 28 16 32 11Z' className='fill-rurikon-signal' />
+      <path d='M32 25V31' className='stroke-rurikon-500' strokeWidth='2' strokeLinecap='round' />
+      {/* Wick, the candle */}
+      <path d='M28 48V52M36 48V52' className='stroke-rurikon-500' strokeWidth='2.6' strokeLinecap='round' />
+      <rect x='23' y='31' width='18' height='18' rx='4' className='fill-rurikon-700' />
+      <circle cx='28.5' cy='39' r='1.6' className='fill-rurikon-50' />
+      <circle cx='35.5' cy='39' r='1.6' className='fill-rurikon-50' />
+      <path d='M30 43.5C31 44.6 33 44.6 34 43.5' className='stroke-rurikon-50' strokeWidth='1.6' strokeLinecap='round' />
+      {/* Ground, with a sprout coming back */}
+      <path d='M11 53H53' className='stroke-rurikon-400' strokeWidth='1.8' strokeLinecap='round' />
+      <path d='M48 53V47M48 49C48 46.5 50 45 52.5 45M48 50.5C48 48.5 46.5 47.5 44.5 47.5' className='stroke-rurikon-400' strokeWidth='1.6' strokeLinecap='round' />
+    </svg>
+  )
+}
