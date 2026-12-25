@@ -1,0 +1,80 @@
+import { AimFigure, CollapseFigure, FrontierFigure, LevelGenerator, SokobanIntro, TradeoffFigure } from '@/components/boxwright'
+
+export const metadata = {
+  title: 'My Sokoban Model Learned to Repeat Itself',
+  description: 'I used RL to make a small model design Sokoban levels at a requested difficulty. It went from 39% to 91% on target, largely by settling into a few layouts, and the score I was optimizing never showed it.',
+  date: '2026.12.25',
+  tags: ['AI', 'Software Engineering'],
+  language: 'en',
+  translationId: 'my-sokoban-model-repeats-itself',
+  canonical: true,
+}
+
+I trained a small model to design Sokoban levels, then used reinforcement learning to make it hit the difficulty I asked for. It went from 39% on target to 91%. It also started drawing much the same level over and over, and neither the score I was optimizing nor my check for duplicates showed it.
+
+<SokobanIntro />
+
+The project is called [Boxwright](https://github.com/dnc1994/boxwright). I started it hoping to show that a tiny specialised model could beat frontier models at a narrow task. That didn't happen, and the way the model got better turned out to be the more interesting part.
+
+## The setup
+
+The model has 20M parameters and learned from 1.35 million [Boxoban](https://github.com/google-deepmind/boxoban-levels) levels, DeepMind's generated set of 10×10 rooms with four boxes. It reads a difficulty, then writes a level one tile at a time. Difficulty here means the number of moves in the shortest solution, split into ten ranges.
+
+A solver can check both things I care about: whether a level can be solved, and how many moves it takes. During RL the model proposed levels, the solver scored them, and the model was pushed towards the solvable ones in the right range. Exact copies earned less.
+
+Before RL the aim was loose. Afterwards nearly everything landed in the requested range or right next to it.
+
+<AimFigure />
+
+## Same target, same few rooms
+
+These levels were drawn at random from samples that hit the same target. The first row is the model before RL. The second is my most accurate RL run.
+
+<CollapseFigure />
+
+The second model found a layout that reliably takes the right number of moves, and kept making small variations on it. I had expected something like this. I had listed collapsing variety as the main thing that could go wrong, so I penalised exact copies and tracked how many levels were unique. Both were easy to get past, because moving one wall makes a new level. 96% of this model's levels are unique, yet 57% are within four tiles of another one.
+
+That is the most extreme of my six RL runs. The one below is milder: it kept a penalty for drifting away from the pretrained model. That model and the pretrained one both run in your browser, along with the solver.
+
+<LevelGenerator />
+
+Press "Design 8" and compare the two sets. In my saved samples at 35–38 moves, 89% of the RL model's on-target levels have a box on the same tile, the third from the left in the third row. Before RL it was 17%. The repetition is easiest to see at 59 moves or more.
+
+## All six runs drifted
+
+To put numbers on this I measured two things the reward didn't include. Variety is how many of the 100 tiles differ between a level and its closest match in a set of 200. Style is how well a classifier can tell the levels from real Boxoban, where 0.5 means it can't and 1.0 means it always can. Pick a model to see its levels.
+
+In the names, GRPO and RFT are the two training methods I tried. KL is the penalty for drifting from the pretrained model, and std-norm rescales the rewards within each batch of samples.
+
+<TradeoffFigure />
+
+In these runs, the more accurate models were also the less varied ones. It's one run per setting, with different methods, learning rates and lengths, so I can't say how much accuracy has to cost. Losing variety in this kind of RL isn't new either: [a recent paper](https://arxiv.org/abs/2606.15455) on reasoning models blames training on past the point where a problem is solved. I didn't test that here, or try the obvious fix of rewarding variety directly.
+
+## Retrying was enough here
+
+I didn't need RL to hit the target. I could sample the pretrained model, check the level with the solver, and try again until it was right.
+
+| Method | On target | Variety | Style | CPU time per level |
+|---|---:|---:|---:|---:|
+| RL model from the demo, one try | 91% | 11 | 0.98 | 0.26 s |
+| Pretrained model, retrying | 100% | 21 | 0.74 | about 0.8 s |
+
+This worked because of the conditions. The pretrained model was already right 39% of the time, so it needed 2.8 tries on average. A try takes about a quarter of a second, a check takes a few milliseconds, and the solver is still around when I generate. If it had almost never been right, or checking had been slow, retrying could have been hopeless. So I wouldn't read this as a verdict on RL.
+
+## A script did it too
+
+I gave Claude Opus 5.6 the same task. With no tools, it wrote 200 levels, and 98.5% were on target. Allowed to write code, it produced a short script that generates random rooms and solves them. With my faster solver plugged in, the script hits the target every time in about 0.1 seconds, with as much variety as Boxoban.
+
+<FrontierFigure />
+
+Neither looks much like Boxoban, but the prompts for these didn't ask for that. If I just needed 10×10 Sokoban levels, I'd use the script.
+
+## What I'd do differently
+
+I had the right worry and the wrong check. Counting exact copies told me the levels were different, and a grid of random samples would have told me they weren't. Next time that grid goes next to the reward curve from the first run, along with a count of near-copies.
+
+The remaining experiments, how the style score works, and the commands to reproduce the results are in the [full writeup](https://github.com/dnc1994/boxwright/blob/main/docs/writeup.md).
+
+---
+
+*Generative AI Usage Disclosure: Claude, Anthropic's AI model, did much of the coding and analysis for this project, drafted this post, and built its figures and demo. The post also evaluates Claude Opus 5.6, so read that part with this in mind.*

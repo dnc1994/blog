@@ -1022,7 +1022,7 @@ const counterweight = (
 )
 
 // Sixteen rooms: the top rows all differ, the bottom rows are one room stamped over and over.
-const perfectChecker = (() => {
+const repeatingRooms = (() => {
   const rooms = ['M0 0H12V6H18V18H6V12H0Z', 'M6 0H18V12H12V18H0V6H6Z', 'M0 0H6V12H18V18H0Z', 'M0 6H6V0H12V6H18V12H12V18H6V12H0Z', 'M0 0H18V6H12V18H6V6H0Z', 'M0 0H18V18H12V6H6V18H0Z', 'M12 0H18V18H0V12H12Z', 'M0 0H18V6H6V12H18V18H0Z']
   return (
     <>
@@ -1040,7 +1040,7 @@ const perfectChecker = (() => {
 })()
 
 export const COVERS: Record<string, Cover> = {
-  'rl-with-a-perfect-checker': { palette: P.forest, layout: 'framed', art: perfectChecker },
+  'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },
   hengding: { palette: P.ink, layout: 'inset', art: constantTime },
   fama: { palette: P.forest, layout: 'framed', art: counterweight },
   zhushu: { palette: P.teal, layout: 'framed', art: commentary },

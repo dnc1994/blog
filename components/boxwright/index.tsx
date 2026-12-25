@@ -1,6 +1,6 @@
-/* Figures for the post "RL With a Perfect Checker". */
+/* Figures for the post "My Sokoban Model Learned to Repeat Itself". */
 import { Board, Figure, Legend, LevelRow } from './board'
-import { AimChart, BreakEven, TradeoffExplorer } from './charts'
+import { AimChart, TradeoffExplorer } from './charts'
 import { EXAMPLES } from './data'
 import { LevelGenerator } from './demo'
 import { PlayableLevel } from './player'
@@ -54,8 +54,8 @@ export function AimFigure() {
 export function CollapseFigure() {
   return (
     <Figure caption='Random on-target samples, all solvable in 35–38 moves.'>
-      <LevelRow title='Pretrained' levels={EXAMPLES.pretrained} />
-      <LevelRow title='GRPO without the KL penalty' levels={EXAMPLES['grpo-nokl']} />
+      <LevelRow title='Before RL' levels={EXAMPLES.pretrained} />
+      <LevelRow title='After RL, most accurate run' levels={EXAMPLES['grpo-nokl']} />
     </Figure>
   )
 }
@@ -64,14 +64,6 @@ export function TradeoffFigure() {
   return (
     <Figure>
       <TradeoffExplorer />
-    </Figure>
-  )
-}
-
-export function BreakEvenFigure() {
-  return (
-    <Figure>
-      <BreakEven />
     </Figure>
   )
 }

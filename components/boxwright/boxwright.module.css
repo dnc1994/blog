@@ -64,8 +64,6 @@
 .chartSub { margin: 0.1rem 0 0.75rem; font-size: 0.8125rem; line-height: 1.4; color: var(--color-rurikon-400); }
 .tick, .axis { font-family: var(--mono), ui-monospace, Menlo, monospace; font-size: 9.5px; fill: var(--color-rurikon-300); }
 .axis { fill: var(--color-rurikon-400); }
-.tickLg, .axisLg { font-family: var(--mono), ui-monospace, Menlo, monospace; font-size: 11.5px; fill: var(--color-rurikon-300); }
-.axisLg { fill: var(--color-rurikon-400); }
 .grid { stroke: var(--color-rurikon-border); stroke-width: 1; }
 .reference { stroke: var(--color-rurikon-300); stroke-width: 1; stroke-dasharray: 3 3; }
 .readout { padding-top: 0.75rem; min-height: 2.1rem; font-family: var(--mono), ui-monospace, Menlo, monospace; font-size: 0.75rem; line-height: 1.5; color: var(--color-rurikon-400); }
@@ -102,18 +100,6 @@
 .realRow td:first-child { padding: 0.4rem 0.5rem 0.4rem 1.6rem; }
 .realRow { color: var(--color-rurikon-400); }
 
-.narrow, .lineKeys { display: none; }
-.lineKeys { flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 0.5rem; font-size: 0.8125rem; color: var(--color-rurikon-500); }
-.lineKeys span { display: inline-flex; align-items: center; gap: 0.45rem; }
-.lineKeys svg { width: 1.4rem; height: 0.5rem; }
-.line_retry, .line_checked, .line_blind { stroke-width: 2.25; stroke-linecap: round; }
-.line_retry { stroke: var(--color-rurikon-accent); }
-.line_checked { stroke: var(--color-rurikon-signal); }
-.line_blind { stroke: var(--color-rurikon-signal); stroke-dasharray: 2 6; }
-.endLabel { font-size: 12.5px; fill: var(--color-rurikon-500); }
-.cross { fill: var(--color-rurikon-600); stroke: var(--background); stroke-width: 2; }
-.crossLabel { font-size: 12.5px; font-weight: 600; font-variation-settings: 'wght' 600; fill: var(--color-rurikon-600); }
-.crosshair { stroke: var(--color-rurikon-300); stroke-width: 1; }
 
 /* Playable level */
 .stage { border-radius: 3px; outline-offset: 3px; }
@@ -164,9 +150,6 @@
   .demo { margin-left: -0.5rem; margin-right: -0.5rem; padding: 1rem 0.75rem; }
   .demoButtons { width: 100%; }
   .demoButtons button { flex: 1; }
-  .wide { display: none; }
-  .narrow { display: block; }
-  .lineKeys { display: flex; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mover { transition: none; }
