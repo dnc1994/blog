@@ -24,7 +24,7 @@ type Side = {
 }
 
 const SIDES: { id: SideId; title: string; rule: string }[] = [
-  { id: 'pretrained', title: 'Pretrained', rule: 'retries until the solver agrees' },
+  { id: 'pretrained', title: 'Pretrained', rule: 'retries until on target' },
   { id: 'rl', title: 'After RL', rule: 'one try, hit or miss' },
 ]
 const EMPTY: Side = { mb: 0, ready: false, busy: false, tiles: '', tries: [], shown: null, shelf: [] }
