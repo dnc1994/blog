@@ -73,15 +73,15 @@ Neither looks much like Boxoban, but the prompts for these didn't ask for that. 
 
 ## Correct and varied are two separate goals
 
-I wanted a model that could keep giving me new levels at the difficulty I asked for. I rewarded the difficulty, assumed the variety would survive, and picked a check that was too weak to tell me it hadn't. Here is what each check said about 2,000 levels per model:
+I wanted a model that could keep giving me new levels at the difficulty I asked for. I rewarded the difficulty, and for variety I relied on a check that was too weak to notice when it was gone. Here is what each check said about 2,000 levels per model:
 
-| Model | On target | Unique | Near-copies |
+| Model | On target | Unique | Near-copy |
 |---|---:|---:|---:|
 | Pretrained | 39% | 100% | 0% |
-| RL, the one in the demo | 91% | 100% | 6% |
-| RL, most accurate run | 94% | 96% | 57% |
+| RL, demo | 91% | 100% | 6% |
+| RL, top run | 94% | 96% | 57% |
 
-A near-copy is a level within four tiles of another one. Going by the first two columns, the last model is the best of the three. The third column shows it's the worst one to use as a level generator.
+A near-copy is a level within four tiles of another one. The top run, my most accurate one, looks best on target, and 96% unique sounds fine. The last column shows why I wouldn't use it to generate levels.
 
 So if I were training a generator like this again, I'd do three things:
 
@@ -89,7 +89,7 @@ So if I were training a generator like this again, I'd do three things:
 - If I still needed RL, count near-copies from the first run, and stop or change the reward when they climb.
 - Look at a grid of random samples as well. The demo model has few near-copies, yet it keeps putting a box on the same tile.
 
-None of this matters if you only need one right answer. It matters when the point is to get many different ones, as it is with game levels.
+If you only need one right answer, repetition may not bother you. With game levels, getting many different ones is the whole point.
 
 The remaining experiments, how the style score works, and the commands to reproduce the results are in the [full writeup](https://github.com/dnc1994/boxwright/blob/main/docs/writeup.md).
 
