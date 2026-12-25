@@ -156,7 +156,7 @@ export const components: Record<
   },
   table: (props) => (
     <div className='mt-7 overflow-x-auto'>
-      <table className='w-full border-collapse' {...props} />
+      <table className='w-full border-collapse max-sm:text-sm' {...props} />
     </div>
   ),
   thead: (props) => <thead {...props} />,
@@ -164,11 +164,11 @@ export const components: Record<
   tr: (props) => <tr className='border-b border-rurikon-border' {...props} />,
   th: (props) => (
     <th
-      className='py-2 pr-6 text-left font-semibold text-rurikon-600 whitespace-nowrap'
+      className='py-2 pr-3 last:pr-0 sm:pr-6 text-left font-semibold text-rurikon-600 whitespace-nowrap'
       {...props}
     />
   ),
-  td: (props) => <td className='py-2 pr-6' {...props} />,
+  td: (props) => <td className='py-2 pr-3 last:pr-0 sm:pr-6' {...props} />,
   hr: (props) => <hr className='my-14 w-24 border-rurikon-200 border-dashed' {...props} />,
   BlockSideTitle,
   InlineMath,

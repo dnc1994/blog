@@ -53,7 +53,7 @@ export function AimFigure() {
 
 export function CollapseFigure() {
   return (
-    <Figure caption='Random on-target samples, all solvable in 35–38 moves.'>
+    <Figure caption={<>Random on-target samples, all solvable in <span className='whitespace-nowrap'>35–38 moves</span>.</>}>
       <LevelRow title='Before RL' levels={EXAMPLES.pretrained} />
       <LevelRow title='After RL, most accurate run' levels={EXAMPLES['grpo-nokl']} />
     </Figure>
@@ -70,7 +70,7 @@ export function TradeoffFigure() {
 
 export function FrontierFigure() {
   return (
-    <Figure caption='Two random levels from each source, asked for 35–38 moves.'>
+    <Figure caption={<>Two random levels from each source, asked for <span className='whitespace-nowrap'>35–38 moves</span>.</>}>
       <div className={styles.two}>
         {(
           [
