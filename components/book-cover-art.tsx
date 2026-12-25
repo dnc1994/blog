@@ -1039,7 +1039,26 @@ const repeatingRooms = (() => {
   )
 })()
 
+// A grid of envelopes with one missing: the message that matters is about the one that never came.
+const missingEmail = (
+  <>
+    {R(20).map((i) => {
+      const x = 8 + (i % 4) * 22.5
+      const y = 7 + Math.floor(i / 4) * 18
+      return i === 10 ? (
+        <rect key={i} x={x} y={y} width={16.5} height={11.5} fill='none' stroke={A} strokeWidth={1.4} strokeDasharray='2.4 1.8' />
+      ) : (
+        <g key={i}>
+          <rect x={x} y={y} width={16.5} height={11.5} fill={I} />
+          <path d={`M${x + 0.8} ${y + 1}L${x + 8.25} ${y + 6.8}L${x + 15.7} ${y + 1}`} fill='none' stroke={B} strokeWidth={1.1} />
+        </g>
+      )
+    })}
+  </>
+)
+
 export const COVERS: Record<string, Cover> = {
+  'beyond-the-heartbeat': { palette: P.navy, layout: 'framed', art: missingEmail },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },
   hengding: { palette: P.ink, layout: 'inset', art: constantTime },
   fama: { palette: P.forest, layout: 'framed', art: counterweight },

@@ -1,0 +1,60 @@
+/* Beyond the Heartbeat: figures. Colours come from the rurikon theme variables,
+   so both site themes work without overrides. */
+
+.figure { margin-top: 2.5rem; margin-bottom: 2.5rem; hyphens: manual; font-size: 0.9375rem; line-height: 1.45; }
+.figure p { margin-top: 0; }
+.title { margin-bottom: 1.1rem; font-family: var(--display), var(--sans), sans-serif; font-size: 1.125rem; line-height: 1.3; font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); text-wrap: balance; }
+.caption, .ends { margin-top: 0.75rem !important; font-size: 0.875rem; color: var(--color-rurikon-400); }
+.ends { display: flex; justify-content: space-between; }
+
+.scroll { overflow-x: auto; }
+.scroll:focus-visible { outline: 2px solid var(--color-rurikon-accent); outline-offset: 4px; }
+.diagram { display: block; width: 100%; min-width: 40rem; height: auto; font-family: var(--sans), sans-serif; font-size: 13px; }
+.diagram text { fill: var(--color-rurikon-500); }
+.diagram .mid { text-anchor: middle; }
+.diagram .end { text-anchor: end; }
+.diagram .note { fill: var(--color-rurikon-400); font-size: 12px; }
+.diagram .strong, .diagram .big { fill: var(--color-rurikon-600); font-weight: 600; font-variation-settings: 'wght' 600; }
+.diagram .big { font-size: 15px; }
+.plain { fill: var(--background); stroke: var(--color-rurikon-200); stroke-width: 1.25; }
+.surface { fill: var(--color-rurikon-50); stroke: var(--color-rurikon-border); stroke-width: 1.25; }
+.key { fill: color-mix(in oklab, var(--color-rurikon-accent) 16%, var(--background)); stroke: var(--color-rurikon-accent); stroke-width: 2; }
+.line { fill: none; stroke: var(--color-rurikon-300); stroke-width: 1.25; }
+.head { fill: var(--color-rurikon-300); }
+
+.figure b { font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); }
+
+.questions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.7fr); gap: 0.6rem; }
+.questions li { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem; border: 1px solid var(--color-rurikon-200); }
+.questions span { font-size: 0.8125rem; color: var(--color-rurikon-400); }
+.questions div { margin-top: auto; padding-top: 0.6rem; }
+.questions .go { justify-content: center; text-align: center; background: var(--color-rurikon-accent); border-color: var(--color-rurikon-accent); color: var(--background); font-family: var(--display), sans-serif; font-size: 1.2rem; font-weight: 600; font-variation-settings: 'wght' 600; }
+
+.day { display: grid; gap: 0.55rem; }
+.hours { display: flex; justify-content: space-between; font-family: var(--mono), monospace; font-size: 0.75rem; color: var(--color-rurikon-300); }
+.track { position: relative; height: 1.75rem; margin-inline: 0.8rem; }
+.track::before { content: ''; position: absolute; inset: calc(50% - 0.5px) 0 auto; border-top: 1px solid var(--color-rurikon-200); }
+.track i { position: absolute; top: 50%; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--color-rurikon-300); transform: translate(-50%, -50%); }
+.self i { width: 1.3rem; height: 1.3rem; background: var(--color-rurikon-accent); }
+.self .cancelled { background: var(--background); border: 2px solid var(--color-rurikon-accent); }
+.reasons { position: relative; height: 2.7rem; margin-inline: 0.8rem; font-size: 0.8125rem; }
+.reasons span { position: absolute; }
+.reasons span:nth-child(1) { left: 8.33%; transform: translateX(-0.65rem); }
+.reasons span:nth-child(2) { left: 79.17%; transform: translateX(-50%); text-align: center; }
+.reasons span:nth-child(3) { right: -0.8rem; text-align: right; color: var(--color-rurikon-400); }
+
+.channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; align-items: end; }
+.channels div { padding: 0.9rem; border: 1px solid var(--color-rurikon-200); }
+.channels div:nth-child(1) { min-height: 6rem; }
+.channels div:nth-child(2) { min-height: 9.5rem; background: var(--color-rurikon-50); }
+.channels div:nth-child(3) { min-height: 13rem; background: color-mix(in oklab, var(--color-rurikon-accent) 16%, var(--background)); border: 2px solid var(--color-rurikon-accent); }
+.channels b { display: block; margin-bottom: 0.2rem; }
+
+@media (width < 40rem) {
+  .questions { grid-template-columns: 1fr; }
+  .channels div { padding: 0.7rem; font-size: 0.875rem; }
+  .reasons span:nth-child(2) { left: 68%; }
+}
+@media (width >= 75rem) {
+  .figure { margin-inline: calc((100% - 44rem) / 2); }
+}

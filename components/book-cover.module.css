@@ -58,6 +58,11 @@
   overflow: hidden;
 }
 
+/* A long subtitle would run into the artwork at full size. */
+.sub[data-long] {
+  font-size: 5.9cqw;
+}
+
 .keep {
   white-space: nowrap;
 }

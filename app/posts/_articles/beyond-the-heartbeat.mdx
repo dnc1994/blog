@@ -1,0 +1,185 @@
+import {
+  ArchitectureFigure,
+  ChannelsFigure,
+  GuardianFigure,
+  PlumbingFigure,
+  QuestionsFigure,
+  SplitFigure,
+  WakeUpsFigure,
+} from '@/components/attention'
+
+export const metadata = {
+  title: "Beyond the Heartbeat: Proactive Agents That Model the User's Attention",
+  description: 'Most work on proactive agents is about keeping them running. This post proposes an architecture for the harder part: deciding when something is worth interrupting you for.',
+  date: '2026.12.25',
+  tags: ['AI', 'Memory'],
+  language: 'en',
+  translationId: 'beyond-the-heartbeat',
+  canonical: true,
+}
+
+The most useful message an agent sends you this week could be about an email that never arrived. No prompt asks for it, and no new event triggers it. To send it, a proactive agent has to know what you are waiting for, and judge that it is worth interrupting you now.
+
+Most of what the field has worked out so far answers a different question: how to keep an agent running. Anthropic's [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents) and Ramp's [Table Stakes for Proactive Agents](https://glass.ramp.com/news/table-stakes-for-proactive-agents) describe nearly the same parts. The judgment itself is still open. Ramp ranks deciding when to act as the hardest problem, and says nobody has solved it.
+
+This post proposes an architecture for that judgment. It is a design argument, not a report of results, and it has five parts:
+
+1. Separate proposing from deciding.
+2. Make the decider a stateful reasoning agent.
+3. Model the user's attention state explicitly.
+4. Let the decider schedule itself.
+5. Explore on purpose, then exploit.
+
+## What is already settled
+
+The field is converging on the same basic design, and the two articles above are clear write-ups of it: an agent that sleeps until an event or a timer wakes it, does some work, then sends a result or nothing.
+
+<PlumbingFigure />
+
+Products already shipping build on the same foundation. [OpenAI's Dots](https://learn.chatgpt.com/docs/dots), [Meta's Muse](https://www.testingcatalog.com/meta-introduces-muse-as-a-proactive-personal-agent/) and [Instinct](https://personalagentbench.com/proactive-ai-agents/) can all start work from a schedule or an event, look through connected sources such as email and calendar, and message you first. Their internals aren't public, but the simplest way to build this is a heartbeat polling loop: wake up, sweep every source, decide whether to speak. The loop works, but it has three limits:
+
+- **Cost follows the clock.** It re-reads the world even when nothing has changed.
+- **It is shallow.** One budget is spread over every source.
+- **Its horizon is short.** A pattern that forms over weeks never fits in the window.
+
+All three come from asking one run to notice, judge and write.
+
+## 1. Separate proposing from deciding
+
+Split the agent into many things that notice and one thing that decides.
+
+<SplitFigure />
+
+**Generators** notice. One might be a flight-status watch, an offline pass over memory, a small sweep for whatever is left over, or another team's code. **The attention guardian** decides, and nothing reaches the user except through it.
+
+Between them sits the **proposal**: a claim, its evidence and an expiry. It says what is true. It never says what to send, where or when.
+
+Ramp's gatherer and judge already separate cheap work from expensive work inside a run. We would go further and make them separate systems, for two reasons:
+
+- The two jobs have very different compute shapes. Noticing is broad and always on, and most checks are cheap. Deciding is rare and deep, and needs a strong model with rich context. Put both in one loop and you either pay frontier prices to poll, or make judgment calls on a polling budget.
+
+  The clearest case is the attention the agent itself pays. Dai Yusen's essay [Super Input](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw) argues that models have become very intelligent, while their ability to pay continuous, real-time attention has lagged behind. Split the jobs and you can have both. Cheap watches never stop looking, and they can aim for extremely high recall because a false alarm costs only a little triage. The guardian brings the intelligence to whatever they find. As Dai notes, the more attention the agent pays, the less the user should have to.
+- The split gives other teams somewhere to plug in. They can add a generator without touching the decision, and every generator competes for the same limited attention.
+
+One rule holds this together: a generator reports how sure it is that its claim is true, never how much the user will care. It can't know that, and it has every reason to exaggerate.
+
+## 2. Make the guardian a stateful reasoning agent
+
+The guardian is where the agent's main intelligence lives. Its goal is to spend one person's attention well over time, and it gets a frontier model to do it.
+
+<GuardianFigure />
+
+**It sits behind fast triage.** Proposals land in an inbox. A small decision model filters the routine ones, and those that pass wait for the guardian's next review. Urgent ones skip triage and wake the guardian at once. The inbox decides what counts as urgent, so a generator can't jump the queue by saying so.
+
+**It investigates.** A proposal is a starting point. The guardian can check the evidence, pull in context or spin up subagents for deep research. If a flight is cancelled, one subagent compares alternatives while another checks the calendar. They report back, and the guardian decides.
+
+**It remembers.** On Monday the guardian learns that a friend's flight lands on Saturday. On Tuesday it learns that the user's car will be in the shop until Sunday. Neither is worth a message, unless you remember that the user promised to pick the friend up. So the guardian writes down what it has seen, what it held back and why. Because these notes live in memory files, they survive a model change, and the user can read and correct them.
+
+**It acts, often silently.** Sending a message is only one option. Some actions reach the user. Some control the guardian's own loop, such as changing when it next wakes. Some update things quietly, such as its memory or a document the user already has.
+
+## 3. Model the user's attention state explicitly
+
+Most agent memory is third-person: your role, your emails, what you approved last time. Dai's [Super Input](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw) argues for a first-person view as well. Knowing which emails you received matters less than knowing which one you are waiting for.
+
+We call that first-person view the **user attention state**. It is a theory of mind, written down.
+
+For someone training for their first marathon, it might hold:
+
+| Part of the state | Example |
+| --- | --- |
+| Expectations | The race confirmation email should come within a day of signing up |
+| Goals and concerns | Reach the start line uninjured |
+| Beliefs | Knows the entry fee goes up tonight |
+| Open judgments | Whether to follow a stricter training plan |
+| Unfinished intentions | Meant to book a hotel near the start |
+| Interruptibility | Free until the 6:00 run |
+| Uncertainty | Unclear whether gear deals are welcome |
+
+With this written down, "worth telling you" stops being a property of the event. The same fact can matter to one person and be old news to another. A good interruption tells people something they don't know, about something they care about, at a moment they can use it.
+
+<QuestionsFigure />
+
+The state also makes absence visible. Many important signals, as Dai points out, are things that should have happened and didn't. Nothing fires when a confirmation email fails to arrive. But an expectation has a deadline, and a deadline is just a timer.
+
+And it tells the agent what to watch. That same expectation becomes a cheap watch on the user's email, which goes away once the confirmation arrives.
+
+An offline pass over memory rebuilds the state, and the guardian updates it as the user reacts. The user should be able to see it too. If they can't tell what the agent is holding back, they will keep checking for themselves, and the agent has saved them nothing.
+
+## 4. Let the guardian schedule itself
+
+A heartbeat picks one interval for everyone. The guardian knows what this person's day looks like, so it should choose when to wake.
+
+<WakeUpsFigure />
+
+Follow-up timers are already table stakes, and Anthropic's article covers them. OpenAI says a dot [can decide when to pause and wake up](https://learn.chatgpt.com/docs/dots) to continue its work. We would take this further and let the guardian own the whole cadence: how often it reviews routine proposals, when it returns to something it held, and how often the leftover sweep runs. Only an urgent proposal wakes it from outside.
+
+Its reminders go back through the inbox as ordinary proposals with a not-before time. One way in means one audit trail of everything it considered.
+
+This asks more of the scheduler than a cron table the agent can write to. Timers have to survive crashes and fire once. They need conditions as well as times, so that "at eight, unless they have signed up" is a single timer. Each needs a reason and an expiry, and the user should be able to list and cancel them.
+
+Cadence also needs limits in both directions. An agent that sets its own schedule can run up a bill, and it can also schedule itself into silence.
+
+## 5. Explore on purpose, then exploit
+
+Both articles advise caution, and they are right about the cost of noise. But a quiet agent can't learn. It sees outcomes only for the messages it sent. When it holds something back, nothing tells it whether that was right. Explicit feedback won't fill the gap: [Ramp reports](https://glass.ramp.com/news/table-stakes-for-proactive-agents) a thumbs up or down on under 3% of interactions.
+
+So start cheap rather than quiet. Try uncertain things where being wrong costs the user little, and earn the louder channels from there.
+
+<ChannelsFigure />
+
+Four rules keep this from becoming noise:
+
+- **Track uncertainty by category.** A two-year user is new again on the day a shopping generator launches.
+- **Keep a separate, small budget.** Exploration shouldn't crowd out what the agent is sure of.
+- **Shrink with evidence, not time.** Reopen a category when predictions stop matching behavior.
+- **Let a few rejects through.** A small random share, on a cheap channel, is the only unbiased measure of what the guardian wrongly drops.
+
+## How the pieces fit
+
+Memory ties the system together. It feeds the generators and informs the guardian. The user attention state is the part of it that proposals are judged against.
+
+<ArchitectureFigure />
+
+The loop closes through **interaction history**. Chats, reactions to notifications, thumbs and emoji, quotes and replies to the agent's messages, and implicit signals such as watch time are all captured and synthesized into memory.
+
+Back to the marathon runner. It is 5:30 on Saturday afternoon, and they leave for a long run at 6:00. Two proposals are competing for their attention.
+
+1. **The immediate concern.** A watch on the race website reports that the entry fee goes up at midnight. The user hasn't signed up yet. The inbox classifies it as urgent and wakes the guardian.
+2. **The long-horizon pattern.** Last night's offline pass over memory found something slower. Over six weeks, the user has mentioned a sore knee after four long runs, and each time it started earlier in the run. At its morning review, the guardian held this for a better moment.
+3. **The guardian weighs them.** Both claims check out. One has a deadline tonight. The other matters more, but has no deadline. Neither clearly wins.
+4. **The attention state breaks the tie.** The user already knows about the fee: they said this morning that they would sign up after dinner. They have only ever mentioned the knee one run at a time, so they may not have seen the pattern. Their goal is to reach the start line uninjured, and the next long run is in half an hour.
+5. **It sends one and schedules the other.** The guardian sends a short note about the knee, with the dates and what it is unsure of. It sets a timer to mention the fee at 8:00, unless the user has signed up by then.
+6. **It learns.** The user swaps the run for a walk and books a physical therapist. They sign up at 7:30, so the reminder is cancelled. The guardian records both outcomes.
+
+Ranked by urgency alone, the fee would have won, and the user would have been told something they already knew. Had they forgotten the fee, the guardian might have chosen differently. The proposals would be the same. Only the attention state would have changed.
+
+## How to tell if it works
+
+A proposal should say what would prove it wrong. We would test three things:
+
+- **Do generators replace the sweep?** Over time, fewer of the messages users welcome should start from the leftover sweep. If that share doesn't fall, the watches are missing what matters.
+- **Does the attention state change decisions?** Give the guardian the same proposals with and without it. If the choices come out the same, or no better, the state is dead weight.
+- **Do people stop checking?** The agent has earned trust when its user no longer opens their email to see what it missed.
+
+## What is still hard
+
+This architecture doesn't remove the hard problem. It moves it into the attention state, where it can at least be inspected. Three problems remain open:
+
+- **Modeling.** Most of what matters to someone is never said outright, so the state is built from inference. It also has to forget. A worry can end with a phone call the agent never sees, while a goal can go unmentioned for months and still matter. And the agent can fool itself: if it asks about a worry it only guessed at, a polite reply makes the guess look better supported than it was.
+- **Evaluation.** Nobody can look inside someone's head to check the state, and we know of no good offline proxy. Live signals can mislead too. Silence is ambiguous: read it as a no and the agent goes quiet, read it as neutral and it learns nothing.
+- **Calibration.** The guardian relies on each generator to say how sure it is. A few generators built by the same team can share a sense of what "90% sure" means. Once other teams plug in, that breaks down. The guardian has to learn how far to trust each generator from its track record, and a new one has none.
+
+The field knows how to keep an agent running. The next question is what it should pay attention to, and we think the answer starts with what its user is paying attention to.
+
+## Sources
+
+- William Hu, [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents), Anthropic, November 13, 2026
+- Sebastian Oliver, [Table Stakes for Proactive Agents](https://glass.ramp.com/news/table-stakes-for-proactive-agents), Ramp Glass, December 4, 2026
+- 戴雨森 (Dai Yusen), [Super Input 可能是下一代 AI 超级应用的机会](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw), 真格基金 (ZhenFund), December 20, 2026
+- OpenAI, [Dots documentation](https://learn.chatgpt.com/docs/dots)
+- TestingCatalog, [Meta introduces Muse as a proactive personal agent](https://www.testingcatalog.com/meta-introduces-muse-as-a-proactive-personal-agent/), September 9, 2026
+- Personal Agent Bench, [Proactive AI agents: what starts them, and what they ask before acting](https://personalagentbench.com/proactive-ai-agents/), updated November 5, 2026
+
+---
+
+*Generative AI Usage Disclosure: The architecture and its main ideas are mine. Claude drafted the post and built its figures from our discussion, and I revised it through comments.*

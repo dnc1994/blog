@@ -111,7 +111,7 @@ export function BookCover({
       <div className={styles.main} style={{ fontSize: `${size}cqw` }}>
         {runs(main)}
       </div>
-      {sub && <div className={cn(styles.sub, CJK.test(sub) && styles.upright)}>{sub}</div>}
+      {sub && <div className={cn(styles.sub, CJK.test(sub) && styles.upright)} data-long={sub.length > 36 || undefined}>{sub}</div>}
     </div>
   )
 
