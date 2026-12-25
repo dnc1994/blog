@@ -40,7 +40,7 @@ That is the most extreme of my six RL runs. The one below is milder: it kept a p
 
 <LevelGenerator />
 
-Press "Design 8" and compare the two sets. In my saved samples at 35–38 moves, 89% of the RL model's on-target levels have a box on the same tile, the third from the left in the third row. Before RL it was 17%. The repetition is easiest to see at 59 moves or more.
+Press "Design 8" and compare the two sets. In my saved samples at <span className='whitespace-nowrap'>35–38 moves</span>, 89% of the RL model's on-target levels have a box on the same tile, the third from the left in the third row. Before RL it was 17%. The repetition is easiest to see at 59 moves or more.
 
 ## All six runs drifted
 
@@ -54,12 +54,12 @@ In these runs, the more accurate models were also the less varied ones. It's one
 
 ## Retrying was enough here
 
-I didn't need RL to hit the target. I could sample the pretrained model, check the level with the solver, and try again until it was right.
+I didn't need RL to hit the target. I could sample the pretrained model, check the level with the solver, and try again until it was right. Here it is against one try from the RL model in the demo, with CPU time per level:
 
-| Method | On target | Variety | Style | CPU time per level |
+| Method | On target | Variety | Style | CPU time |
 |---|---:|---:|---:|---:|
-| RL model from the demo, one try | 91% | 11 | 0.98 | 0.26 s |
-| Pretrained model, retrying | 100% | 21 | 0.74 | about 0.8 s |
+| RL, demo | 91% | 11 | 0.98 | 0.26 s |
+| Pretrained, retry | 100% | 21 | 0.74 | ~0.8 s |
 
 This worked because of the conditions. The pretrained model was already right 39% of the time, so it needed 2.8 tries on average. A try takes about a quarter of a second, a check takes a few milliseconds, and the solver is still around when I generate. If it had almost never been right, or checking had been slow, retrying could have been hopeless. So I wouldn't read this as a verdict on RL.
 
