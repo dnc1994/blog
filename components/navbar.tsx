@@ -51,7 +51,12 @@ export default function Navbar() {
                       : "text-rurikon-400 hover:text-rurikon-600",
                   )}
                 >
-                  <span className={cn(active ? "text-rurikon-accent" : "text-rurikon-300")}>
+                  <span
+                    className={cn(
+                      "hidden sm:inline",
+                      active ? "text-rurikon-accent" : "text-rurikon-300",
+                    )}
+                  >
                     0x0{i}
                   </span>{" "}
                   {item.label}
