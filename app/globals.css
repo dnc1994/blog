@@ -81,7 +81,8 @@
   --scanline: rgba(255, 255, 255, 0.022);
   --glitch-a: rgba(218, 112, 44, 0.75);
   --glitch-b: rgba(58, 169, 159, 0.85);
-  --sans-variation: 'opsz' 32;
+  /* Inter's optical size: 32 is the tight display cut, 18 matches body text */
+  --sans-variation: 'opsz' 18;
   --font-features: 'calt', 'liga';
   color-scheme: dark;
 }
@@ -383,6 +384,23 @@ html.theme-light *::selection {
 
 @keyframes decode-fallback {
   to { opacity: 1; }
+}
+
+/* English articles: ~70 characters per line instead of ~89, with slightly
+   tighter leading to match. Chinese keeps the full 44rem (~39 characters). */
+article:has(> [lang='en']) {
+  max-width: 38rem;
+}
+
+@media (width >= 48rem) {
+  article > [lang='en'] {
+    line-height: 1.65;
+  }
+}
+
+/* Avoid one-word last lines in English prose */
+article > [lang='en'] :is(p, li, blockquote) {
+  text-wrap: pretty;
 }
 
 /* Chinese posts justify body text; headings (often long English titles)

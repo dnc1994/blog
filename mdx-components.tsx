@@ -24,19 +24,19 @@ export const components: Record<
   ),
   h2: (props) => (
     <h2
-      className='font-display text-2xl sm:text-[1.7rem] font-bold tracking-[-0.015em] leading-tight mt-14 mb-6 text-rurikon-600 text-balance before:content-["##_"] before:font-mono before:text-[0.7em] before:font-normal before:text-rurikon-accent before:mr-2'
+      className='font-display text-2xl sm:text-[1.7rem] font-bold tracking-[-0.015em] leading-tight mt-14 mb-3 [&+*]:mt-3 text-rurikon-600 text-balance before:content-["##_"] before:font-mono before:text-[0.7em] before:font-normal before:text-rurikon-accent before:mr-2'
       {...props}
     />
   ),
   h3: (props) => (
     <h3
-      className='font-display text-xl sm:text-[1.35rem] font-bold leading-snug mt-12 mb-5 text-rurikon-600 text-balance before:content-["###_"] before:font-mono before:text-[0.7em] before:font-normal before:text-rurikon-accent before:mr-2'
+      className='font-display text-xl sm:text-[1.35rem] font-bold leading-snug mt-12 mb-3 [&+*]:mt-3 text-rurikon-600 text-balance before:content-["###_"] before:font-mono before:text-[0.7em] before:font-normal before:text-rurikon-accent before:mr-2'
       {...props}
     />
   ),
   h4: (props) => (
     <h4
-      className='font-display font-bold mt-10 mb-5 text-rurikon-600 text-balance'
+      className='font-display font-bold mt-10 mb-3 [&+*]:mt-3 text-rurikon-600 text-balance'
       {...props}
     />
   ),

@@ -40,7 +40,7 @@ The `/dive` experience is always dark and uses literal hex values from the same 
 | `font-display` | Space Grotesk Variable | page titles, post titles, list titles, hero |
 | `font-mono` | JetBrains Mono Variable | nav, kickers, meta, tags, tables, code, shell |
 
-All three are self-hosted in `app/_fonts/` (Latin subsets) and loaded with `next/font/local` in `app/layout.tsx`. Chinese text falls back to the system CJK fonts.
+All three are self-hosted in `app/_fonts/` (Latin subsets) and loaded with `next/font/local` in `app/layout.tsx`. Their `.variable` classes must stay on `<html>`, because the theme's `--font-*` tokens resolve on `:root`. Chinese text falls back to the system CJK fonts.
 
 Recurring patterns:
 
@@ -51,7 +51,7 @@ Recurring patterns:
 ## Layout
 
 - Top header (`components/navbar.tsx`): pulsing dot + `LINGHAO.IO`, nav items prefixed `0x00`–`0x04`, music slot and theme toggle on the right.
-- Container: `max-w-[1280px]`. `components/content-frame.tsx` gives `/` and `/posts` the full width; all other routes use a centered `max-w-[44rem]` reading column.
+- Container: `max-w-[1280px]`. `components/content-frame.tsx` gives `/` and `/posts` the full width; all other routes use a centered `max-w-[44rem]` reading column, narrowed to 38rem for English articles in `globals.css` (about 70 characters per line; Chinese keeps 44rem, about 39 characters).
 - Footer (`components/site-footer.tsx`): motto, `>_ shell` opener, links, decorative `exit 0`.
 
 ## Motion
