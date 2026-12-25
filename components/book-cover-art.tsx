@@ -1021,7 +1021,26 @@ const counterweight = (
   </>
 )
 
+// Sixteen rooms: the top rows all differ, the bottom rows are one room stamped over and over.
+const perfectChecker = (() => {
+  const rooms = ['M0 0H12V6H18V18H6V12H0Z', 'M6 0H18V12H12V18H0V6H6Z', 'M0 0H6V12H18V18H0Z', 'M0 6H6V0H12V6H18V12H12V18H6V12H0Z', 'M0 0H18V6H12V18H6V6H0Z', 'M0 0H18V18H12V6H6V18H0Z', 'M12 0H18V18H0V12H12Z', 'M0 0H18V6H6V12H18V18H0Z']
+  return (
+    <>
+      {R(16).map((i) => {
+        const same = i >= 8
+        return (
+          <g key={i} transform={`translate(${5 + (i % 4) * 24} ${4 + Math.floor(i / 4) * 24.5})`}>
+            <path d={same ? rooms[4] : rooms[i]} fill={same ? A : I} />
+            {same && <rect x={7.4} y={7.4} width={3.2} height={3.2} fill={B} />}
+          </g>
+        )
+      })}
+    </>
+  )
+})()
+
 export const COVERS: Record<string, Cover> = {
+  'rl-with-a-perfect-checker': { palette: P.forest, layout: 'framed', art: perfectChecker },
   hengding: { palette: P.ink, layout: 'inset', art: constantTime },
   fama: { palette: P.forest, layout: 'framed', art: counterweight },
   zhushu: { palette: P.teal, layout: 'framed', art: commentary },
