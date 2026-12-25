@@ -40,7 +40,7 @@ The `/dive` experience is always dark and uses literal hex values from the same 
 | `font-display` | Space Grotesk Variable | page titles, post titles, list titles, hero |
 | `font-mono` | JetBrains Mono Variable | nav, kickers, meta, tags, tables, code, shell |
 
-All three are self-hosted in `app/_fonts/` (Latin subsets) and loaded with `next/font/local` in `app/layout.tsx`. Chinese text falls back to the system CJK fonts.
+All three are self-hosted in `app/_fonts/` (Latin subsets) and loaded with `next/font/local` in `app/layout.tsx`. Their `.variable` classes must stay on `<html>`, because the theme's `--font-*` tokens resolve on `:root`. Chinese text falls back to the system CJK fonts.
 
 Recurring patterns:
 

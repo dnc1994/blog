@@ -70,15 +70,24 @@ export default function RootLayout({
   const noFlashScript = `document.documentElement.classList.add('js');try{var t=localStorage.getItem('theme')||'dark';document.documentElement.classList.toggle('theme-dark',t==='dark');document.documentElement.classList.toggle('theme-light',t==='light')}catch(e){}`
 
   return (
-    <html lang='en' className='overflow-x-hidden touch-manipulation' suppressHydrationWarning>
+    // The font variables must sit on <html>: Tailwind's --font-* theme tokens are
+    // resolved on :root, so on <body> they'd be undefined there and font-display /
+    // font-mono would silently fall back to Inter.
+    <html
+      lang='en'
+      className={cn(
+        sans.variable,
+        display.variable,
+        mono.variable,
+        'overflow-x-hidden touch-manipulation'
+      )}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
       </head>
       <body
         className={cn(
-          sans.variable,
-          display.variable,
-          mono.variable,
           'w-full min-h-screen px-5 sm:px-8',
           'text-base leading-7 sm:text-[17px] sm:leading-7 md:text-lg md:leading-[1.75]',
           'text-rurikon-500',
