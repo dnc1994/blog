@@ -81,7 +81,8 @@
   --scanline: rgba(255, 255, 255, 0.022);
   --glitch-a: rgba(218, 112, 44, 0.75);
   --glitch-b: rgba(58, 169, 159, 0.85);
-  --sans-variation: 'opsz' 32;
+  /* Inter's optical size: 32 is the tight display cut, 18 matches body text */
+  --sans-variation: 'opsz' 18;
   --font-features: 'calt', 'liga';
   color-scheme: dark;
 }
