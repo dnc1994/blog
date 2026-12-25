@@ -386,6 +386,18 @@ html.theme-light *::selection {
   to { opacity: 1; }
 }
 
+/* English articles: ~70 characters per line instead of ~89, with slightly
+   tighter leading to match. Chinese keeps the full 44rem (~39 characters). */
+article:has(> [lang='en']) {
+  max-width: 38rem;
+}
+
+@media (width >= 48rem) {
+  article > [lang='en'] {
+    line-height: 1.65;
+  }
+}
+
 /* Chinese posts justify body text; headings (often long English titles)
    would get stretched word gaps, so keep them start-aligned. */
 .text-justify :is(h1, h2, h3, h4, h5, h6) {
