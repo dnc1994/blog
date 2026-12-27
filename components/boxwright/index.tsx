@@ -62,7 +62,7 @@ export function AttemptsFigure() {
 export function CollapseFigure() {
   return (
     <Figure caption={<>Random on-target samples, all solvable in <span className='whitespace-nowrap'>35–38 moves</span>.</>}>
-      <LevelRow title='Before RL' levels={EXAMPLES.pretrained} />
+      <LevelRow title='Pretrained' levels={EXAMPLES.pretrained} />
       <LevelRow title='After RL, most accurate run' levels={EXAMPLES['grpo-nokl']} />
     </Figure>
   )

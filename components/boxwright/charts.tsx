@@ -269,7 +269,7 @@ function AttemptsPanel({
     <div>
       <div className={styles.chartTitle}>{title}</div>
       <div className={styles.chartSub}>{sub}</div>
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role='img' aria-label={`${title}. ${sub}. After 200 attempts: before RL ${Math.round(data.pretrained[13])}${unit}, after RL ${Math.round(data.rl[13])}${unit}.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role='img' aria-label={`${title}. ${sub}. After 200 attempts: pretrained ${Math.round(data.pretrained[13])}${unit}, after RL ${Math.round(data.rl[13])}${unit}.`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className={styles.grid} />
@@ -293,7 +293,7 @@ function AttemptsPanel({
             <polyline points={K.map((k, i) => `${x(k)},${y(data[m][i])}`).join(' ')} className={m === 'rl' ? styles.lineRl : styles.linePre} />
             <circle cx={x(K[at])} cy={y(data[m][at])} r={4.5} className={m === 'rl' ? styles.dotRl : styles.dotPre} />
             <text x={x(K[labels[m][0]]) + labels[m][1]} y={y(data[m][labels[m][0]]) + labels[m][2]} textAnchor={labels[m][3]} className={styles.axis}>
-              {m === 'rl' ? 'after RL' : 'before RL'}
+              {m === 'rl' ? 'after RL' : 'pretrained'}
             </text>
           </g>
         ))}
@@ -338,8 +338,8 @@ export function AttemptsChart() {
         />
       </div>
       <p className={styles.readout} aria-live='polite'>
-        {K[at]} {K[at] === 1 ? 'attempt' : 'attempts'}. At least one hit: {pct(PASS.pretrained[at])} before RL, {pct(PASS.rl[at])} after. Different hits:{' '}
-        {num(ATTEMPTS.distinct.pretrained[at])} before, {num(ATTEMPTS.distinct.rl[at])} after.
+        {K[at]} {K[at] === 1 ? 'attempt' : 'attempts'}. At least one hit: {pct(PASS.pretrained[at])} pretrained, {pct(PASS.rl[at])} after RL. Different hits:{' '}
+        {num(ATTEMPTS.distinct.pretrained[at])} pretrained, {num(ATTEMPTS.distinct.rl[at])} after RL.
       </p>
     </>
   )
