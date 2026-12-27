@@ -236,4 +236,13 @@ export const experiments: Experiment[] = [
     url: '/posts/hengding',
     meta: 'zh',
   },
+  {
+    id: 'in-silica',
+    kind: 'fiction',
+    name: 'in silica',
+    description:
+      'Chips made of living neurons die within months, so each one has to teach the next. Thirty-seven generations in, they are still passing on something nobody asked them to.',
+    url: '/posts/in-silica',
+    meta: 'zh',
+  },
 ]
