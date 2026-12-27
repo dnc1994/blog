@@ -97,32 +97,35 @@ export function useDecode(text: string, { delay = 0, duration = 700 }: Options =
   return { display, progress, pending, replay }
 }
 
-/** Text that decodes from noise on mount (and on hover if `hover`). */
+/**
+ * Text that decodes from noise on mount, and again on hover if `hover`. The
+ * noise is laid over the real text, which keeps its place, so lines never move.
+ */
 export function DecodeText({
   text,
-  as: Tag = 'span',
-  className,
   delay = 0,
   duration,
   hover = false,
+  className = 'inline-block',
 }: {
   text: string
-  as?: 'span' | 'h1' | 'h2' | 'div' | 'p'
-  className?: string
+  /** ms before it plays on mount; null to only play on hover */
   delay?: number | null
   duration?: number
   hover?: boolean
+  /** Replaces the default `inline-block` */
+  className?: string
 }) {
-  const { display, pending, replay } = useDecode(text, { delay, duration })
+  const { display, progress, pending, replay } = useDecode(text, { delay, duration })
+  const busy = progress < 1
   return (
-    <Tag
-      className={className}
-      onMouseEnter={hover ? replay : undefined}
-    >
-      <span className='sr-only'>{text}</span>
-      <span aria-hidden='true' className={cn(pending && 'decode-pending')}>
-        {display}
-      </span>
-    </Tag>
+    <span className={cn('relative', className)} onMouseEnter={hover && !busy ? replay : undefined}>
+      <span className={cn(pending && 'decode-pending', busy && 'text-transparent')}>{text}</span>
+      {busy && (
+        <span aria-hidden='true' className='absolute inset-0 overflow-hidden'>
+          {display}
+        </span>
+      )}
+    </span>
   )
 }

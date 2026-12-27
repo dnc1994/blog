@@ -1,10 +1,9 @@
 import { promises as fs } from 'fs'
 import path from 'path'
-import cn from 'clsx'
-import { Tag } from '@/components/tag'
-import { resolveAlternates, resolveSocialImage } from '@/lib/seo'
+import { ArticleView } from '@/components/article-view'
+import { estimateReadingTime, extractHeadings } from '@/lib/article'
 import { getAllArticles, isHiddenDraft } from '@/lib/articles'
-import { DecodeText } from '@/components/decode'
+import { resolveAlternates, resolveSocialImage } from '@/lib/seo'
 
 export default async function Page(props: {
   params: Promise<{
@@ -16,32 +15,27 @@ export default async function Page(props: {
     '../_articles/' + `${params.slug}.mdx`
   )
 
+  const versions = metadata.translationId
+    ? (await getAllArticles())
+        .filter((p) => p.section === 'misc' && p.translationId === metadata.translationId)
+        .sort((a, b) => (a.language || '').localeCompare(b.language || ''))
+    : []
+
+  const mdx = await fs.readFile(
+    path.join(process.cwd(), 'app/misc/_articles', `${params.slug}.mdx`),
+    'utf-8'
+  )
+
   return (
-    <div
-      className={cn(metadata.chinese && 'text-justify font-zh')}
-      lang={metadata.chinese ? 'zh-Hans' : 'en'}
+    <ArticleView
+      slug={params.slug}
+      metadata={metadata}
+      readingTime={estimateReadingTime(mdx)}
+      headings={extractHeadings(mdx)}
+      languages={versions.map((v) => ({ slug: v.slug, href: `/misc/${v.slug}`, language: v.language }))}
     >
-      <DecodeText
-        as='h1'
-        text={metadata.title}
-        delay={80}
-        hover
-        className='mb-8 font-display font-bold text-[2.1rem] sm:text-5xl leading-[1.05] tracking-[-0.025em] text-rurikon-600 text-balance'
-      />
-      
-      {/* Tags */}
-      {metadata.tags && metadata.tags.length > 0 && (
-        <div className='flex flex-wrap gap-2 mb-7'>
-          {metadata.tags.map((tag: string) => (
-            <Tag key={tag} tag={tag} href={`/posts?tag=${tag}`} />
-          ))}
-        </div>
-      )}
-      
-      <div className='[&>*:first-child]:mt-0'>
-        <MDXContent />
-      </div>
-    </div>
+      <MDXContent />
+    </ArticleView>
   )
 }
 

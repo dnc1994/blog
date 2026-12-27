@@ -1,5 +1,7 @@
-import cn from 'clsx'
-import { Tag } from '@/components/tag'
+import { promises as fs } from 'fs'
+import path from 'path'
+import { ArticleView } from '@/components/article-view'
+import { estimateReadingTime, extractHeadings } from '@/lib/article'
 import { resolveSocialImage } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import { LEGACY_NOTE_SLUGS } from '@/lib/legacy-notes'
@@ -18,28 +20,20 @@ export default async function Page(props: {
   }
   const { default: MDXContent, metadata } = articleModule
 
+  const mdx = await fs.readFile(
+    path.join(process.cwd(), 'app/posts/_articles', `${params.slug}.mdx`),
+    'utf-8'
+  )
+
   return (
-    <div
-      className={cn(metadata.chinese && 'text-justify font-zh')}
-      lang={metadata.chinese ? 'zh-Hans' : 'en'}
+    <ArticleView
+      slug={params.slug}
+      metadata={metadata}
+      readingTime={estimateReadingTime(mdx)}
+      headings={extractHeadings(mdx)}
     >
-      <h1 className='text-2xl font-semibold mb-7 text-rurikon-600 text-balance'>
-        {metadata.title}
-      </h1>
-      
-      {/* Tags */}
-      {metadata.tags && metadata.tags.length > 0 && (
-        <div className='flex flex-wrap gap-2 mb-7'>
-          {metadata.tags.map((tag: string) => (
-            <Tag key={tag} tag={tag} href={`/tags/all?tag=${tag}`} />
-          ))}
-        </div>
-      )}
-      
-      <div className='[&>*:first-child]:mt-0'>
-        <MDXContent />
-      </div>
-    </div>
+      <MDXContent />
+    </ArticleView>
   )
 }
 

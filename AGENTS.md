@@ -10,6 +10,7 @@ npm run build        # Static export to dist/ + RSS feed. The definitive check.
 npm run rss          # Regenerate dist/feed.xml only
 npm run og-image     # Compress an image to an OG JPEG and upload to R2 (see script header)
 npm run blog:image   # Prepare a post banner + OG image (see script header)
+npm run fonts:cjk    # Rebuild the Chinese title font (build warns when it lacks a character)
 npm run deploy       # Manual Wrangler preview deploy (normally not needed)
 npm run deploy:prod  # Manual Wrangler production deploy (normally not needed)
 ```
@@ -50,31 +51,31 @@ export const metadata = {
   canonical: true,                      // the version shown in listings
   chinese: true,                        // Chinese typography
   image: 'https://r2.linghao.io/...',   // OG image (+ imageWidth / imageHeight)
-  toc: true,                            // open the TOC sidebar by default
   music: { youtube: 'id', title: '…', artist: '…' },  // floating player
   draft: true,                          // unpublished (see below)
 }
 ```
 
-- **Translations**: posts sharing a `translationId` get a language switcher; only `canonical: true` appears in listings, tags, the home dump and the dive map.
+- **Translations**: posts sharing a `translationId` get a language switcher; only `canonical: true` appears in listings, tags and the dive map; translations share its cover.
 - **Drafts**: `draft: true` posts are excluded from `lib/articles.ts` listings (index pages, tags, RSS, home, `/dive`) and from `generateStaticParams`, so they have no page in the build even if committed. They remain routable in `next dev`. The one rule lives in `isHiddenDraft()` in `lib/articles.ts`; use it rather than re-checking `metadata.draft`. Treat them as non-existent in production counts.
 - `lib/articles.ts` loads content: `getArticlesFromSection()`, `getDedupedArticlesFromSection()`, `getAllArticles()`. Dynamic imports use explicit string literals per section (webpack static analysis); don't refactor them into template literals.
 
 ### MDX components
 
-`mdx-components.tsx` maps HTML elements (headings get `##`/`###` terminal-style prefixes and anchor links) and provides `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` / `<BlockMath>` (KaTeX). Code blocks use Shiki with a CSS-variables theme; token colors live in `app/globals.css` for both themes.
+`mdx-components.tsx` maps HTML elements and provides `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` / `<BlockMath>` (KaTeX). Code blocks use Shiki with a CSS-variables theme; token colors live in `app/globals.css` for both themes.
 
-### Design system ("Memory Dump")
+### Design system ("Theseus")
 
 Full reference: `docs/visual-style.md`. Essentials:
 
-- **Theme**: dark by default; `html.theme-light` switches to a cream "paper" variant (Flexoki-based). The theme class is set before paint by an inline script in `app/layout.tsx`; `components/theme-toggle.tsx` exposes `setSiteTheme()`.
-- **Palette**: always use the `rurikon-*` Tailwind colors, never raw hex, in site UI. 50 = surface, 100/200 = lines, 300/400 = muted text, 500 = body, 600 = headings, 800 = strongest; plus `rurikon-border`, `rurikon-accent` (teal), `rurikon-signal` (orange) and `rurikon-ghost` (decorative only, fails contrast). Both themes redefine the same variables, so components theme automatically.
-- **Fonts** (self-hosted in `app/_fonts`): `font-sans` Inter (body; subset to Latin, punctuation and symbols, other scripts fall back to system fonts), `font-display` Space Grotesk (headings, titles), `font-mono` JetBrains Mono (UI chrome, meta, code).
-- **Layout**: `components/navbar.tsx` (top bar, hex-indexed links), `components/site-footer.tsx`, `components/content-frame.tsx` (`/` and `/posts` are full width; every other route gets a centered `max-w-[44rem]` reading column, 38rem for English articles).
-- **Decode effect**: `components/decode.tsx` (`useDecode`, `<DecodeText>`) renders the real text on the server, then scrambles it to noise and resolves it on mount/hover. The `.decode-pending` CSS hides it until JS runs, with a fallback if hydration fails. Respects `prefers-reduced-motion`.
-- **Dump lists**: `components/dump-list.tsx` + `lib/dump.ts` render article lists as hex dumps (offset, hex bytes of the title, decoded title, date). Used by the home page (`components/home.tsx`) and `/posts`.
-- **CSS utilities** in `globals.css`: `.glitch` / `.glitch-jitter` (chromatic headline), `.cursor-blink`, `.pulse-dot`, scanline overlay on `body::after`.
+- **Idea**: every post is a book. At night (default) books decode out of a dump of the post titles in hex; by day (`html.theme-light`) they stand on mustard and cast shadows made of bytes. The theme class is set before paint by an inline script in `app/layout.tsx`; `components/theme-toggle.tsx` exposes `setSiteTheme()`.
+- **CSS**: `app/globals.css` holds the colour tokens, element defaults and effects; `app/theme.css` holds the page frames and components as plain classes, in Tailwind's components layer.
+- **Colour**: reading text and small UI use the `rurikon-*` Tailwind colours, never raw hex. Headers and lists use `--hero`, `--rbg`, `--ebg` and friends. Covers, tiles, file boxes and tapes are artwork with fixed palettes, the same in both themes.
+- **Fonts** (self-hosted in `app/_fonts`): Schibsted Grotesk for everything, JetBrains Mono for code, bytes and the terminal, and Noto Sans SC cut down to the characters used in titles (`--font-title`).
+- **Headers**: `page-header.tsx` for most pages, `home-stage.tsx` on `/`, `shelf.tsx` on `/posts`, `article-view.tsx` for articles. `byte-ground.tsx` draws the bytes they share.
+- **Covers**: `lib/covers.ts` turns a post into a cover; `flat-cover.tsx` shows it. A page that shows covers must also render `<CoverArtDefs>` with those posts, because covers reference the artwork by id.
+- **Terminal**: the footer (every page) and the colophon (home only) keep the terminal look in both themes.
+- **Decode effect**: `components/decode.tsx` (`useDecode`, `<DecodeText>`) lays noise over the real text, which keeps its place. The `.decode-pending` CSS hides text until JS runs, with a fallback if hydration fails. Respects `prefers-reduced-motion`.
 
 ### Easter eggs
 
@@ -91,11 +92,11 @@ Full reference: `docs/visual-style.md`. Essentials:
 
 ### Other pages
 
-- `/experiments` (formerly `/projects`, redirected in `public/_redirects`): data in `app/experiments/data.tsx` (logos in `logos.tsx`). Each entry has a `kind`: `play` (games & interactives), `tools` (side projects) or `fiction`; an entry without a `url` is listed as 'soon'. The home page shows up to 3 random entries per kind.
+- `/experiments` (formerly `/projects`, redirected in `public/_redirects`): data in `app/experiments/data.tsx` (logos in `logos.tsx`). Each entry has a `kind`: `play` (games & interactives), `tools` (side projects) or `fiction`; an entry without a `url` is listed as 'soon'. Tile artwork and blurbs are in `tiles.tsx`, keyed by id; an entry without one falls back to its logo. The page lists fiction from posts tagged `Fiction`, and the home page shows the first six games and the four newest stories.
 - `/gallery`: photos in `app/gallery/data.ts`, hosted on R2 (`r2.linghao.io`), lightbox in `gallery-grid.tsx`.
-- `/lists`: curation hub (`app/lists/page.tsx`) with one folder per list (`ai-research`, `building-agents`, `design`, `digital-self`, `games-and-interactives`, `sci-fi`, `taxonomy`, `working-with-ai`), each with its own `data.ts`. Lists and their items are sorted alphabetically at render time, so data files can be in any order.
+- `/lists`: curation hub (`app/lists/page.tsx`) with one folder per list (`ai-research`, `building-agents`, `design`, `digital-self`, `games-and-interactives`, `sci-fi`, `taxonomy`, `working-with-ai`), each with its own `data.ts`. Lists and their items are sorted alphabetically at render time, so data files can be in any order. Box colours and icons are in `app/lists/styles.tsx`.
 - `/resume`: content in `app/resume/source.ts`, rendering in `page.tsx`. The recruiter PDF's `resume-pdf/main.tex` is generated from the same source: after editing `source.ts`, run `npm run resume:tex` and commit `main.tex` too. See `docs/resume.md`.
-- Book covers: `/posts?view=books` shows posts as covers (`components/books-view.tsx`, lengths from `lib/books.ts`), and the home page pins only the covers hand-picked in `app/featured.ts` (new posts are never pinned automatically; add a slug there only when asked). Each post has a hand-drawn cover in `components/book-cover-art.tsx`, keyed by slug; a post without an entry gets a generic fallback cover, so add one to `COVERS` when publishing a post. Cover palettes are fixed artwork colours, exempt from the `rurikon-*` rule.
+- Book covers: `/posts?view=books` shows posts as covers, and the home header arranges the eight posts hand-picked in `app/featured.ts` (their order decides the place; new posts are never pinned automatically; add a slug there only when asked). Each post has a hand-drawn cover in `components/book-cover-art.tsx`, keyed by slug; a post without an entry gets a generic fallback cover, so add one to `COVERS` when publishing a post. Cover palettes are fixed artwork colours, exempt from the `rurikon-*` rule.
 - Boxwright post (`/posts/my-sokoban-model-repeats-itself`): figures in `components/boxwright/` (level art, charts, playable board, generator). The generator runs the trained models in the browser: `public/boxwright/v1/` holds the WASM engine, worker and 5-bit weights, built from `wasm/boxwright-demo/` (see its `build.sh` and `export.py`; needs a checkout of `dnc1994/boxwright`). That folder is cached as immutable, so put changed files in `v2/` and update `BASE` in `demo.tsx`.
 - `/tags/all`: tag browser. Standalone pages: `/the-best-things`, `/hyperbola`, `/my-subscriptions`, `/taste-loss-taxonomy`.
 - RSS: `scripts/generate-rss.mjs` runs after every build (posts + misc, drafts excluded).

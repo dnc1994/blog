@@ -92,8 +92,8 @@ export function MusicPlayer({
       title={`${title} — ${artist}`}
       className={cn(
         'flex items-center gap-2 text-sm',
-        'text-rurikon-300 hover:text-rurikon-500 disabled:opacity-30',
-        'transition-colors cursor-pointer font-sans not-italic'
+        'hover:underline disabled:opacity-60',
+        'cursor-pointer font-sans not-italic'
       )}
     >
       {playing ? (
@@ -129,7 +129,7 @@ export function MusicPlayer({
         aria-label={playing ? `Pause ${title}` : `Play ${title}`}
         title={`${title} — ${artist}`}
         className={cn(
-          'mobile:hidden',
+          'md:hidden',
           'fixed bottom-6 right-4 z-50',
           'flex items-center justify-center w-8 h-8 rounded-sm',
           'border border-rurikon-border bg-[var(--background)]',

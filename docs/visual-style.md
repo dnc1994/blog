@@ -1,76 +1,72 @@
-# Visual style: Memory Dump
+# Visual style: Theseus
 
-The site's design since November 2026. It is a terminal / memory-dump aesthetic, dark by default, built around the site name *Synthesist in the Shell*. The previous minimal design (Shu Ding layout + Flexoki palette) is preserved on branch `design-v1`; see `2026-03-21-visual-style-rework.md` for its history.
+The site's design since December 2026, named after the ship in *Blindsight* and the ship rebuilt plank by plank. It grew out of the Memory Dump theme (November 2026) and keeps its bytes and its terminal. The minimal design before both is on branch `design-v1`; see `2026-03-21-visual-style-rework.md`.
 
-Everything below lives in `app/globals.css` unless noted.
+One idea carries it: **every post is a book, and the books come out of a memory dump.** Two themes tell it differently:
 
-## Color
+- **Night** (default): black ground, bytes lit teal. Pictures start as bytes and clear from the left; the left edge never fully decodes.
+- **Day** (`html.theme-light`): mustard ground. Books are fully decoded and their shadows are made of bytes.
 
-The Tailwind palette is still called `rurikon` so existing components keep working; only the values changed. Each step has a fixed *role*, and both themes define every step:
+The bytes are real: the hex of the site's own post titles.
 
-| Token | Role | Dark (default) | Light (`html.theme-light`) |
+## Where things live
+
+| File | Holds |
+| --- | --- |
+| `app/globals.css` | Colour tokens for both themes, element defaults, effects (decode, glitch) |
+| `app/theme.css` | Page frames and components as plain classes, in the components layer |
+| `lib/bytes.ts`, `components/byte-ground.tsx` | The byte grid, the undecoded patch, the light on it |
+| `lib/scene.ts` | Projects books as boxes: standing, lying, open, with shadows |
+| `lib/covers.ts`, `lib/cover-markup.ts` | A post as a cover, drawn on a 200 x 300 board |
+| `lib/title-metrics.ts` | Character widths, used to fit titles at build time |
+
+## Colour
+
+Reading text and small UI use the `rurikon-*` scale. Each step has a fixed role in both themes:
+
+| Token | Role | Night | Day |
 | --- | --- | --- | --- |
-| `--background` | page | `#050707` | `#FFFCF0` |
-| `rurikon-50` | surfaces, code blocks, row hover | `#0A1111` | `#F2F0E5` |
-| `rurikon-100` | row dividers | `#142120` | `#E6E4D9` |
-| `rurikon-200` | borders, chips, dashed rules | `#2A4A46` | `#B7B5AC` |
-| `rurikon-300` | muted text (meta, labels) | `#6E8F89` | `#6F6E69` |
-| `rurikon-400` | secondary text | `#8FB3AC` | `#575653` |
-| `rurikon-500` | body text | `#B5CFC9` | `#343331` |
-| `rurikon-600` | headings, titles | `#E8F4F1` | `#1C1B1A` |
-| `rurikon-700`/`800` | strongest text, hover | `#F2FAF8` / `#FFFFFF` | `#100F0F` |
-| `rurikon-border` | panel and frame borders | `#1C2B29` | `#DAD8CE` |
-| `rurikon-accent` | links, active nav, offsets, cursor | `#3AA99F` | `#24837B` |
-| `rurikon-signal` | kickers, dates on hover, warnings | `#DA702C` | `#BC5215` |
-| `rurikon-ghost` | decorative only (hex bytes, noise) | `#3E5C57` | `#B7B5AC` |
+| `--background` | page | `#080B0B` | `#F6F9FC` |
+| `rurikon-50` | surfaces, code blocks | `#0E1615` | `#E9EFF6` |
+| `rurikon-200` | borders, link underlines | `#2E4A46` | `#A9BBD0` |
+| `rurikon-300` / `400` | muted / secondary text | `#8FA39C` / `#A9BAB4` | `#4D5F7C` / `#3F5070` |
+| `rurikon-500` | body text | `#D3DAD6` | `#1D2433` |
+| `rurikon-600` | headings | `#FFFDF5` | `#1A2A4F` |
+| `rurikon-accent` | links, active items | `#3AA99F` | `#1F5F9E` |
+| `rurikon-signal` | warnings | `#DA702C` | `#B04A10` |
+| `rurikon-ghost` | decoration only, fails contrast | `#3E5C57` | `#A9BBD0` |
 
-Rules:
+Page blocks have their own pairs: `--hero`/`--hi` (headers), `--rbg`/`--rin`/`--dim`/`--acc`/`--line` (post lists), `--ebg`/`--ein` (plain sections).
 
-- Readable text uses 300 or above (≥ 4.5:1 on the background). `ghost` is for decoration that is also `aria-hidden`.
-- On solid accent fills (active chips, primary buttons), use `text-[var(--background)]` so the label works in both themes.
-- Code tokens use Flexoki colors, defined separately for each theme on `code`.
+Covers, experiment tiles, file boxes, cassettes and the fiction section are artwork: fixed colours, the same in both themes. An article's title page takes its cover's accent colour, and picks whichever ink reads best on it.
 
-The `/dive` experience is always dark and uses literal hex values from the same palette, since it renders its own world regardless of theme.
+Keep text at 4.5:1 or better.
 
 ## Type
 
-| Utility | Font | Use |
-| --- | --- | --- |
-| `font-sans` | Inter Variable | article body, descriptions |
-| `font-display` | Space Grotesk Variable | page titles, post titles, list titles, hero |
-| `font-mono` | JetBrains Mono Variable | nav, kickers, meta, tags, tables, code, shell |
+- **Schibsted Grotesk** for everything. Titles are weight 800, set tight (`-0.035em` to `-0.045em`).
+- **JetBrains Mono** for bytes, addresses, dates in lists, code and the terminal.
+- **Noto Sans SC** at 700 to 900 for Chinese in titles, through `--font-title`. The file only has the characters titles use. After adding a post with a Chinese title, the build says if any are missing; rebuild with `npm run fonts:cjk` (see `scripts/title-font.mjs`). Chinese body text uses system fonts.
 
-All three are self-hosted in `app/_fonts/` (Latin subsets) and loaded with `next/font/local` in `app/layout.tsx`. Their `.variable` classes must stay on `<html>`, because the theme's `--font-*` tokens resolve on `:root`. Chinese text falls back to the system CJK fonts.
+## Pages
 
-Recurring patterns:
+- **Home**: the header is the still life of the posts in `app/featured.ts`, so there is no separate pinned section. Then recent posts, fiction, games, podcasts and friends. Side projects stay off it. The colophon appears here only.
+- **Posts**: a shelf of all posts as spines, newest first, thickness by length. Tag filter and view are in the URL (`?tag=`, `?view=books`).
+- **Articles**: an opened book. Cover art left, title page right, then a contents column with byte offsets and a 41rem text column. Below 1100px the contents become a drawer. Side titles sit in the margin from 1440px.
+- **Experiments**: illustrated tiles. **Curation**: file boxes with a card per item; a list's own page unpacks its box.
+- **Everything else**: `components/plain-page.tsx`.
 
-- **Kicker**: `font-mono text-xs tracking-[0.24em] text-rurikon-signal` uppercase line above a title (`CORE DUMP · …`, `ENTRY · date · n min read`).
-- **Section label**: `$ command`-style mono label (`$ xxd ~/writing | head -8`, `$ cat featured.md`), rendered by `SectionLabel` in `components/home.tsx`.
-- **Article headings**: `font-display` bold, with a mono accent `##` / `###` prefix via `before:` content in `mdx-components.tsx`.
+All sections share one heading (`section-head.tsx`): big title left, link right.
 
-## Layout
+## Terminal
 
-- Top header (`components/navbar.tsx`): pulsing dot + `LINGHAO.IO`, nav items prefixed `0x00`–`0x04`, music slot and theme toggle on the right.
-- Container: `max-w-[1280px]`. `components/content-frame.tsx` gives `/` and `/posts` the full width; all other routes use a centered `max-w-[44rem]` reading column, narrowed to 38rem for English articles in `globals.css` (about 70 characters per line; Chinese keeps 44rem, about 39 characters).
-- Footer (`components/site-footer.tsx`): motto, `>_ shell` opener, links, decorative `exit 0`.
+The footer, colophon and hidden shell are the terminal. Footer and colophon stay black with scanlines in both themes.
 
 ## Motion
 
-- **Decode** (`components/decode.tsx`): text resolves from glyph noise (`01#$%&*+<>/\|=?@ABCDEF░▒▓`) left to right. Lists stagger rows by 70ms on load; hovering a row replays it. Real text is always in the HTML, and screen readers get it via `sr-only`.
-- **Glitch** headline: `.glitch` (orange/teal chromatic text-shadow) + `.glitch-jitter` (twitch every ~4.5s).
-- **Scanlines**: fixed `body::after` overlay, never intercepts clicks.
-- `.cursor-blink`, `.pulse-dot` for terminal details.
-- Everything is disabled or reduced under `prefers-reduced-motion`.
+The night header clears once on load; by day the books are set down. Covers lift on hover, and titles decode on load or hover. All of it stops under `prefers-reduced-motion`.
 
-## Dump lists
+## Don't
 
-`components/dump-list.tsx` renders article lists as a memory dump:
-
-| Column | Shown from | Content |
-| --- | --- | --- |
-| OFFSET | `md` | `0x` + 6 hex digits, 0x40 per entry, oldest = `0x000000` |
-| HEX | `lg` | first 10 UTF-8 bytes of the title |
-| DECODED | always | the title (decode effect) |
-| WRITTEN | always | `YYYY.MM.DD`, scrambles while decoding |
-
-`/posts` adds `// YYYY` year markers and mono tag filter chips. Entries come from `toDumpEntries()` in `lib/dump.ts`.
+- No scallop or fan-shell mark: it reads as Huawei's logo.
+- No text-only sections on the home page: say it with a colour block or an object.

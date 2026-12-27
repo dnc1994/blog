@@ -18,37 +18,37 @@ export const components: Record<
 > = {
   h1: (props) => (
     <h1
-      className='font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] mb-7 text-rurikon-600 text-balance'
+      className='text-[2.6rem] sm:text-5xl font-extrabold leading-none tracking-[-0.035em] mb-7 text-rurikon-600 text-balance'
       {...props}
     />
   ),
   h2: (props) => (
     <h2
-      className='font-display text-2xl sm:text-[1.7rem] font-bold tracking-[-0.015em] leading-tight mt-14 mb-3 [&+*]:mt-3 text-rurikon-600 text-balance before:content-["##_"] before:font-mono before:text-[0.7em] before:font-normal before:text-rurikon-accent before:mr-2'
+      className='text-[2rem] sm:text-[2.6rem] font-extrabold tracking-[-0.035em] leading-[1.04] mt-14 mb-4 [&+*]:mt-0 text-rurikon-600 text-balance'
       {...props}
     />
   ),
   h3: (props) => (
     <h3
-      className='font-display text-xl sm:text-[1.35rem] font-bold leading-snug mt-12 mb-3 [&+*]:mt-3 text-rurikon-600 text-balance before:content-["###_"] before:font-mono before:text-[0.7em] before:font-normal before:text-rurikon-accent before:mr-2'
+      className='text-2xl sm:text-[1.65rem] font-extrabold tracking-[-0.02em] leading-[1.15] mt-11 mb-3 [&+*]:mt-0 text-rurikon-600 text-balance'
       {...props}
     />
   ),
   h4: (props) => (
     <h4
-      className='font-display font-bold mt-10 mb-3 [&+*]:mt-3 text-rurikon-600 text-balance'
+      className='text-xl font-bold tracking-[-0.01em] leading-snug mt-9 mb-2 [&+*]:mt-0 text-rurikon-600 text-balance'
       {...props}
     />
   ),
   ul: (props) => (
     <ul
-      className='mt-7 list-disc list-outside marker:text-rurikon-200 pl-5 [li_&]:mt-0'
+      className='mt-[1.25em] list-disc list-outside marker:text-rurikon-200 pl-5 [li_&]:mt-0'
       {...props}
     />
   ),
   ol: (props) => (
     <ol
-      className='mt-7 list-decimal list-outside marker:text-rurikon-200 pl-5 [li_&]:mt-0'
+      className='mt-[1.25em] list-decimal list-outside marker:text-rurikon-200 pl-5 [li_&]:mt-0'
       {...props}
     />
   ),
@@ -70,10 +70,10 @@ export const components: Record<
     )
   },
   strong: (props) => <strong className='font-bold text-rurikon-600' {...props} />,
-  p: (props) => <p className='mt-7' {...props} />,
+  p: (props) => <p className='mt-[1.25em]' {...props} />,
   blockquote: (props) => (
     <blockquote
-      className='pl-6 -ml-6 sm:pl-10 sm:-ml-10 md:pl-14 md:-ml-14 text-rurikon-400'
+      className='mt-[1.25em] pl-5 sm:pl-7 text-rurikon-400'
       {...props}
     />
   ),
