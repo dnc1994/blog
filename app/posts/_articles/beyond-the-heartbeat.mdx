@@ -54,7 +54,7 @@ Split the agent into many things that notice and one thing that decides.
 
 Between them sits the **proposal**: a claim, its evidence and an expiry. It says what is true. It never says what to send, where or when.
 
-Ramp's gatherer and judge already separate cheap work from expensive work inside a run. We would go further and make them separate systems, for two reasons:
+Ramp's gatherer and judge already separate cheap work from expensive work inside a run. I would go further and make them separate systems, for two reasons:
 
 - The two jobs have very different compute shapes. Noticing is broad and always on, and most checks are cheap. Deciding is rare and deep, and needs a strong model with rich context. Put both in one loop and you either pay frontier prices to poll, or make judgment calls on a polling budget.
 
@@ -81,7 +81,7 @@ The steward is where the agent's main intelligence lives. Its goal is to spend o
 
 Most agent memory is third-person: your role, your emails, what you approved last time. Dai's [Super Input](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw) argues for a first-person view as well. Knowing which emails you received matters less than knowing which one you are waiting for.
 
-We call that first-person view the **user attention state**. It is a theory of mind, written down.
+I call that first-person view the **user attention state**. It is a theory of mind, written down.
 
 For the marathon runner, it might hold:
 
@@ -111,7 +111,7 @@ A heartbeat picks one interval for everyone. The steward knows what this person'
 
 <WakeUpsFigure />
 
-Follow-up timers are already table stakes, and Anthropic's article covers them. OpenAI says a dot [can decide when to pause and wake up](https://learn.chatgpt.com/docs/dots) to continue its work. We would take this further and let the steward own the whole cadence: how often it reviews routine proposals, when it returns to something it held, and how often the leftover sweep runs. Only an urgent proposal wakes it from outside.
+Follow-up timers are already table stakes, and Anthropic's article covers them. OpenAI says a dot [can decide when to pause and wake up](https://learn.chatgpt.com/docs/dots) to continue its work. I would take this further and let the steward own the whole cadence: how often it reviews routine proposals, when it returns to something it held, and how often the leftover sweep runs. Only an urgent proposal wakes it from outside.
 
 Its reminders go back through the inbox as ordinary proposals with a not-before time. One way in means one audit trail of everything it considered.
 
@@ -156,7 +156,7 @@ A heartbeat could have found the closing date too. It would have had two poor ch
 
 ## How to tell if it works
 
-A proposal should say what would prove it wrong. We would test three things:
+A proposal should say what would prove it wrong. I would test three things:
 
 - **Do generators replace the sweep?** Over time, fewer of the messages users welcome should start from the leftover sweep. If that share doesn't fall, the watches are missing what matters.
 - **Does the attention state change decisions?** Give the steward the same proposals with and without it. If the choices come out the same, or no better, the state is dead weight.
@@ -167,7 +167,7 @@ A proposal should say what would prove it wrong. We would test three things:
 This architecture doesn't remove the hard problem. It moves it into the attention state, where it can at least be inspected. Three problems remain open:
 
 - **Modeling.** Most of what matters to someone is never said outright, so the state is built from inference. It also has to forget. A sore knee can heal without anyone mentioning it, while a goal can go unmentioned for months and still matter. And the agent can fool itself: if it asks about a worry it only guessed at, a polite reply makes the guess look better supported than it was.
-- **Evaluation.** Nobody can look inside someone's head to check the state, and we know of no good offline proxy. Live signals can mislead too. Silence is ambiguous: read it as a no and the agent goes quiet, read it as neutral and it learns nothing.
+- **Evaluation.** Nobody can look inside someone's head to check the state, and I know of no good offline proxy. Live signals can mislead too. Silence is ambiguous: read it as a no and the agent goes quiet, read it as neutral and it learns nothing.
 - **Calibration.** The steward relies on each generator to say how sure it is. A few generators built by the same team can share a sense of what "90% sure" means. Once other teams plug in, that breaks down. The steward has to learn how far to trust each generator from its track record, and a new one has none.
 
 The field knows how to keep an agent running. An agent that only keeps running could check the runner's inbox every hour and find nothing to report. To notice the missing email, it has to know that someone is waiting for it.
