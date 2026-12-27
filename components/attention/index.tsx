@@ -94,7 +94,7 @@ export function SplitFigure() {
     <Diagram
       id='split'
       title='Many things notice, one thing decides'
-      label='A heartbeat notices, judges and writes in one run. In the split design, four generators send proposals to one attention guardian, which alone reaches the user.'
+      label='A heartbeat notices, judges and writes in one run. In the split design, four generators send proposals to one attention steward, which alone reaches the user.'
       height={206}
       lines={['M244 4V200', 'M414 44H446V161H414', 'M414 83H446M414 122H446']}
       arrows={['M124 102H160', 'M446 102H478', 'M626 102H654']}
@@ -106,7 +106,7 @@ export function SplitFigure() {
       {['Watches', 'Memory synthesis', 'Leftover sweep', 'Other teams'].map((name, i) => (
         <g key={name}><Box x={268} y={30 + i * 39} w={146} h={28} /><T x={341} y={49 + i * 39} k='mid'>{name}</T></g>
       ))}
-      <Box x={478} y={62} w={148} h={80} kind='key' /><T x={552} y={98} k='mid big'>Attention</T><T x={552} y={118} k='mid big'>guardian</T>
+      <Box x={478} y={62} w={148} h={80} kind='key' /><T x={552} y={98} k='mid big'>Attention</T><T x={552} y={118} k='mid big'>steward</T>
       <Box x={654} y={82} w={57} h={40} /><T x={682} y={107} k='mid'>User</T>
       <T x={268} y={200} k='note'>Each sends proposals: a claim, its evidence, an expiry</T>
     </Diagram>
@@ -119,12 +119,12 @@ const ACTIONS: [string, [string, string][]][] = [
   ['Update silently', [['Remember', 'update memory'], ['Refresh', 'update an existing file'], ['Prepare', 'draft work for later']]],
 ]
 
-export function GuardianFigure() {
+export function StewardFigure() {
   return (
     <Diagram
-      id='guardian'
-      title='The guardian does the hard thinking, with help'
-      label='Proposals enter an inbox. Urgent ones go straight to the guardian; the rest pass fast triage. The guardian uses memory and subagents, then reaches the user, controls its own loop, or updates things silently.'
+      id='steward'
+      title='The steward does the hard thinking, with help'
+      label='Proposals enter an inbox. Urgent ones go straight to the steward; the rest pass fast triage. The steward uses memory and subagents, then reaches the user, controls its own loop, or updates things silently.'
       height={328}
       lines={['M386 116H414M414 50V278']}
       arrows={['M92 44V80', 'M184 116H226', 'M184 24H306V68', 'M414 50H434', 'M414 164H434', 'M414 278H434']}
@@ -134,7 +134,7 @@ export function GuardianFigure() {
       <Box x={1} y={4} w={183} h={40} /><T x={92} y={29} k='mid strong'>Proposal inbox</T>
       <Box x={1} y={80} w={183} h={74} /><T x={16} y={105} k='strong'>Fast triage</T>
       <Rows x={16} y={125} step={17} k='note' rows={['Cheap decision model', 'picks what goes further']} />
-      <Box x={226} y={68} w={160} h={96} kind='key' /><T x={306} y={102} k='mid big'>Attention</T><T x={306} y={122} k='mid big'>guardian</T>
+      <Box x={226} y={68} w={160} h={96} kind='key' /><T x={306} y={102} k='mid big'>Attention</T><T x={306} y={122} k='mid big'>steward</T>
       <T x={306} y={146} k='mid'>frontier model</T>
       <Box x={1} y={232} w={183} h={94} /><T x={16} y={256} k='strong'>Memory</T>
       <Rows x={16} y={277} step={18} k='note' rows={['What it held back, and why', 'How past messages landed', 'Attention budget spent']} />
@@ -164,7 +164,7 @@ export function ArchitectureFigure() {
     <Diagram
       id='architecture'
       title='Memory feeds every step, and every interaction feeds memory'
-      label='Generators send proposals to an inbox, through fast triage to the attention guardian, then an outbox to the user. Every interaction is captured in a history that is synthesized into memory. Memory, which contains the user attention state, feeds the generators and informs the guardian.'
+      label='Generators send proposals to an inbox, through fast triage to the attention steward, then an outbox to the user. Every interaction is captured in a history that is synthesized into memory. Memory, which contains the user attention state, feeds the generators and informs the steward.'
       height={752}
       arrows={['M110 164V124', 'M386 124V164', 'M386 218V250', 'M386 298V330', 'M494 204H522V346H494', 'M220 374H278', 'M386 418V456', 'M278 492H220', 'M494 492H632V418', 'M632 330V178H494', 'M386 528V566', 'M386 614V654', 'M110 654V532']}
     >
@@ -178,13 +178,13 @@ export function ArchitectureFigure() {
       <T x={249} y={470} k='mid note'>silent</T><T x={249} y={485} k='mid note'>updates</T><T x={563} y={484} k='mid note'>loop control</T>
       <T x={396} y={551} k='note'>messages</T><T x={396} y={638} k='note'>all captured</T><T x={120} y={598} k='note'>synthesized into memory</T>
       <Box x={1} y={164} w={219} h={368} kind='surface' /><T x={16} y={190} k='big'>Memory</T>
-      <Rows x={16} y={214} step={20} k='note' rows={['Facts and preferences', 'Work in progress', 'The guardian’s own notes']} />
+      <Rows x={16} y={214} step={20} k='note' rows={['Facts and preferences', 'Work in progress', 'The steward’s own notes']} />
       <Box x={16} y={276} w={188} h={158} kind='key' /><T x={32} y={302} k='strong'>User attention state</T>
       <Rows x={32} y={328} step={22} rows={['Expectations, goals', 'Beliefs, open judgments', 'Unfinished intentions', 'Interruptibility', 'Uncertainty']} />
       <Rows x={16} y={466} step={17} k='note' rows={['The user can inspect', 'and correct it']} />
       <Box x={278} y={164} w={216} h={54} /><T x={386} y={196} k='mid strong'>Inbox</T>
       <Box x={278} y={250} w={216} h={48} /><T x={386} y={279} k='mid strong'>Fast triage</T>
-      <Box x={278} y={330} w={216} h={88} kind='key' /><T x={386} y={368} k='mid big'>Attention guardian</T><T x={386} y={392} k='mid'>frontier model, with subagents</T>
+      <Box x={278} y={330} w={216} h={88} kind='key' /><T x={386} y={368} k='mid big'>Attention steward</T><T x={386} y={392} k='mid'>frontier model, with subagents</T>
       <Box x={552} y={330} w={159} h={88} /><T x={568} y={358} k='strong'>Scheduler</T><Rows x={568} y={379} step={17} k='note' rows={['Durable timers', 'and conditions']} />
       <Box x={278} y={456} w={216} h={72} /><T x={386} y={488} k='mid strong'>Outbox</T><T x={386} y={508} k='mid note'>three kinds of action</T>
       <Box x={278} y={566} w={216} h={48} /><T x={386} y={595} k='mid strong'>User</T>
@@ -223,7 +223,7 @@ const at = (hour: number) => ({ left: `${((hour - 8) / 12) * 100}%` })
 
 export function WakeUpsFigure() {
   return (
-    <Figure title='Thirteen wake-ups on a clock, or two with a reason'>
+    <Figure title='Thirteen wake-ups on a clock, or three with a reason'>
       <div className={styles.day}>
         <div className={styles.hours} aria-hidden='true'><span>8 am</span><span>noon</span><span>4 pm</span><span>8 pm</span></div>
         <b>Heartbeat</b>
@@ -231,12 +231,12 @@ export function WakeUpsFigure() {
           {Array.from({ length: 13 }, (_, i) => <i key={i} style={at(8 + i)} />)}
         </div>
         <b>Self-scheduled</b>
-        <div className={`${styles.track} ${styles.self}`} role='img' aria-label='9 am, 5:30 pm, and an 8 pm reminder that was cancelled'>
-          <i style={at(9)} /><i style={at(17.5)} /><i style={at(20)} className={styles.cancelled} />
+        <div className={`${styles.track} ${styles.self}`} role='img' aria-label='9 am, 2 pm, 5:30 pm, and an 8 pm reminder that was cancelled'>
+          <i style={at(9)} /><i style={at(14)} /><i style={at(17.5)} /><i style={at(20)} className={styles.cancelled} />
         </div>
-        <div className={styles.reasons}><span>Morning<br />review</span><span>Urgent<br />proposal</span><span>Reminder,<br />cancelled</span></div>
+        <div className={styles.reasons}><span>Morning<br />review</span><span>Urgent<br />proposal</span><span>Before<br />the run</span><span>Reminder,<br />cancelled</span></div>
       </div>
-      <p className={styles.caption}>One illustrative Saturday.</p>
+      <p className={styles.caption}>The marathon runner’s Saturday.</p>
     </Figure>
   )
 }
