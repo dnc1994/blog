@@ -20,10 +20,13 @@ const read = (file) => fs.readFile(file, 'utf-8')
 
 async function neededCharacters() {
   const sources = [read('app/home-data.ts'), read('app/experiments/data.tsx'), read('app/experiments/tiles.tsx')]
+  const featured = await read('app/featured.ts')
   for (const dir of ['app/posts/_articles', 'app/misc/_articles']) {
     for (const file of await fs.readdir(dir)) {
       if (!file.endsWith('.mdx')) continue
-      sources.push(read(path.join(dir, file)).then((mdx) => mdx.match(/^\s*title:.*$/m)?.[0] ?? ''))
+      // One of the pinned posts lies open in the home header, showing its first lines.
+      const fields = featured.includes(`'${file.slice(0, -4)}'`) ? /^\s*(title|description):.*$/gm : /^\s*title:.*$/m
+      sources.push(read(path.join(dir, file)).then((mdx) => mdx.match(fields)?.join('') ?? ''))
     }
   }
   const text = (await Promise.all(sources)).join('')

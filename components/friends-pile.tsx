@@ -3,8 +3,11 @@ import { CELL_H, CELL_W, byteField } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import { domain } from '@/lib/domain'
 import { Scene } from '@/lib/scene'
+import type { ViewBox } from '@/lib/picture'
 import { softShadow } from '@/lib/soft-shadow'
 import { groundTitles } from './byte-ground'
+import { FlatPicture, type Spot } from './flat-picture'
+import { LiveDrawing } from './live-drawing'
 
 // How each book sits in the pile, from the bottom up.
 const POSES = [
@@ -16,8 +19,8 @@ const POSES = [
   { yaw: -1.6, dx: -10, h: 500, t: 50 },
 ]
 
-/** Friends' sites as a pile of books, casting a shadow made of bytes. */
-export async function FriendsPile() {
+/** The pile as SVG markup, and where its books are. */
+export async function pileDrawing(): Promise<{ markup: string; spots: Spot[]; box: ViewBox }> {
   const scene = new Scene('f')
   let z = 0
   const boxes = [...FRIENDS].reverse().map((f, i) => {
@@ -57,13 +60,22 @@ export async function FriendsPile() {
     boxes
       .map((b) => `<a href="${b.book!.href}" target="_blank" rel="noopener noreferrer" class="bk" aria-label="${escapeHtml(b.book!.title)}">${scene.draw(b)}</a>`)
       .join('')
+  return {
+    markup,
+    spots: boxes.map((b) => ({ href: b.book!.href, title: b.book!.title, outline: scene.outline(b) })),
+    box: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
+  }
+}
+
+const LABEL = "Friends' sites"
+
+/** Friends' sites as a pile of books, casting a shadow made of bytes. */
+export async function FriendsPile() {
+  const { markup, spots, box } = await pileDrawing()
   return (
-    <svg
-      viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
-      role='group'
-      aria-label="Friends' sites"
-      className='pile'
-      dangerouslySetInnerHTML={{ __html: markup }}
-    />
+    <div className='pile'>
+      <LiveDrawing html={`<svg viewBox="${box.x} ${box.y} ${box.width} ${box.height}" role="group" aria-label="${LABEL}">${markup}</svg>`} />
+      <FlatPicture night='friends' box={box} spots={spots} label={LABEL} />
+    </div>
   )
 }

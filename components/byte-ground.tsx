@@ -10,12 +10,16 @@ export async function groundTitles(): Promise<string[]> {
   return posts.sort((a, b) => b.date.localeCompare(a.date)).map((p) => p.title)
 }
 
-/** Defines `#bytes`, the grid of hex that headers draw, light through and cut. */
-export async function ByteDefs({ rows, y = 0 }: { rows: number; y?: number }) {
-  const field = byteField(await groundTitles(), { y, cols: COLS, rows })
+/** `#bytes`, the grid of hex that headers draw, light through and cut. */
+export async function byteDefsMarkup({ rows, y = 0 }: { rows: number; y?: number }): Promise<string> {
+  return `<g id="bytes" class="bytes">${byteField(await groundTitles(), { y, cols: COLS, rows })}</g>`
+}
+
+/** Defines `#bytes` for the drawings on a page. */
+export async function ByteDefs(ground: { rows: number; y?: number }) {
   return (
     <svg aria-hidden='true' width='0' height='0' className='absolute'>
-      <defs dangerouslySetInnerHTML={{ __html: `<g id="bytes" class="bytes">${field}</g>` }} />
+      <defs dangerouslySetInnerHTML={{ __html: await byteDefsMarkup(ground) }} />
     </svg>
   )
 }

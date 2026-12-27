@@ -81,7 +81,13 @@ html.theme-light :is(.night, .night-only) { display: none; }
   line-height: 1;
   letter-spacing: -0.045em;
 }
-.home-title { position: relative; z-index: 3; padding-top: 4px; }
+.home-title {
+  position: relative;
+  z-index: 3;
+  padding-top: 4px;
+  /* One line that spans the page between its gutters */
+  font-size: min(9.42 * var(--u), (100vw - 80px) * 0.0995);
+}
 .home-intro {
   position: absolute;
   z-index: 1;
@@ -121,6 +127,18 @@ html.theme-light :is(.night, .night-only) { display: none; }
 .stage { margin-top: calc(-2.6 * var(--u)); }
 .stage svg, .shelf svg { width: 100%; max-width: 1920px; height: auto; margin-inline: auto; overflow: visible; }
 .shelf { margin-top: calc(-23.4 * var(--u)); }
+
+/* Touch devices get the header drawings as images. The live SVGs take more
+   memory than an iPhone gives a tab. Same condition as in live-drawing.tsx. */
+.flat { position: relative; display: none; width: 100%; max-width: 1920px; margin-inline: auto; background: var(--night) 0 0 / 100% 100%; }
+html.theme-light .flat { background-image: var(--day); }
+.flat a { position: absolute; }
+@media (pointer: coarse) {
+  .live { display: none; }
+  .flat { display: block; }
+  /* The image starts 176 of 1440 units higher than the live drawing */
+  .stage { margin-top: calc(-2.6 * var(--u) - 12.222 * var(--u)); }
+}
 
 /* Past their widest, header pictures fade out instead of ending in an edge.
    Not a mask: that would cut the undecoded bytes off from what they blend with. */
@@ -166,14 +184,15 @@ html.theme-light :is(.night, .night-only) { display: none; }
   /* Pictures keep their size and scroll sideways. The padding makes room for
      the bytes that run up behind the title, which scrolling would cut off. */
   .stage { overflow-x: auto; scrollbar-width: none; margin-top: calc(12px - 30vw); padding-top: 30vw; }
-  .stage svg { width: 240vw; max-width: none; }
-  /* Repainting the whole picture 40 times is too much for a phone */
-  .scan { display: none; }
+  .stage :is(svg, .flat) { width: 240vw; max-width: none; }
   .home .nav::after, .home-intro::before { content: ''; position: absolute; left: 0; width: 100vw; height: 70px; pointer-events: none; }
   .home .nav::after { top: 100%; background: linear-gradient(var(--hero), transparent); }
   .home-intro::before { bottom: 100%; left: -20px; background: linear-gradient(transparent, var(--hero)); }
   .shelf { overflow-x: auto; scrollbar-width: none; margin-top: -276px; }
-  .shelf svg { width: 1180px; max-width: none; }
+  .shelf :is(svg, .flat) { width: 1180px; max-width: none; }
+}
+@media (width < 720px) and (pointer: coarse) {
+  .stage { margin-top: calc(12px - 29.333vw); padding-top: 0; }
 }
 
 /* ---------- covers ---------- */
@@ -216,7 +235,8 @@ html.theme-light :is(.night, .night-only) { display: none; }
 .podcast span[lang] { display: block; margin-top: 8px; font-weight: 500; line-height: 1.6; }
 .tape-label { font-family: var(--font-title); font-weight: 800; }
 .friends { display: flex; flex-direction: column; overflow: hidden; background: #24837B; color: #FFFCF0; }
-.pile { width: 100%; height: auto; margin-top: auto; overflow: visible; }
+.pile { margin-top: auto; }
+.pile svg { width: 100%; height: auto; overflow: visible; }
 
 @media (width < 1100px) {
   .fiction-grid, .fiction-grid[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); }

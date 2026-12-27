@@ -121,6 +121,11 @@ export class Scene {
     return h.length > 2 ? h : null
   }
 
+  /** The box's silhouette in the drawing. */
+  outline(box: Box): P2[] {
+    return hull(box.C.map((c) => this.project(c)))
+  }
+
   /** Shadows on the ground: the cast ones, and the tight contact ones. */
   ground(): { cast: string; contact: string } {
     let cast = ''

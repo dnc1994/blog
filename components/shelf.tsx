@@ -2,7 +2,9 @@ import { CELL_H, bytePatch, clamp01, seeded } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import type { PostCover } from '@/lib/covers'
 import { TRACKING, textWidth } from '@/lib/title-metrics'
-import { groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
+import { byteDefsMarkup, groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
+import { FlatPicture, type Spot } from './flat-picture'
+import { LiveDrawing } from './live-drawing'
 import { SoftLinks } from './soft-links'
 
 /*
@@ -18,10 +20,13 @@ const LEFT = 40
 const WIDTH = 1360
 
 export const SHELF_GROUND = { rows: Math.ceil(HEIGHT / CELL_H), y: TOP }
+export const SHELF_BOX = { x: 0, y: TOP, width: 1440, height: HEIGHT }
 
 const f1 = (n: number) => String(Math.round(n * 10) / 10)
 
-function shelfMarkup(posts: PostCover[]): string {
+/** The shelf as SVG markup, and where its spines are. */
+export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[] } {
+  const spots: Spot[] = []
   // The longest post is nearly 100 times the shortest, so cap what width can show.
   const length = (p: PostCover) => Math.min(p.words, 7000)
   const min = Math.min(16.2, (WIDTH / posts.length) * 0.65)
@@ -53,6 +58,7 @@ function shelfMarkup(posts: PostCover[]): string {
       `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="url(#round)"/>` +
       `<rect x="${f1(x)}" y="${BASE - 15}" width="${f1(w)}" height="5" fill="${p.accent}"/>` +
       `<text class="cv-t" transform="translate(${f1(x + w / 2 - size * 0.35)} ${f1(y + 13)}) rotate(90)" font-size="${f1(size)}" letter-spacing="${(size * TRACKING).toFixed(2)}" style="--ink:${p.ink}">${escapeHtml(p.title)}</text></a>`
+    spots.push({ href: p.href, title: p.title, outline: [[x, y - 8], [x + w, y - 8], [x + w, BASE], [x, BASE]] })
     const year = p.date.slice(0, 4)
     if (year !== lastYear) {
       years += `<path d="M${f1(x + 1)} ${BASE + 6}v7" stroke="currentColor" stroke-width="2"/>`
@@ -72,23 +78,24 @@ function shelfMarkup(posts: PostCover[]): string {
     '<linearGradient id="round"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".16" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>' +
     '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
     `<mask id="under"><rect x="${LEFT}" y="${BASE}" width="1400" height="84" fill="url(#fade)"/></mask>`
-  return (
+  const markup =
     `<defs>${defs}</defs>${groundMarkup('pool')}` +
     '<g class="day" mask="url(#under)"><use href="#bytes" fill="#2b1500"/></g>' +
     `<g class="years" fill="currentColor">${years}</g>${spines}` +
     undecodedMarkup('jag', TOP, BASE - TOP)
-  )
+  return { markup, spots }
 }
 
-export function Shelf({ posts }: { posts: PostCover[] }) {
+const LABEL = 'Every post as a book spine, newest first'
+
+export async function Shelf({ posts }: { posts: PostCover[] }) {
+  const { markup, spots } = shelfDrawing(posts)
   return (
     <SoftLinks className='shelf'>
-      <svg
-        viewBox={`0 ${TOP} 1440 ${HEIGHT}`}
-        role='group'
-        aria-label='Every post as a book spine, newest first'
-        dangerouslySetInnerHTML={{ __html: shelfMarkup(posts) }}
+      <LiveDrawing
+        html={`<svg viewBox="0 ${TOP} 1440 ${HEIGHT}" role="group" aria-label="${LABEL}"><defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}</svg>`}
       />
+      <FlatPicture night='shelf-night' day='shelf-day' box={SHELF_BOX} spots={spots} label={LABEL} />
     </SoftLinks>
   )
 }

@@ -2,13 +2,12 @@ import Link from 'next/link'
 import { byKind } from '@/app/experiments/data'
 import { FEATURED_POSTS } from '@/app/featured'
 import { PODCASTS } from '@/app/home-data'
-import { ByteDefs } from '@/components/byte-ground'
 import { Cassette } from '@/components/cassette'
 import { Colophon } from '@/components/colophon'
 import { CoverArtDefs } from '@/components/cover-art-defs'
 import { FictionSection, isFiction } from '@/components/fiction'
 import { FriendsPile } from '@/components/friends-pile'
-import { HomeStage, STAGE_GROUND } from '@/components/home-stage'
+import { HomeStage } from '@/components/home-stage'
 import Navbar from '@/components/navbar'
 import { PostRow } from '@/components/post-row'
 import { SectionHead } from '@/components/section-head'
@@ -33,7 +32,6 @@ export default async function HomePage() {
     <>
       <CoverArtDefs posts={shown} />
       <header className='hero home'>
-        <ByteDefs {...STAGE_GROUND} />
         <Navbar />
         <h1 className='home-title gutter'>
           Synthesist <span>in the Shell</span>

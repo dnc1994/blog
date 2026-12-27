@@ -9,18 +9,17 @@ export function PageHeader({
   title,
   note,
   stage,
-  ground,
 }: {
   title: string
   note?: ReactNode
-  /** A picture below the title. It draws its own bytes, over the area given by `ground`. */
+  /** A picture below the title. It brings its own bytes. */
   stage?: ReactNode
-  ground?: { rows: number; y: number }
 }) {
   return (
     <header className='hero'>
-      <ByteDefs rows={ground?.rows ?? ROWS} y={ground?.y} />
       {!stage && (
+        <>
+          <ByteDefs rows={ROWS} />
         <svg
           aria-hidden='true'
           viewBox={`0 0 1440 ${ROWS * 11}`}
@@ -28,6 +27,7 @@ export function PageHeader({
           className='hero-ground'
           dangerouslySetInnerHTML={{ __html: `<defs>${poolGradient('pool', 760, 240, 900, false)}</defs>${groundMarkup('pool')}` }}
         />
+        </>
       )}
       <Navbar />
       <div className='hero-row gutter' data-stage={stage ? '' : undefined}>

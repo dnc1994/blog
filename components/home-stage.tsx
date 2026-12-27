@@ -4,7 +4,9 @@ import type { PostCover } from '@/lib/covers'
 import { Scene, postBook } from '@/lib/scene'
 import { TRACKING, wrapTitle } from '@/lib/title-metrics'
 import { softShadow } from '@/lib/soft-shadow'
-import { groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
+import { byteDefsMarkup, groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
+import { FlatPicture, type Spot } from './flat-picture'
+import { LiveDrawing } from './live-drawing'
 import { SoftLinks } from './soft-links'
 
 /*
@@ -17,6 +19,10 @@ export type Arrangement = 'table' | 'rows'
 
 /** Rows of bytes the stage needs, and where they start. */
 export const STAGE_GROUND = { rows: 98, y: -176 }
+
+const HEIGHT = 726
+/** The picture for touch devices includes the bytes that run up behind the title. */
+export const STAGE_BOX = { x: 0, y: STAGE_GROUND.y, width: 1440, height: HEIGHT - STAGE_GROUND.y }
 
 const thickness = (words: number, k: number) => 14 + Math.min(words, 3000) * k
 
@@ -66,7 +72,9 @@ function spread(id: string, p: PostCover) {
   )
 }
 
-async function stageMarkup(id: string, pinned: PostCover[], arrangement: Arrangement): Promise<string> {
+/** The header as SVG markup, and where its books are. It draws `#bytes` and the covers' artwork by reference. */
+export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement): Promise<{ markup: string; spots: Spot[] }> {
+  const id = arrangement[0]
   const scene = new Scene(id, 26, 512)
   arrange(scene, pinned, arrangement)
   const open = arrangement === 'table' ? pinned[5] : undefined
@@ -94,29 +102,36 @@ async function stageMarkup(id: string, pinned: PostCover[], arrangement: Arrange
     .map((b) => (b.book ? link(b.book.href, b.book.title, b.delay, scene.draw(b)) : ''))
     .join('')
 
-  return (
+  const spots = scene.boxes.flatMap((b) => {
+    const target = b.book ?? open
+    return target ? [{ href: target.href, title: target.title, outline: scene.outline(b) }] : []
+  })
+  const markup =
     `<defs>${defs}</defs>${groundMarkup(`${id}pool`)}` +
     (day ? `<g mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` : shadow) +
     books +
     (open ? link(open.href, open.title, 1, lying!.body) : '') +
     (day ? '' : undecodedMarkup(`${id}jag`, y, 1080))
-  )
+  return { markup, spots }
 }
 
+const LABEL = 'Pinned posts, as books'
+
 export async function HomeStage({ pinned }: { pinned: PostCover[] }) {
-  const stages = { table: await stageMarkup('t', pinned, 'table'), rows: await stageMarkup('r', pinned, 'rows') }
+  const night = await stageDrawing(pinned, 'table')
+  const day = await stageDrawing(pinned, 'rows')
+  const live = [night, day]
+    .map((d, i) => `<svg viewBox="0 0 1440 ${HEIGHT}" role="group" aria-label="${LABEL}" class="${i ? 'day-only' : 'night-only'}">${d.markup}</svg>`)
+    .join('')
   return (
     <SoftLinks className='stage' centerOnPhones>
-      {(['table', 'rows'] as const).map((a) => (
-        <svg
-          key={a}
-          viewBox='0 0 1440 726'
-          role='group'
-          aria-label='Pinned posts, as books'
-          className={a === 'table' ? 'night-only' : 'day-only'}
-          dangerouslySetInnerHTML={{ __html: stages[a] }}
-        />
-      ))}
+      <LiveDrawing html={`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${await byteDefsMarkup(STAGE_GROUND)}</defs></svg>${live}`} />
+      <div className='night-only'>
+        <FlatPicture night='home-night' box={STAGE_BOX} spots={night.spots} label={LABEL} />
+      </div>
+      <div className='day-only'>
+        <FlatPicture night='home-day' box={STAGE_BOX} spots={day.spots} label={LABEL} />
+      </div>
     </SoftLinks>
   )
 }
