@@ -3,6 +3,7 @@ import { CELL_H, CELL_W, byteField } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import { domain } from '@/lib/domain'
 import { Scene } from '@/lib/scene'
+import { softShadow } from '@/lib/soft-shadow'
 import { groundTitles } from './byte-ground'
 
 // How each book sits in the pile, from the bottom up.
@@ -46,9 +47,12 @@ export async function FriendsPile() {
     cols: Math.ceil((x1 - x0 + 200) / CELL_W),
     rows: Math.ceil((y1 - y0 + 60) / CELL_H),
   })
+  const shadow = await softShadow({ x: x0 - 120, y: y0 - 40, width: x1 - x0 + 260, height: y1 - y0 + 120 }, [
+    { shapes: cast + contact, blur: 9, opacity: 1 },
+  ])
   const markup =
-    `<defs>${scene.defs()}<filter id="fsoft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="9"/></filter>` +
-    `<mask id="fshadow" maskUnits="userSpaceOnUse" x="${x0 - 120}" y="${y0 - 40}" width="${x1 - x0 + 260}" height="${y1 - y0 + 120}"><g fill="#fff" filter="url(#fsoft)">${cast}${contact}</g></mask></defs>` +
+    `<defs>${scene.defs()}` +
+    `<mask id="fshadow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="${x0 - 120}" y="${y0 - 40}" width="${x1 - x0 + 260}" height="${y1 - y0 + 120}">${shadow}</mask></defs>` +
     `<g mask="url(#fshadow)" class="bytes" fill="#06231f" aria-hidden="true">${field}</g>` +
     boxes
       .map((b) => `<a href="${b.book!.href}" target="_blank" rel="noopener noreferrer" class="bk" aria-label="${escapeHtml(b.book!.title)}">${scene.draw(b)}</a>`)

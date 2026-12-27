@@ -55,6 +55,8 @@ export function postBook(c: CoverFace & { title: string; href: string }): SceneB
 type Box = { book?: SceneBook; O: V3; U: V3; V: V3; N: V3; W: number; H: number; t: number; C: V3[]; delay: number }
 
 const SHADOW = '#160c08'
+/** Outlines stacked into a soft edge. A blur filter per face costs phones too much memory. */
+const PENUMBRA = [0, 4, 9, 14]
 
 export class Scene {
   boxes: Box[] = []
@@ -153,11 +155,11 @@ export class Scene {
       for (const other of this.boxes) {
         if (other === box) continue
         const h = this.shadowOn(other, P[0], n)
-        if (h) cast += `<polygon points="${h.map((q) => q.map(Math.round).join(',')).join(' ')}"/>`
+        if (h) cast += `M${h.map((q) => q.map(Math.round).join(' ')).join('L')}Z`
       }
       if (cast) {
         const id = `${this.id}c${++this.ids}`
-        out += `<clipPath id="${id}"><polygon points="${pts}"/></clipPath><g clip-path="url(#${id})"><g fill="${SHADOW}" opacity=".38" filter="url(#${this.id}b1)">${cast}</g></g>`
+        out += `<clipPath id="${id}"><polygon points="${pts}"/></clipPath><g clip-path="url(#${id})" fill="${SHADOW}" stroke="${SHADOW}">${PENUMBRA.map((w) => `<path d="${cast}" stroke-width="${w}" opacity=".1"/>`).join('')}</g>`
       }
     }
     // The block of leaves between the boards, seen edge-on.
@@ -270,13 +272,8 @@ export class Scene {
     return { defs, body }
   }
 
-  /** Filters and gradients that `draw` and the ground shadows refer to. */
+  /** The gradient that `draw` refers to. */
   defs(): string {
-    const blur = (k: string, sd: number) =>
-      `<filter id="${this.id}${k}" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="${sd}"/></filter>`
-    return (
-      blur('b1', 4) + blur('b2', 13) + blur('b3', 5) +
-      `<linearGradient id="${this.id}sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>`
-    )
+    return `<linearGradient id="${this.id}sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/></linearGradient>`
   }
 }

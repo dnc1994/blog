@@ -69,4 +69,5 @@ The night header clears once on load; by day the books are set down. Covers lift
 ## Don't
 
 - No scallop or fan-shell mark: it reads as Huawei's logo.
+- No SVG blur filters, and no new masks or blend layers in the headers without measuring: Safari keeps each one at full screen resolution. Blurred book shadows took the home page to 1.3 GB and crashed phones. Use `softShadow()` in `lib/soft-shadow.ts`, which blurs at build time.
 - No text-only sections on the home page: say it with a colour block or an object.

@@ -167,6 +167,8 @@ html.theme-light :is(.night, .night-only) { display: none; }
      the bytes that run up behind the title, which scrolling would cut off. */
   .stage { overflow-x: auto; scrollbar-width: none; margin-top: calc(12px - 30vw); padding-top: 30vw; }
   .stage svg { width: 240vw; max-width: none; }
+  /* Repainting the whole picture 40 times is too much for a phone */
+  .scan { display: none; }
   .home .nav::after, .home-intro::before { content: ''; position: absolute; left: 0; width: 100vw; height: 70px; pointer-events: none; }
   .home .nav::after { top: 100%; background: linear-gradient(var(--hero), transparent); }
   .home-intro::before { bottom: 100%; left: -20px; background: linear-gradient(transparent, var(--hero)); }

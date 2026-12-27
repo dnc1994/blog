@@ -3,6 +3,7 @@ import { escapeHtml } from '@/lib/cover-markup'
 import type { PostCover } from '@/lib/covers'
 import { Scene, postBook } from '@/lib/scene'
 import { TRACKING, wrapTitle } from '@/lib/title-metrics'
+import { softShadow } from '@/lib/soft-shadow'
 import { groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
 import { SoftLinks } from './soft-links'
 
@@ -65,15 +66,18 @@ function spread(id: string, p: PostCover) {
   )
 }
 
-function stageMarkup(id: string, pinned: PostCover[], arrangement: Arrangement): string {
+async function stageMarkup(id: string, pinned: PostCover[], arrangement: Arrangement): Promise<string> {
   const scene = new Scene(id, 26, 512)
   arrange(scene, pinned, arrangement)
   const open = arrangement === 'table' ? pinned[5] : undefined
   const lying = open && scene.open([306, -262, 0], 240, 360, -5, open.ink)
 
   const { cast, contact } = scene.ground()
-  const shadows = (soft: number, tight: number) =>
-    `<g opacity="${soft}" filter="url(#${id}b2)">${cast}</g><g opacity="${tight}" filter="url(#${id}b3)">${contact}</g>`
+  const day = arrangement === 'rows'
+  const shadow = await softShadow({ x: -100, y: -180, width: 1640, height: 1100 }, [
+    { shapes: cast, blur: 13, opacity: day ? 0.55 : 0.8 },
+    { shapes: contact, blur: 5, opacity: 0.95 },
+  ])
   const { rows, y } = STAGE_GROUND
   const patch = bytePatch({ y, cols: 80, rows }, (px, py) => Math.pow(clamp01((262 - px + 0.12 * (py - 350)) / 120), 0.9), seeded(11))
 
@@ -82,7 +86,7 @@ function stageMarkup(id: string, pinned: PostCover[], arrangement: Arrangement):
     (open ? spread(id, open) + lying!.defs : '') +
     poolGradient(`${id}pool`, 760, 440, 820, true) +
     `<clipPath id="${id}jag"><path d="${patch}"/></clipPath>` +
-    `<mask id="${id}shadow" maskUnits="userSpaceOnUse" x="-100" y="-180" width="1640" height="1100"><g fill="#fff">${shadows(0.55, 0.95)}</g></mask>`
+    (day ? `<mask id="${id}shadow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="726">${shadow}</mask>` : '')
 
   const link = (href: string, title: string, delay: number, body: string) =>
     `<a href="${href}" class="bk" aria-label="${escapeHtml(title)}" style="animation-delay:${(0.07 * delay).toFixed(2)}s">${body}</a>`
@@ -92,15 +96,15 @@ function stageMarkup(id: string, pinned: PostCover[], arrangement: Arrangement):
 
   return (
     `<defs>${defs}</defs>${groundMarkup(`${id}pool`)}` +
-    `<g class="night" fill="#080B0B">${shadows(0.8, 0.95)}</g>` +
-    `<g class="day" mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` +
+    (day ? `<g mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` : shadow) +
     books +
     (open ? link(open.href, open.title, 1, lying!.body) : '') +
-    undecodedMarkup(`${id}jag`, y, 1080)
+    (day ? '' : undecodedMarkup(`${id}jag`, y, 1080))
   )
 }
 
-export function HomeStage({ pinned }: { pinned: PostCover[] }) {
+export async function HomeStage({ pinned }: { pinned: PostCover[] }) {
+  const stages = { table: await stageMarkup('t', pinned, 'table'), rows: await stageMarkup('r', pinned, 'rows') }
   return (
     <SoftLinks className='stage' centerOnPhones>
       {(['table', 'rows'] as const).map((a) => (
@@ -110,7 +114,7 @@ export function HomeStage({ pinned }: { pinned: PostCover[] }) {
           role='group'
           aria-label='Pinned posts, as books'
           className={a === 'table' ? 'night-only' : 'day-only'}
-          dangerouslySetInnerHTML={{ __html: stageMarkup(a[0], pinned, a) }}
+          dangerouslySetInnerHTML={{ __html: stages[a] }}
         />
       ))}
     </SoftLinks>
