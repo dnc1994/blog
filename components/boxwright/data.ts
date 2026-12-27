@@ -96,3 +96,16 @@ export const EXAMPLES: Record<string, Example[]> = {
     { t: '############################### ######### ###### ## ###### ## $@$. ..## ##$$   ##       .###########', m: 35 },
   ],
 }
+
+/** Attempts per difficulty, averaged over the ten ranges.
+ * pass: chance that at least one of k attempts is on target, 1 - (1 - p)^k with p from the
+ *   diagonal of AIM.
+ * distinct: on-target levels that differ from every one already kept in at least 20 tiles.
+ *   From 200 fresh attempts per range with the browser's 5-bit models, mean of 40 orders. */
+export const ATTEMPTS = {
+  k: [1, 2, 3, 5, 7, 10, 14, 20, 30, 50, 70, 100, 140, 200],
+  distinct: {
+    pretrained: [0.4, 0.7, 1.1, 1.8, 2.5, 3.6, 5.0, 7.0, 10.4, 17.0, 23.2, 32.1, 43.5, 60.1],
+    rl: [0.9, 1.5, 2.1, 3.0, 3.7, 4.6, 5.7, 7.2, 9.1, 12.4, 15.2, 18.6, 22.6, 27.6],
+  },
+}

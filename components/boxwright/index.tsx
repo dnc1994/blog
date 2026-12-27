@@ -1,6 +1,6 @@
 /* Figures for the post /posts/my-sokoban-model-repeats-itself. */
 import { Board, Figure, Legend, LevelRow } from './board'
-import { AimChart, TradeoffExplorer } from './charts'
+import { AimChart, AttemptsChart, TradeoffExplorer } from './charts'
 import { EXAMPLES } from './data'
 import { LevelGenerator } from './demo'
 import { PlayableLevel } from './player'
@@ -47,6 +47,14 @@ export function AimFigure() {
   return (
     <Figure>
       <AimChart />
+    </Figure>
+  )
+}
+
+export function AttemptsFigure() {
+  return (
+    <Figure caption='Averaged over the ten difficulty ranges. Point at or tap the charts to read a value.'>
+      <AttemptsChart />
     </Figure>
   )
 }
