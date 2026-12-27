@@ -1,8 +1,8 @@
 import { AimFigure, CollapseFigure, FrontierFigure, LevelGenerator, SokobanIntro, TradeoffFigure } from '@/components/boxwright'
 
 export const metadata = {
-  title: 'RL Saved Me Half a Second per Sokoban Level',
-  description: 'RL took my small level-design model from 39% to 91% on target. Retrying the model I already had gets to 100%, about half a second slower and with twice the variety.',
+  title: 'My Sokoban Model Learned to Repeat Itself',
+  description: 'RL took my small level-design model from 39% to 91% on target. Comparing its hits with the hits the model was already making showed what else had changed.',
   date: '2026.12.25',
   tags: ['AI', 'Software Engineering'],
   language: 'en',
@@ -10,9 +10,9 @@ export const metadata = {
   canonical: true,
 }
 
-I trained a small model to design Sokoban levels, then used reinforcement learning to make it hit the difficulty I asked for. It went from 39% on target to 91%, which looked like a clear win. Then I tried the lazy alternative: take the model from before RL, check each level with a solver, and try again when it misses.
+I trained a small model to design Sokoban levels, then used reinforcement learning to make it hit the difficulty I asked for. It went from 39% on target to 91%. It also started drawing much the same level over and over.
 
-That gets to 100%. It takes about 0.8 seconds per level, where the RL model with the same solver would take about 0.3. So what RL bought me was half a second per level. In exchange, the levels became about half as varied, and the check I had set up to catch exactly that told me everything was fine.
+If you only reward difficulty, that's what you'd expect. The part I find useful is that the model from before RL was already making the levels I wanted, 39% of the time. Keep only those hits and you get levels that are all on target and as varied as ever. That is what I wanted RL to produce, and I could have been comparing against it from the first run.
 
 <SokobanIntro />
 
@@ -28,26 +28,24 @@ Before RL the aim was loose. Afterwards nearly everything landed in the requeste
 
 <AimFigure />
 
-## What going from 39% to 91% was worth
+## The hits I already had
 
-I only timed retrying after I had finished six RL runs, which is the wrong order. Here are both models with and without the solver:
+Say I sample the model from before RL, check each level with the solver, and throw away the misses. What's left is on target by definition, and otherwise it's exactly what the model would have drawn anyway. Here is that set next to the RL model you can try below:
 
-| Method | On target | Tries | Time | Variety |
-|---|---:|---:|---:|---:|
-| Pretrained, one try | 39% | 1 | 0.27 s | 21 |
-| RL, one try | 91% | 1 | 0.26 s | 11 |
-| Pretrained, retry | 100% | 2.8 | ~0.8 s | 21 |
-| RL, retry | 100% | 1.1 | ~0.3 s | ~11 |
+| Levels | On target | Variety | Style |
+|---|---:|---:|---:|
+| Real Boxoban | – | 20 | 0.49 |
+| Before RL, all | 39% | 21 | 0.71 |
+| Before RL, hits only | 100% | 21 | 0.74 |
+| After RL | 91% | 11 | 0.98 |
 
-Times are per level on my laptop's CPU, and the retry times are estimated from the average number of tries. Variety is how many of the 100 tiles differ between a level and its closest match in a set of 200. Real Boxoban scores 20. I didn't measure variety separately for the RL model with retries, but only 9% of its levels get redrawn, so it should barely move.
+Variety is how many of the 100 tiles differ between a level and its closest match in a set of 200. Style is how well a classifier can tell the levels from real Boxoban, where 0.5 means it can't and 1.0 means it always can.
 
-If I couldn't run the solver when generating, 39% against 91% would be the comparison that matters, and RL would win it easily. But I can, and a check takes about 5 milliseconds. Once every level gets checked, both models are always on target, and a better hit rate only means fewer tries: 1.1 instead of 2.8.
+Throwing away the misses barely changes either number, so being on target doesn't force levels to look alike. RL changed both. It got most of the way to 100% by favouring a narrow part of what the model could already draw.
 
-That depends on the starting point. The pretrained model was already right 39% of the time. If it had been right once in a thousand tries, or if checking took a minute, those saved tries would have been worth a lot more than half a second. So this is about my project, and I wouldn't read it as a verdict on RL.
+## Same target, same few rooms
 
-## What it cost
-
-These levels were drawn at random from samples that hit the same target. The first row is the model before RL. The second is my most accurate RL run, which is a more extreme one than the RL model in the table above.
+These levels were drawn at random from samples that hit the same target. The first row is the model before RL. The second is my most accurate RL run, which is more extreme than the one in the table above.
 
 <CollapseFigure />
 
@@ -57,11 +55,11 @@ The RL model in the table is milder, because it kept a penalty for drifting away
 
 <LevelGenerator />
 
-Press "Design 8" and compare the two sets. In my saved samples at <span className='whitespace-nowrap'>35–38 moves</span>, 89% of the RL model's on-target levels have a box on the same tile, the third from the left in the third row. Before RL it was 17%. The repetition is easiest to see at 59 moves or more.
+Press "Design 8" and compare the two sets. In my saved samples at <span className='whitespace-nowrap'>35–38 moves</span>, 89% of the RL model's on-target levels have a box on the same tile, the third from the left in the third row. Before RL it was 17%. Both sets are on target, so the score can't tell them apart. The repetition is easiest to see at 59 moves or more.
 
 ## My check said it was fine
 
-Reward only the difficulty and you should expect the variety to go. I did expect it. I had written down collapsing variety as the main thing that could go wrong, so I penalised exact copies during training and tracked how many levels were unique. Here is what that number said about 2,000 levels per model, next to one I only added later:
+I did see this coming. I had written down collapsing variety as the main thing that could go wrong, so I penalised exact copies during training and tracked how many levels were unique. Here is what that number said about 2,000 levels per model, next to one I only added later:
 
 | Model | On target | Unique | Near-copy |
 |---|---:|---:|---:|
@@ -71,7 +69,7 @@ Reward only the difficulty and you should expect the variety to go. I did expect
 
 A near-copy is a level within four tiles of another one. Moving one wall makes a level unique, so the model could repeat itself as much as it liked without paying the penalty, and 96% unique looks healthy if that's all you read. Even the near-copy count is too kind to the demo model, which has only 6% and still keeps putting a box on the same tile.
 
-The other runs went the same way. Pick a model below to see its levels. GRPO and RFT are the two training methods I tried, KL is the penalty for drifting, and std-norm rescales the rewards within each batch of samples. Style is how well a classifier can tell the levels from real Boxoban, where 0.5 means it can't and 1.0 means it always can.
+The other runs went the same way. Pick a model below to see its levels. GRPO and RFT are the two training methods I tried, KL is the penalty for drifting, and std-norm rescales the rewards within each batch of samples.
 
 <TradeoffFigure />
 
@@ -79,21 +77,23 @@ In these runs, the more accurate models were also the less varied ones. It's one
 
 ## The fix I didn't try
 
-The obvious objection is that I should have rewarded variety directly. I didn't test that, and it might well work. A reward that pushes levels apart, instead of only punishing exact copies, could have kept the RL model as varied as the one I started with.
+The obvious objection is that I should have rewarded variety directly. I didn't test that, and it might well work.
 
-But keeping the variety I started with only gets me back to what retrying already gave me, half a second faster. For this puzzle I couldn't justify another round of training for that, so I stopped.
+I'd still want the comparison with the earlier hits, because a variety reward only protects the kind of variety I think to measure. I thought of exact copies and missed near-copies. Then I counted near-copies, and that missed the box on the same tile. The hits from before RL don't need me to guess: whatever RL changes besides the difficulty shows up as a difference between the two sets, as long as I look.
 
 ## A script did it too
 
-I gave Claude Opus 5.6 the same task. With no tools, it wrote 200 levels, and 98.5% were on target. Allowed to write code, it produced a short script that generates random rooms and solves them. With my faster solver plugged in, the script hits the target every time in about 0.1 seconds, with as much variety as Boxoban.
+I gave Claude Opus 5.6 the same task. With no tools, it wrote 200 levels, and 98.5% were on target. Allowed to write code, it produced a short script that generates random rooms and solves them. With my faster solver plugged in, the script hits the target every time, with as much variety as Boxoban.
 
 <FrontierFigure />
 
-Neither looks much like Boxoban, but the prompts for these didn't ask for that. If I just needed 10×10 Sokoban levels, I'd use the script, which is faster than either of my models.
+Neither looks much like Boxoban, but the prompts for these didn't ask for that. If I just needed 10×10 Sokoban levels, I'd use the script.
 
 ## What I'd do first next time
 
-Before any RL, I'd put the solver behind the pretrained model and time it. That would have told me the most RL could save was about half a second per level, and I could have decided then whether that was worth six training runs and a model that keeps drawing the same room.
+Before any RL, I'd save a few hundred hits from the pretrained model. If the solver is there when I generate, as it was here, I could stop at that point and keep sampling: it takes 2.8 tries on average, and nothing about the levels changes.
+
+If I still needed RL, because hits were too rare or I couldn't check at generation time, I'd put its hits next to the saved ones after every run. A better score would only count if I had trouble telling the two sets apart. With my most accurate run, four levels from each were enough to see the difference.
 
 The remaining experiments, how the style score works, and the commands to reproduce the results are in the [full writeup](https://github.com/dnc1994/boxwright/blob/main/docs/writeup.md).
 
