@@ -1,4 +1,4 @@
-/* Figures for the post "My Sokoban Model Learned to Repeat Itself". */
+/* Figures for the post /posts/my-sokoban-model-repeats-itself. */
 import { Board, Figure, Legend, LevelRow } from './board'
 import { AimChart, TradeoffExplorer } from './charts'
 import { EXAMPLES } from './data'
