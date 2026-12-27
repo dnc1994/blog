@@ -34,12 +34,12 @@ I only timed retrying after I had finished six RL runs, which is the wrong order
 
 | Method | On target | Tries | Time | Variety |
 |---|---:|---:|---:|---:|
-| Pretrained, one try | 39% | 1 | 0.27 s | 21 |
-| RL, one try | 91% | 1 | 0.26 s | 11 |
-| Pretrained, retry | 100% | 2.8 | ~0.8 s | 21 |
-| RL, retry | 100% | 1.1 | ~0.3 s | ~11 |
+| Pretrained, one try | 39% | 1 | 0.27 s | 21 |
+| RL, one try | 91% | 1 | 0.26 s | 11 |
+| Pretrained, retry | 100% | 2.8 | ~0.8 s | 21 |
+| RL, retry | 100% | 1.1 | ~0.3 s | ~11 |
 
-Times are per level on my laptop's CPU, and the retry times are estimated from the average number of tries. I didn't measure variety separately for the RL model with retries, but only 9% of its levels get redrawn, so it should barely move. Variety is how many of the 100 tiles differ between a level and its closest match in a set of 200. Real Boxoban scores 20.
+Times are per level on my laptop's CPU, and the retry times are estimated from the average number of tries. Variety is how many of the 100 tiles differ between a level and its closest match in a set of 200. Real Boxoban scores 20. I didn't measure variety separately for the RL model with retries, but only 9% of its levels get redrawn, so it should barely move.
 
 If I couldn't run the solver when generating, 39% against 91% would be the comparison that matters, and RL would win it easily. But I can, and a check takes about 5 milliseconds. Once every level gets checked, both models are always on target, and a better hit rate only means fewer tries: 1.1 instead of 2.8.
 
