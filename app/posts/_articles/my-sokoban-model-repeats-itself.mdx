@@ -88,11 +88,17 @@ I gave Claude Opus 5.6 the same task. With no tools, it wrote 200 levels, and 98
 
 Neither looks much like Boxoban, but the prompts for these didn't ask for that. If I just needed 10×10 Sokoban levels, I'd use the script.
 
-## What I'd do first next time
+## Why I did this, and what I learned
 
-I'd decide how many attempts I can afford and how many different levels I want out of them, then measure that before any RL. Here a check is cheap, the pretrained model needs 2.8 attempts per hit on average, and I want a lot of levels, so I'd have kept sampling and stopped there.
+I wanted to train a small model end to end, from the data and the solver to an RL loop I wrote myself, and see if it could beat much larger models at one narrow job. Sokoban looked like a good place to try, because a solver can say exactly whether a level is right.
 
-RL would make more sense if I only got one attempt, or if hits were so rare that sampling never found them. I'd still count different hits after every run, because in mine pass@1 and variety moved in opposite directions.
+It didn't beat them. A frontier model could do the job directly, and the script it wrote did it better than my model. RL did what I asked and raised pass@1 from 39% to 91%, but I ended up with a model that has fewer different levels to give. This is what I'm taking away:
+
+- **I optimized the wrong number.** I wanted many different levels and rewarded single attempts. Next time I'd first write down how many attempts I can afford and how many different results I want from them, and measure that from the start.
+- **I should have tried sampling before RL.** Checks are cheap here and the pretrained model needs 2.8 attempts per hit on average, so it could already do what I wanted. RL would make more sense if I only got one attempt, or if hits were so rare that sampling never found them.
+- **Worrying about the right thing wasn't enough.** I expected the variety to collapse, but my check only caught exact copies. Looking at a grid of random levels showed the problem right away.
+
+An exact solver made it easy to know whether each level was right. It couldn't tell me I was getting the same one again.
 
 The remaining experiments, how the style score works, and the commands to reproduce the results are in the [full writeup](https://github.com/dnc1994/boxwright/blob/main/docs/writeup.md).
 
