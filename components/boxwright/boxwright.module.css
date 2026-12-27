@@ -76,6 +76,8 @@
 .cellRing { fill: none; stroke: var(--color-rurikon-600); stroke-width: 1.5; }
 
 .point { cursor: pointer; }
+.linePre, .lineRl { fill: none; stroke: var(--color-rurikon-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lineRl { stroke: var(--color-rurikon-signal); }
 .dotPre, .dotRl { stroke: var(--background); stroke-width: 1.5; }
 .dotPre { fill: var(--color-rurikon-accent); }
 .dotRl { fill: var(--color-rurikon-signal); }
