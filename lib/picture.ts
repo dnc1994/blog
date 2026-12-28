@@ -172,7 +172,7 @@ async function embedAsPng(markup: string): Promise<string> {
 /** Draws SVG markup as a WebP image `pixels` wide. `art` holds the covers' artwork by slug. */
 export async function renderPicture(
   markup: string,
-  { box, theme, art = {}, pixels, background }: { box: ViewBox; theme: Theme; art?: Record<string, string>; pixels: number; background?: string }
+  { box, theme, art = {}, pixels, quality = 74, background }: { box: ViewBox; theme: Theme; art?: Record<string, string>; pixels: number; quality?: number; background?: string }
 ): Promise<Buffer> {
   const vars = PAGE[theme]
   const { x, y, width, height } = box
@@ -180,5 +180,5 @@ export async function renderPicture(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${Math.round((pixels * height) / width)}" viewBox="${x} ${y} ${width} ${height}">` +
     `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${background ?? vars['--hero']}"/>${body}</svg>`
-  return sharp(Buffer.from(svg), { unlimited: true }).webp({ quality: 74 }).toBuffer()
+  return sharp(Buffer.from(svg), { unlimited: true }).webp({ quality }).toBuffer()
 }

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import cn from 'clsx'
-import { ByteDefs } from '@/components/byte-ground'
+import { ART_BOX, articleArtSrc } from '@/components/article-art'
 import { CoverArtDefs } from '@/components/cover-art-defs'
 import { DecodeText } from '@/components/decode'
 import { FlatCover } from '@/components/flat-cover'
@@ -9,14 +9,12 @@ import Navbar from '@/components/navbar'
 import { Toc } from '@/components/toc'
 import { coverFor } from '@/components/book-cover'
 import type { Heading } from '@/lib/article'
-import { bytePatch, clamp01, seeded } from '@/lib/bytes'
 import { contrast } from '@/lib/contrast'
 import type { PostCover } from '@/lib/covers'
 import { toHex } from '@/lib/dump'
 import { textWidth, wrapTitle } from '@/lib/title-metrics'
 
 const LANGUAGES: Record<string, string> = { en: 'English', zh: '中文' }
-const GRID = { cols: 40, rows: 56 }
 
 /** Largest size (px) at which the title fits a box, with line height .94. */
 function titleSize(title: string, width: number, height: number, max: number): number {
@@ -25,26 +23,6 @@ function titleSize(title: string, width: number, height: number, max: number): n
     if (lines.length * size * 0.94 <= height && lines.every((l) => textWidth(l) * size <= width)) return size
   }
   return 24
-}
-
-/** The cover's artwork at full height, sinking back into bytes at its foot. */
-function Artwork({ slug }: { slug: string }) {
-  const patch = bytePatch(GRID, (_, y) => Math.pow(clamp01((y - 250) / 330), 0.9), seeded(slug.length + 7))
-  return (
-    <svg
-      viewBox='0 0 720 612'
-      preserveAspectRatio='xMidYMax slice'
-      aria-hidden='true'
-      dangerouslySetInnerHTML={{
-        __html:
-          `<defs><clipPath id="jag"><path d="${patch}"/></clipPath></defs>` +
-          '<rect width="720" height="612" fill="var(--bg)"/>' +
-          `<svg x="90" y="64" width="540" height="540" viewBox="0 0 100 100"><use href="#art-${slug}"/></svg>` +
-          '<g clip-path="url(#jag)" style="mix-blend-mode:multiply"><g><rect width="720" height="612" fill="#080B0B"/><use href="#bytes" fill="#fff" stroke="#fff" stroke-width=".5"/></g></g>' +
-          '<g clip-path="url(#jag)"><use href="#bytes" fill="#3AA99F" opacity=".34"/></g>',
-      }}
-    />
-  )
 }
 
 function Neighbour({ post, label }: { post: PostCover; label: string }) {
@@ -92,12 +70,10 @@ export function ArticleView({
   const ink = inks.find((c) => contrast(c, palette.accent) >= 6) ?? inks.sort((a, b) => contrast(b, palette.accent) - contrast(a, palette.accent))[0]
   const lang = chinese ? 'zh-Hans' : 'en'
   const neighbours = [older, newer].flatMap((p) => p ?? [])
-  const art = [{ slug: coverSlug, title }, ...neighbours].filter((p, i, all) => all.findIndex((q) => q.slug === p.slug) === i)
 
   return (
     <>
-      <ByteDefs rows={GRID.rows} />
-      <CoverArtDefs posts={art} />
+      <CoverArtDefs posts={neighbours} />
       <header
         className='spread'
         style={
@@ -113,7 +89,10 @@ export function ArticleView({
       >
         <Navbar />
         <div className='spread-art'>
-          <Artwork slug={coverSlug} />
+          <picture>
+            <source media='(max-width: 719px)' srcSet={articleArtSrc(coverSlug, '-small')} />
+            <img src={articleArtSrc(coverSlug)} width={ART_BOX.width} height={ART_BOX.height} alt='' fetchPriority='high' decoding='async' draggable={false} />
+          </picture>
         </div>
         <div className='spread-page'>
           <h1 lang={lang}>

@@ -323,9 +323,11 @@ html.theme-light *::selection {
  * while JS boots, then revealed as noise that resolves into the real string.
  * If hydration never happens, the fallback animation shows the text anyway.
  */
-.js .decode-pending {
-  opacity: 0;
-  animation: decode-fallback 0s linear 2.5s forwards;
+@media (hover: hover) {
+  .js .decode-pending {
+    opacity: 0;
+    animation: decode-fallback 0s linear 2.5s forwards;
+  }
 }
 
 @keyframes decode-fallback {

@@ -241,6 +241,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               {group?.label.toUpperCase()} · {node.date}
             </div>
             <DecodeText
+              touch
               key={node.slug}
               text={node.title}
               delay={0}
@@ -249,6 +250,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
             />
             {node.lines[0] && (
               <DecodeText
+                touch
                 key={node.slug + ':line'}
                 text={node.lines[0]}
                 delay={180}
@@ -269,6 +271,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               {hereGroup?.label.toUpperCase()} · {here.date}
             </div>
             <DecodeText
+              touch
               text={here.title}
               delay={0}
               duration={380 + here.title.length * 8}

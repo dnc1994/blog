@@ -18,18 +18,16 @@ function scramble(chars: string[], progress: number): string {
   return out
 }
 
-function prefersReducedMotion() {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
+const matches = (query: string) => typeof window !== 'undefined' && window.matchMedia(query).matches
+const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)')
 
 type Options = {
   /** ms before the first decode on mount; null = don't autoplay */
   delay?: number | null
   /** total ms for a full decode */
   duration?: number
+  /** autoplay on phones too; for text that appears after the page has loaded */
+  touch?: boolean
 }
 
 /**
@@ -37,7 +35,7 @@ type Options = {
  * `replay` function. Server render and first client render show the real
  * text, so markup is identical and crawlers see real content.
  */
-export function useDecode(text: string, { delay = 0, duration = 700 }: Options = {}) {
+export function useDecode(text: string, { delay = 0, duration = 700, touch = false }: Options = {}) {
   const chars = useRef(Array.from(text))
   const [display, setDisplay] = useState(text)
   const [progress, setProgress] = useState(1)
@@ -81,7 +79,8 @@ export function useDecode(text: string, { delay = 0, duration = 700 }: Options =
 
   useEffect(() => {
     if (delay === null) return
-    if (prefersReducedMotion()) {
+    // Phones show the text at once (globals.css): scripts arrive too late there to hide it first
+    if (prefersReducedMotion() || (!touch && matches('(hover: none)'))) {
       setPending(false)
       return
     }
@@ -106,6 +105,7 @@ export function DecodeText({
   delay = 0,
   duration,
   hover = false,
+  touch,
   className = 'inline-block',
 }: {
   text: string
@@ -113,10 +113,11 @@ export function DecodeText({
   delay?: number | null
   duration?: number
   hover?: boolean
+  touch?: boolean
   /** Replaces the default `inline-block` */
   className?: string
 }) {
-  const { display, progress, pending, replay } = useDecode(text, { delay, duration })
+  const { display, progress, pending, replay } = useDecode(text, { delay, duration, touch })
   const busy = progress < 1
   return (
     <span className={cn('relative', className)} onMouseEnter={hover && !busy ? replay : undefined}>
