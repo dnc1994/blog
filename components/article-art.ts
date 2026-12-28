@@ -14,13 +14,14 @@ export const articleArtSrc = (slug: string, size: keyof typeof ART_SIZES = '') =
 
 /**
  * The art page of an opened article: the cover's artwork at full height,
- * sinking back into bytes at its foot. Always an image (app/pictures/posts):
- * drawn live, it took as long to show as the rest of the article together.
+ * with only its bottom edge breaking into bytes so the picture stays readable.
+ * Always an image (app/pictures/posts): drawn live, it took as long to show as
+ * the rest of the article together.
  */
 export async function articleArt(slug: string, title: string, pixels: number): Promise<Buffer> {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const { palette, art } = coverFor(slug, title)
-  const patch = bytePatch(GRID, (_, y) => Math.pow(clamp01((y - 250) / 330), 0.9), seeded(slug.length + 7))
+  const patch = bytePatch(GRID, (_, y) => Math.pow(clamp01((y - 440) / 150), 1.3), seeded(slug.length + 7))
   const markup =
     `<defs>${await byteDefsMarkup({ rows: GRID.rows })}<clipPath id="jag"><path d="${patch}"/></clipPath></defs>` +
     `<g style="--bg:${palette.bg};--ink:${palette.ink};--accent:${palette.accent}">` +
