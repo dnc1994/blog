@@ -43,7 +43,7 @@ const HELP = `navigation
   grep <words>       search titles and tags
   tags [tag]         topics, or filter posts by one
   cd <page>          about · posts · experiments · gallery · curation
-  dive               fly through a 3D map of everything I've written
+  dive               fall into the stacks: everything I've written, by year
 
 misc
   whoami · fortune · theme [dark|light]

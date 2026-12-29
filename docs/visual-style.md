@@ -54,6 +54,7 @@ Keep text at 4.5:1 or better.
 - **Posts**: a shelf of all posts as spines, newest first, thickness by length. Tag filter and view are in the URL (`?tag=`, `?view=books`).
 - **Articles**: an opened book. Cover art left, with bytes only along its bottom edge so the picture stays readable, title page right, then a contents column with byte offsets and a 41rem text column. Below 1100px the contents become a drawer. Side titles sit in the margin from 1440px.
 - **Experiments**: illustrated tiles. **Curation**: file boxes with a card per item; a list's own page unpacks its box.
+- **Dive**: always dark. Books are the brightest thing; everything else is near-black with one faint teal line, and grain, glow and fringing stay behind the books. Years and shelf names in title type, one hint that goes away.
 - **Everything else**: `components/plain-page.tsx`.
 
 All sections share one heading (`section-head.tsx`): big title left, link right.

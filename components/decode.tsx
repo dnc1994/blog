@@ -26,8 +26,6 @@ type Options = {
   delay?: number
   /** total ms for a full decode */
   duration?: number
-  /** play on phones too; for text that appears after the page has loaded */
-  touch?: boolean
 }
 
 /**
@@ -35,7 +33,7 @@ type Options = {
  * Server render and first client render show the real
  * text, so markup is identical and crawlers see real content.
  */
-export function useDecode(text: string, { delay = 0, duration = 700, touch = false }: Options = {}) {
+export function useDecode(text: string, { delay = 0, duration = 700 }: Options = {}) {
   const chars = useRef(Array.from(text))
   const [display, setDisplay] = useState(text)
   const [progress, setProgress] = useState(1)
@@ -78,7 +76,7 @@ export function useDecode(text: string, { delay = 0, duration = 700, touch = fal
 
   useEffect(() => {
     // Phones show the text at once (globals.css): scripts arrive too late there to hide it first
-    if (prefersReducedMotion() || (!touch && matches('(hover: none)'))) {
+    if (prefersReducedMotion() || matches('(hover: none)')) {
       setPending(false)
       return
     }
@@ -103,18 +101,16 @@ export function DecodeText({
   text,
   delay = 0,
   duration,
-  touch,
   className = 'inline-block',
 }: {
   text: string
   /** ms before it plays on mount */
   delay?: number
   duration?: number
-  touch?: boolean
   /** Replaces the default `inline-block` */
   className?: string
 }) {
-  const { display, progress, pending } = useDecode(text, { delay, duration, touch })
+  const { display, progress, pending } = useDecode(text, { delay, duration })
   const busy = progress < 1
   return (
     <span className={cn('relative', className)}>

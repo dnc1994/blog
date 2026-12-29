@@ -8,6 +8,8 @@
 import { promises as fs } from 'fs'
 import path from 'path'
 import { getDedupedArticlesFromSection } from '@/lib/articles'
+import type { CoverFace } from '@/lib/cover-markup'
+import { coverFace, getCovers } from '@/lib/covers'
 
 export type DiveGroup = { id: string; label: string; color: string }
 
@@ -22,6 +24,7 @@ export type DiveNode = {
   size: number
   /** A few real sentences from the post; the first is its opening line. */
   lines: string[]
+  cover: CoverFace
 }
 
 export type DiveMap = {
@@ -241,8 +244,11 @@ export async function buildDiveMap(): Promise<DiveMap> {
   relax(coords, sim)
 
   const maxWords = Math.max(...docs.map((d) => d.words))
+  const covers = new Map((await getCovers()).map((c) => [c.slug, c]))
   const nodes: DiveNode[] = docs.map((d, i) => {
     const group = (d.post.tags ?? []).map((t) => TAG_GROUP[t]).find(Boolean) ?? 'life'
+    const { slug, bg, ink, accent, layout, lines, size, poster, offset } =
+      covers.get(d.post.slug) ?? coverFace(d.post.slug, d.post.title ?? d.post.slug, '', d.post.tags)
     return {
       slug: d.post.slug,
       title: d.post.title ?? d.post.slug,
@@ -253,6 +259,7 @@ export async function buildDiveMap(): Promise<DiveMap> {
       z: +coords[i][2].toFixed(3),
       size: +(0.55 + 0.75 * Math.sqrt(d.words / maxWords)).toFixed(3),
       lines: d.lines,
+      cover: { slug, bg, ink, accent, layout, lines, size, poster, offset },
     }
   })
 
