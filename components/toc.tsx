@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import cn from 'clsx'
 import type { Heading } from '@/lib/article'
 
-/** Whether the text has come into view, and the last heading that scrolled past the top. */
+/** Whether the text is in view, rather than the header or the footer, and the last heading that scrolled past the top. */
 function useReadingPosition(headings: Heading[]) {
   const column = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState('')
@@ -19,7 +19,9 @@ function useReadingPosition(headings: Heading[]) {
         if (el && el.getBoundingClientRect().top < 140) current = h.id
       }
       setActive(current)
-      setReading((column.current?.getBoundingClientRect().top ?? 0) < window.innerHeight / 2)
+      const text = column.current?.parentElement?.getBoundingClientRect()
+      const middle = window.innerHeight / 2
+      setReading(!!text && text.top < middle && text.bottom > middle)
     }
     const onScroll = () => { frame ||= requestAnimationFrame(update) }
     update()
