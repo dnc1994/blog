@@ -60,7 +60,7 @@ All sections share one heading (`section-head.tsx`): big title left, link right.
 
 ## Terminal
 
-The footer, colophon and hidden shell are the terminal. Footer and colophon stay black with scanlines in both themes.
+The footer, colophon and hidden shell are the terminal. Footer and colophon have scanlines in both themes: teal on black at night, ink on the header's mustard by day.
 
 ## Motion
 
