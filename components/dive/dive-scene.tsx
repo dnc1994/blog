@@ -124,7 +124,7 @@ function coverTexture(THREE: typeof import('three'), slug: string, title: string
   const accent = svg?.dataset.accent ?? '#D0A215'
   const layout = svg?.dataset.layout ?? 'framed'
   const css = getComputedStyle(document.body)
-  const display = css.getPropertyValue('--display').trim() || 'system-ui'
+  const display = css.getPropertyValue('--sans').trim() || 'system-ui'
   const sans = css.getPropertyValue('--sans').trim() || 'system-ui'
   const mono = css.getPropertyValue('--mono').trim() || 'monospace'
   const pad = W * 0.07
@@ -308,7 +308,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const tint = (group: string, white: number) =>
         '#' + (groupColor.get(group) ?? new THREE.Color('#3AA99F')).clone().lerp(new THREE.Color('#ffffff'), white).getHexString()
       const css = getComputedStyle(document.body)
-      const displayFont = css.getPropertyValue('--display').trim() || 'system-ui'
+      const displayFont = css.getPropertyValue('--sans').trim() || 'system-ui'
       const monoFont = css.getPropertyValue('--mono').trim() || 'monospace'
 
       // ---------- the stacks ----------

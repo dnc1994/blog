@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { LevelRow } from './board'
-import { AIM, EXAMPLES, RUNS } from './data'
+import { AIM, ATTEMPTS, EXAMPLES, RUNS } from './data'
 import { BUCKETS } from './level'
 import styles from './boxwright.module.css'
 
@@ -226,6 +226,121 @@ export function TradeoffExplorer() {
         </table>
       </div>
       <LevelRow title={run.name} note='asked for 35–38 moves' levels={EXAMPLES[run.id]} />
+    </>
+  )
+}
+
+/* ---------- What k attempts get you ---------- */
+
+const K = ATTEMPTS.k
+const PASS = Object.fromEntries(
+  (['pretrained', 'rl'] as const).map((m) => [
+    m,
+    K.map((k) => AIM[m].reduce((sum, row, b) => sum + 100 * (1 - (1 - row[b] / 100) ** k), 0) / AIM[m].length),
+  ])
+) as Record<'pretrained' | 'rl', number[]>
+
+function AttemptsPanel({
+  title,
+  sub,
+  data,
+  max,
+  ticks,
+  unit,
+  labels,
+  at,
+  setAt,
+}: {
+  title: string
+  sub: string
+  data: Record<'pretrained' | 'rl', number[]>
+  max: number
+  ticks: number[]
+  unit: string
+  /** Where each line's name goes: index into K, x and y offset, anchor. */
+  labels: Record<'pretrained' | 'rl', [number, number, number, 'start' | 'end']>
+  at: number
+  setAt: (i: number) => void
+}) {
+  const [W, H, L, T, B, R] = [320, 220, 36, 10, 34, 12]
+  const x = (k: number) => L + (Math.log(k) / Math.log(200)) * (W - L - R)
+  const y = (v: number) => H - B - (v / max) * (H - T - B)
+  return (
+    <div>
+      <div className={styles.chartTitle}>{title}</div>
+      <div className={styles.chartSub}>{sub}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role='img' aria-label={`${title}. ${sub}. After 200 attempts: pretrained ${Math.round(data.pretrained[13])}${unit}, after RL ${Math.round(data.rl[13])}${unit}.`}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className={styles.grid} />
+            <text x={L - 6} y={y(t) + 3} textAnchor='end' className={styles.tick}>
+              {t}
+              {unit}
+            </text>
+          </g>
+        ))}
+        {[1, 2, 5, 10, 20, 50, 100, 200].map((k) => (
+          <text key={k} x={x(k)} y={H - B + 15} textAnchor='middle' className={styles.tick}>
+            {k}
+          </text>
+        ))}
+        <text x={(L + W - R) / 2} y={H - 4} textAnchor='middle' className={styles.axis}>
+          attempts (k)
+        </text>
+        <line x1={x(K[at])} x2={x(K[at])} y1={T} y2={H - B} className={styles.reference} />
+        {(['pretrained', 'rl'] as const).map((m) => (
+          <g key={m}>
+            <polyline points={K.map((k, i) => `${x(k)},${y(data[m][i])}`).join(' ')} className={m === 'rl' ? styles.lineRl : styles.linePre} />
+            <circle cx={x(K[at])} cy={y(data[m][at])} r={4.5} className={m === 'rl' ? styles.dotRl : styles.dotPre} />
+            <text x={x(K[labels[m][0]]) + labels[m][1]} y={y(data[m][labels[m][0]]) + labels[m][2]} textAnchor={labels[m][3]} className={styles.axis}>
+              {m === 'rl' ? 'after RL' : 'pretrained'}
+            </text>
+          </g>
+        ))}
+        {K.map((k, i) => {
+          const from = i ? (x(K[i - 1]) + x(k)) / 2 : L - 6
+          const to = i < K.length - 1 ? (x(k) + x(K[i + 1])) / 2 : W
+          return <rect key={k} x={from} y={T} width={to - from} height={H - B - T} fill='transparent' onPointerEnter={() => setAt(i)} onClick={() => setAt(i)} />
+        })}
+      </svg>
+    </div>
+  )
+}
+
+export function AttemptsChart() {
+  const [at, setAt] = useState(13)
+  const pct = (v: number) => (v > 99.5 && v < 100 ? '>99%' : `${Math.round(v)}%`)
+  const num = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v))
+  return (
+    <>
+      <div className={styles.two}>
+        <AttemptsPanel
+          title='At least one hit'
+          sub='pass@k: chance that any of k attempts is on target'
+          data={PASS}
+          max={100}
+          ticks={[0, 50, 100]}
+          unit='%'
+          labels={{ pretrained: [2, 10, 8, 'start'], rl: [1, -4, 18, 'start'] }}
+          at={at}
+          setAt={setAt}
+        />
+        <AttemptsPanel
+          title='Different hits'
+          sub='On-target levels at least 20 tiles apart, after k attempts'
+          data={ATTEMPTS.distinct}
+          max={64}
+          ticks={[0, 20, 40, 60]}
+          unit=''
+          labels={{ pretrained: [11, -10, -2, 'end'], rl: [11, -14, 22, 'start'] }}
+          at={at}
+          setAt={setAt}
+        />
+      </div>
+      <p className={styles.readout} aria-live='polite'>
+        {K[at]} {K[at] === 1 ? 'attempt' : 'attempts'}. At least one hit: {pct(PASS.pretrained[at])} pretrained, {pct(PASS.rl[at])} after RL. Different hits:{' '}
+        {num(ATTEMPTS.distinct.pretrained[at])} pretrained, {num(ATTEMPTS.distinct.rl[at])} after RL.
+      </p>
     </>
   )
 }

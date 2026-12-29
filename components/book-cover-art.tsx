@@ -1039,6 +1039,28 @@ const repeatingRooms = (() => {
   )
 })()
 
+// Seven generations of recordings: the work changes from row to row, the inherited beat never moves.
+const inheritedBeat = (
+  <>
+    {R(7).map((g) => {
+      const y = 14 + g * 12
+      const last = g === 6
+      const trace = R(43).map((i): [number, number] => {
+        const x = 8 + i * 2
+        return [x, last ? y : y + Math.sin(i * (0.7 + g * 0.23) + g * 2) * 1.6 + Math.sin(i * (1.9 - g * 0.17)) * 1.2]
+      })
+      return (
+        <g key={g}>
+          <path d={line(trace)} fill="none" stroke={I} strokeWidth={0.9} strokeLinejoin="round" />
+          {R(4).map((k) => (
+            <rect key={k} x={17.9 + k * 20} y={y - 4.5} width={2.2} height={9} fill={A} />
+          ))}
+        </g>
+      )
+    })}
+  </>
+)
+
 // A grid of envelopes with one missing: the message that matters is about the one that never came.
 const missingEmail = (
   <>
@@ -1059,6 +1081,7 @@ const missingEmail = (
 
 export const COVERS: Record<string, Cover> = {
   'beyond-the-heartbeat': { palette: P.navy, layout: 'framed', art: missingEmail },
+  'in-silica': { palette: P.mint, layout: 'framed', art: inheritedBeat },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },
   hengding: { palette: P.ink, layout: 'inset', art: constantTime },
   fama: { palette: P.forest, layout: 'framed', art: counterweight },

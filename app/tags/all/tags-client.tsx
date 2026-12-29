@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { Tag } from '@/components/tag'
+import { TitleList } from '@/components/title-list'
 
 type Post = {
   slug: string
@@ -40,66 +39,22 @@ export function TagsClient({ initialPosts, initialTags }: TagsClientProps) {
       : initialPosts.filter((post) => post.tags.some((tag) => selectedTags.has(tag)))
 
   return (
-    <div className="space-y-14">
-      {/* Tags Filter Section */}
-      <div>
-        <div className="flex items-baseline justify-between mb-7">
-          <h1 className="text-2xl font-semibold text-rurikon-600">Filter by Tags</h1>
-          {selectedTags.size > 0 && (
-            <button
-              onClick={clearTags}
-              className="text-xs text-rurikon-400 hover:text-rurikon-600 transition-colors"
-            >
-              Clear all ({selectedTags.size})
+    <>
+      <div role='group' aria-label='Filter by tag' className='flex flex-wrap gap-2'>
+        <button type='button' className='chip' aria-pressed={selectedTags.size === 0} onClick={clearTags}>
+          All<span>{initialPosts.length}</span>
+        </button>
+        {Object.entries(initialTags)
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([tag, count]) => (
+            <button key={tag} type='button' className='chip' aria-pressed={selectedTags.has(tag)} onClick={() => toggleTag(tag)}>
+              {tag}
+              <span>{count}</span>
             </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(initialTags)
-            .sort((a, b) => a[0].localeCompare(b[0]))
-            .map(([tag, count]) => (
-              <button
-                key={tag}
-                onClick={() => toggleTag(tag)}
-                className="focus:outline-none focus-visible:ring-2 focus-visible:ring-rurikon-400 focus-visible:ring-offset-2 rounded-sm"
-              >
-                <Tag tag={tag} count={count} active={selectedTags.has(tag)} interactive />
-              </button>
-            ))}
-        </div>
+          ))}
       </div>
-
-      {/* Posts List */}
-      <div>
-        <h2 className="text-xl font-semibold mb-7 text-rurikon-600">
-          {selectedTags.size > 0 ? 'Filtered Posts' : 'All Posts'} ({filteredPosts.length})
-        </h2>
-
-        {filteredPosts.length === 0 ? (
-          <p className="text-rurikon-400">No posts found with the selected tags.</p>
-        ) : (
-          <ul>
-            {filteredPosts.map((post) => (
-              <li key={`${post.section}-${post.slug}`} className="font-medium">
-                <Link
-                  href={`/${post.section}/${post.slug}`}
-                  className="group flex gap-1 justify-between items-center"
-                  draggable={false}
-                >
-                  <span className="block text-rurikon-500 group-hover:text-rurikon-700">
-                    {post.title}
-                  </span>
-                  <span className="text-sm dot-leaders flex-1 text-rurikon-100 font-normal group-hover:text-rurikon-500 transition-colors group-hover:transition-none leading-none" />
-                  <time className="block text-rurikon-200 tabular-nums font-normal tracking-tighter group-hover:text-rurikon-500 transition-colors group-hover:transition-none self-start">
-                    {post.date}
-                  </time>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+      <h2 className='sr-only' aria-live='polite'>{filteredPosts.length} posts</h2>
+      <TitleList items={filteredPosts.map((p) => ({ ...p, href: `/${p.section}/${p.slug}` }))} />
+    </>
   )
 }

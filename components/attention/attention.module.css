@@ -3,7 +3,7 @@
 
 .figure { margin-top: 2.5rem; margin-bottom: 2.5rem; hyphens: manual; font-size: 0.9375rem; line-height: 1.45; }
 .figure p { margin-top: 0; }
-.title { margin-bottom: 1.1rem; font-family: var(--display), var(--sans), sans-serif; font-size: 1.125rem; line-height: 1.3; font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); text-wrap: balance; }
+.title { margin-bottom: 1.1rem; font-family: var(--sans), sans-serif; font-size: 1.125rem; line-height: 1.3; font-weight: 600; color: var(--color-rurikon-600); text-wrap: balance; }
 .caption, .ends { margin-top: 0.75rem !important; font-size: 0.875rem; color: var(--color-rurikon-400); }
 .ends { display: flex; justify-content: space-between; }
 
@@ -14,7 +14,7 @@
 .diagram .mid { text-anchor: middle; }
 .diagram .end { text-anchor: end; }
 .diagram .note { fill: var(--color-rurikon-400); font-size: 12px; }
-.diagram .strong, .diagram .big { fill: var(--color-rurikon-600); font-weight: 600; font-variation-settings: 'wght' 600; }
+.diagram .strong, .diagram .big { fill: var(--color-rurikon-600); font-weight: 600; }
 .diagram .big { font-size: 15px; }
 .plain { fill: var(--background); stroke: var(--color-rurikon-200); stroke-width: 1.25; }
 .surface { fill: var(--color-rurikon-50); stroke: var(--color-rurikon-border); stroke-width: 1.25; }
@@ -22,13 +22,13 @@
 .line { fill: none; stroke: var(--color-rurikon-300); stroke-width: 1.25; }
 .head { fill: var(--color-rurikon-300); }
 
-.figure b { font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); }
+.figure b { font-weight: 600; color: var(--color-rurikon-600); }
 
 .questions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.7fr); gap: 0.6rem; }
 .questions li { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem; border: 1px solid var(--color-rurikon-200); }
 .questions span { font-size: 0.8125rem; color: var(--color-rurikon-400); }
 .questions div { margin-top: auto; padding-top: 0.6rem; }
-.questions .go { justify-content: center; text-align: center; background: var(--color-rurikon-accent); border-color: var(--color-rurikon-accent); color: var(--background); font-family: var(--display), sans-serif; font-size: 1.2rem; font-weight: 600; font-variation-settings: 'wght' 600; }
+.questions .go { justify-content: center; text-align: center; background: var(--color-rurikon-accent); border-color: var(--color-rurikon-accent); color: var(--background); font-family: var(--sans), sans-serif; font-size: 1.2rem; font-weight: 600; }
 
 .day { display: grid; gap: 0.55rem; }
 .hours { display: flex; justify-content: space-between; font-family: var(--mono), monospace; font-size: 0.75rem; color: var(--color-rurikon-300); }
@@ -55,7 +55,4 @@
   .questions { grid-template-columns: 1fr; }
   .channels div { padding: 0.7rem; font-size: 0.875rem; }
   .reasons span:nth-child(3) { left: 73%; }
-}
-@media (width >= 75rem) {
-  .figure { margin-inline: calc((100% - 44rem) / 2); }
 }

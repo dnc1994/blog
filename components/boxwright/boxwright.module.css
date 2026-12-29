@@ -52,7 +52,7 @@
 /* Rows of examples */
 .row + .row { margin-top: 1.75rem; }
 .rowHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; margin-bottom: 0.6rem; }
-.rowTitle { font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); }
+.rowTitle { font-weight: 600; color: var(--color-rurikon-600); }
 .rowNote, .moves { white-space: nowrap; font-family: var(--mono), ui-monospace, Menlo, monospace; font-size: 0.75rem; color: var(--color-rurikon-300); }
 .rowGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
 .moves { padding-top: 0.35rem; }
@@ -60,7 +60,7 @@
 /* Charts */
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1.75rem; }
 .chart { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
-.chartTitle { font-size: 1rem; font-weight: 600; font-variation-settings: 'wght' 600; line-height: 1.35; color: var(--color-rurikon-600); }
+.chartTitle { font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--color-rurikon-600); }
 .chartSub { margin: 0.1rem 0 0.75rem; font-size: 0.8125rem; line-height: 1.4; color: var(--color-rurikon-400); }
 .tick, .axis { font-family: var(--mono), ui-monospace, Menlo, monospace; font-size: 9.5px; fill: var(--color-rurikon-300); }
 .axis { fill: var(--color-rurikon-400); }
@@ -69,13 +69,15 @@
 .readout { padding-top: 0.75rem; min-height: 2.1rem; font-family: var(--mono), ui-monospace, Menlo, monospace; font-size: 0.75rem; line-height: 1.5; color: var(--color-rurikon-400); }
 
 .panelHead { display: flex; align-items: center; gap: 0.75rem; min-height: 3.4rem; margin-bottom: 0.6rem; font-size: 0.8125rem; line-height: 1.35; color: var(--color-rurikon-400); }
-.big { font-family: var(--display), var(--sans), sans-serif; font-size: 2.6rem; line-height: 1; letter-spacing: -0.03em; font-weight: 700; font-variation-settings: 'wght' 700; color: var(--color-rurikon-600); }
+.big { font-family: var(--sans), sans-serif; font-size: 2.6rem; line-height: 1; letter-spacing: -0.03em; font-weight: 700; color: var(--color-rurikon-600); }
 .cellBase { fill: var(--color-rurikon-50); }
 .cell { fill: var(--color-rurikon-accent); }
 .cellFail { fill: var(--color-rurikon-300); }
 .cellRing { fill: none; stroke: var(--color-rurikon-600); stroke-width: 1.5; }
 
 .point { cursor: pointer; }
+.linePre, .lineRl { fill: none; stroke: var(--color-rurikon-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lineRl { stroke: var(--color-rurikon-signal); }
 .dotPre, .dotRl { stroke: var(--background); stroke-width: 1.5; }
 .dotPre { fill: var(--color-rurikon-accent); }
 .dotRl { fill: var(--color-rurikon-signal); }
@@ -122,10 +124,10 @@
 .demoBar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
 .slider { flex: 1 1 15rem; color: var(--color-rurikon-400); }
 .slider span { display: block; margin-bottom: 0.4rem; }
-.slider b { font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); font-variant-numeric: tabular-nums; }
+.slider b { font-weight: 600; color: var(--color-rurikon-600); font-variant-numeric: tabular-nums; }
 .slider input { display: block; width: 100%; height: 1.5rem; accent-color: var(--color-rurikon-accent); cursor: pointer; }
 .demoButtons { display: flex; gap: 0.6rem; }
-.primary, .secondary { min-height: 2.75rem; padding: 0 1rem; font-weight: 600; font-variation-settings: 'wght' 600; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; border: 1px solid var(--color-rurikon-accent); }
+.primary, .secondary { min-height: 2.75rem; padding: 0 1rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer; border: 1px solid var(--color-rurikon-accent); }
 .primary { background: var(--color-rurikon-accent); color: var(--background); }
 .secondary { color: var(--color-rurikon-accent); }
 .primary:hover:not(:disabled) { background: color-mix(in oklab, var(--color-rurikon-accent) 86%, var(--color-rurikon-600)); }
@@ -133,10 +135,10 @@
 .primary:disabled, .secondary:disabled { opacity: 0.55; cursor: default; }
 .primary:focus-visible, .secondary:focus-visible, .shelf button:focus-visible { outline: 2px solid var(--color-rurikon-600); outline-offset: 2px; }
 .sideHead { display: flex; flex-wrap: wrap; align-items: baseline; margin-bottom: 0.6rem; color: var(--color-rurikon-400); }
-.sideHead b { margin-right: 0.6rem; font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-600); }
+.sideHead b { margin-right: 0.6rem; font-weight: 600; color: var(--color-rurikon-600); }
 .verdict { min-height: 1.5rem; margin-bottom: 0.75rem; color: var(--color-rurikon-500); font-variant-numeric: tabular-nums; }
-.hit { font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-accent); }
-.miss { font-weight: 600; font-variation-settings: 'wght' 600; color: var(--color-rurikon-signal); }
+.hit { font-weight: 600; color: var(--color-rurikon-accent); }
+.miss { font-weight: 600; color: var(--color-rurikon-signal); }
 .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
 .shelf > span { aspect-ratio: 1; border: 1px dashed var(--color-rurikon-border); border-radius: 3px; }
 .shelf button { cursor: pointer; border-radius: 3px; }

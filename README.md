@@ -1,10 +1,10 @@
 # Synthesist in the Shell
 
-Linghao Zhang's blog at [linghao.io](https://linghao.io): a static Next.js site with a terminal / memory-dump design, deployed on Cloudflare Pages.
+Linghao Zhang's blog at [linghao.io](https://linghao.io): a static Next.js site whose posts are books decoding out of a memory dump, deployed on Cloudflare Pages.
 
 ## Features
 
-- **Memory Dump design**: dark by default (cream light mode via the toggle), glitch headlines, scanlines, and article lists rendered as hex dumps whose titles decode from noise
+- **Theseus design**: every post is a book with its own cover; at night they decode out of a hex dump of the post titles, by day they stand on mustard and cast shadows made of bytes
 - **Hidden shell**: press `` ` `` anywhere (or tap `>_ shell` in the footer) for a working terminal: `ls`, `open 3`, `grep memory`, `tags`, `cd experiments`, `theme light`, `magi <question>`, and more
 - **`/dive`**: jack in and fall through a shaft of streaming glyphs into a 3D map of every post, laid out by what the posts say; click a node to dive into it
 - MDX posts with Shiki syntax highlighting, KaTeX math, side notes and link cards
@@ -54,7 +54,7 @@ export const metadata = {
 Your content here…
 ```
 
-The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). `npm run blog:image` helps prepare a banner and OG image (see the script header).
+The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). Its link preview (OG image) is drawn from its cover during the build; `npm run blog:image` can replace it with another picture (see the script header).
 
 MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<BlockMath>`.
 
@@ -85,7 +85,7 @@ lib/
   dump.ts       Hex-dump helpers
   dive-map.ts   Build-time 3D layout of posts
   tags.ts, seo.ts, legacy-notes.ts
-scripts/        RSS, OG and banner image tooling
+scripts/        RSS and OG image tooling
 docs/           Design reference, resume workflow, historical plans
 ```
 
@@ -105,4 +105,4 @@ Code: MIT. Writing and photos: CC BY-NC-ND 4.0 unless noted otherwise.
 
 ## Acknowledgments
 
-The original layout was inspired by [Shu Ding's blog](https://shud.in/). The current Memory Dump design was designed and built with [Claude](https://claude.ai); light mode uses [Flexoki](https://stephango.com/flexoki) by Steph Ango.
+The original layout was inspired by [Shu Ding's blog](https://shud.in/). The current Theseus theme was designed and built with [Claude](https://claude.ai); its colors start from [Flexoki](https://stephango.com/flexoki) by Steph Ango.

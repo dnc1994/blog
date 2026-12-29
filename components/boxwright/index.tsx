@@ -1,6 +1,6 @@
-/* Figures for the post "My Sokoban Model Learned to Repeat Itself". */
+/* Figures for the post /posts/my-sokoban-model-repeats-itself. */
 import { Board, Figure, Legend, LevelRow } from './board'
-import { AimChart, TradeoffExplorer } from './charts'
+import { AimChart, AttemptsChart, TradeoffExplorer } from './charts'
 import { EXAMPLES } from './data'
 import { LevelGenerator } from './demo'
 import { PlayableLevel } from './player'
@@ -51,10 +51,18 @@ export function AimFigure() {
   )
 }
 
+export function AttemptsFigure() {
+  return (
+    <Figure caption='Averaged over the ten difficulty ranges. Point at or tap the charts to read a value.'>
+      <AttemptsChart />
+    </Figure>
+  )
+}
+
 export function CollapseFigure() {
   return (
     <Figure caption={<>Random on-target samples, all solvable in <span className='whitespace-nowrap'>35–38 moves</span>.</>}>
-      <LevelRow title='Before RL' levels={EXAMPLES.pretrained} />
+      <LevelRow title='Pretrained' levels={EXAMPLES.pretrained} />
       <LevelRow title='After RL, most accurate run' levels={EXAMPLES['grpo-nokl']} />
     </Figure>
   )

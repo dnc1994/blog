@@ -45,45 +45,23 @@ export default function ThemeToggle() {
   }, [])
 
   function toggle() {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark'
+    const next: Theme = (theme ?? getStoredTheme()) === 'dark' ? 'light' : 'dark'
     applyTheme(next)
     notifyAll(next)
   }
 
-  if (theme === null) return null
-
-  const isDark = theme === 'dark'
-
+  // Before the stored theme is known the button still takes up its place.
   return (
     <button
+      type='button'
       onClick={toggle}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className='flex items-center leading-none text-rurikon-300 hover:text-rurikon-500 transition-colors'
+      aria-label={theme === 'light' ? 'Switch to night' : 'Switch to day'}
+      className='nav-toggle'
     >
-      {isDark ? (
-        // Sun — shown in dark mode to switch to light
-        <svg width='16' height='16' viewBox='0 0 16 16' fill='none' aria-hidden='true'>
-          <circle cx='8' cy='8' r='3' stroke='currentColor' strokeWidth='1.25' />
-          <line x1='8' y1='1' x2='8' y2='2.5' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='8' y1='13.5' x2='8' y2='15' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='1' y1='8' x2='2.5' y2='8' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='13.5' y1='8' x2='15' y2='8' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='2.929' y1='2.929' x2='3.99' y2='3.99' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='12.01' y1='12.01' x2='13.071' y2='13.071' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='13.071' y1='2.929' x2='12.01' y2='3.99' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-          <line x1='3.99' y1='12.01' x2='2.929' y2='13.071' stroke='currentColor' strokeWidth='1.25' strokeLinecap='round' />
-        </svg>
-      ) : (
-        // Moon — shown in light mode to switch to dark
-        <svg width='16' height='16' viewBox='0 0 16 16' fill='none' aria-hidden='true'>
-          <path
-            d='M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7z'
-            stroke='currentColor'
-            strokeWidth='1.25'
-            strokeLinejoin='round'
-          />
-        </svg>
-      )}
+      <svg width='22' height='22' viewBox='0 0 24 24' aria-hidden='true'>
+        <circle cx='12' cy='12' r='9' fill='none' stroke='currentColor' strokeWidth='2.2' />
+        <path d='M12 3a9 9 0 0 1 0 18z' fill='currentColor' />
+      </svg>
     </button>
   )
 }

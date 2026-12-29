@@ -1,8 +1,8 @@
-import { AimFigure, CollapseFigure, FrontierFigure, LevelGenerator, SokobanIntro, TradeoffFigure } from '@/components/boxwright'
+import { AimFigure, AttemptsFigure, CollapseFigure, FrontierFigure, LevelGenerator, SokobanIntro, TradeoffFigure } from '@/components/boxwright'
 
 export const metadata = {
   title: 'My Sokoban Model Learned to Repeat Itself',
-  description: 'I used RL to make a small model design Sokoban levels at a requested difficulty. It went from 39% to 91% on target, largely by settling into a few layouts, and the score I was optimizing never showed it.',
+  description: 'RL took my small level-design model from 39% to 91% on target in one attempt. Over 200 attempts, the pretrained model made twice as many different levels.',
   date: '2026.12.25',
   tags: ['AI', 'Software Engineering'],
   language: 'en',
@@ -10,70 +10,51 @@ export const metadata = {
   canonical: true,
 }
 
-I trained a small model to design Sokoban levels, then used reinforcement learning to make it hit the difficulty I asked for. It went from 39% on target to 91%. It also started drawing much the same level over and over, and neither the score I was optimizing nor my check for duplicates showed it.
+I trained a small model to design Sokoban levels, then used reinforcement learning to make it hit the difficulty I asked for. Before RL, 39% of its levels were on target. Afterwards it was 91%.
 
-What I took from it: if you want many different outputs, a score for correct ones won't tell you whether you're getting them. You have to measure variety separately, and counting exact duplicates isn't enough.
+That's the chance that a single attempt works, or pass@1. Benchmarks often report pass@k too, the chance that at least one of k attempts works. By that measure RL did much less for me, since with 16 attempts both models are above 99%.
+
+Neither number covers what I wanted, which was to keep asking and keep getting new levels. So I also counted how many clearly different on-target levels each model makes in k attempts. The RL model starts ahead. The pretrained model catches up after about 20 attempts, and by 200 it has made twice as many.
 
 <SokobanIntro />
 
-The project is called [Boxwright](https://github.com/dnc1994/boxwright). I started it hoping to show that a tiny specialised model could beat frontier models at a narrow task. That didn't happen, and the way the model got better turned out to be the more interesting part.
-
 ## The setup
 
-The model has 20M parameters and learned from 1.35 million [Boxoban](https://github.com/google-deepmind/boxoban-levels) levels, DeepMind's generated set of 10×10 rooms with four boxes. It reads a difficulty, then writes a level one tile at a time. Difficulty here means the number of moves in the shortest solution, split into ten ranges.
+The project is called [Boxwright](https://github.com/dnc1994/boxwright). The model has 20M parameters and learned from 1.35 million [Boxoban](https://github.com/google-deepmind/boxoban-levels) levels, DeepMind's generated set of 10×10 rooms with four boxes. It reads a difficulty, then writes a level one tile at a time. Difficulty here means the number of moves in the shortest solution, split into ten ranges.
 
-A solver can check both things I care about: whether a level can be solved, and how many moves it takes. During RL the model proposed levels, the solver scored them, and the model was pushed towards the solvable ones in the right range. Exact copies earned less.
+A solver can check whether a level is solvable and how many moves it takes. During RL the model proposed levels, the solver scored them, and the model was pushed towards solvable ones in the right range. Exact copies earned less.
 
-Before RL the aim was loose. Afterwards nearly everything landed in the requested range or right next to it.
+This is how its aim changed:
 
 <AimFigure />
 
+## One hit, or many different ones
+
+[Pass@k](https://arxiv.org/abs/2107.03374) is best known from code generation, where you can run the tests on every attempt and keep one that passes. Here the solver plays the part of the tests.
+
+<AttemptsFigure />
+
+[Yue et al.](https://arxiv.org/abs/2504.13837) used pass@k to ask what RL adds to a model. On reasoning problems, they found that RL models win at small k and their base models overtake them at large k. That doesn't happen in my first chart. The RL model has the better hit rate at every difficulty, so it stays ahead at every k, just by less and less.
+
+But pass@k only needs one success. That's fine for a math problem, while a level generator could make the same level 200 times and still get a perfect score. In the second chart, a hit only counts if at least 20 of its 100 tiles differ from every hit already counted, and now the lines cross. After 200 attempts at one difficulty, the RL model averages 28 different levels and the pretrained model 60. (I counted these with the compressed models that run on this page, which aim almost as well as the originals.)
+
+I picked 20 tiles because that's how far a real Boxoban level typically is from its closest match in a set of 200. The crossing depends on that choice: at 15 tiles it comes after about 140 attempts, and at 10 the RL model is still ahead at 200. So if you want a handful of levels, or don't mind them being related, RL did help.
+
 ## Same target, same few rooms
 
-These levels were drawn at random from samples that hit the same target. The first row is the model before RL. The second is my most accurate RL run.
+You can see the repetition in the levels themselves. These are random on-target samples, from the pretrained model and from my most accurate RL run.
 
 <CollapseFigure />
 
-The second model found a layout that reliably takes the right number of moves, and kept making small variations on it. I had expected something like this. I had listed collapsing variety as the main thing that could go wrong, so I penalised exact copies and tracked how many levels were unique. Both were easy to get past, because moving one wall makes a new level. 96% of this model's levels are unique, yet 57% are within four tiles of another one.
-
-That is the most extreme of my six RL runs. The one below is milder: it kept a penalty for drifting away from the pretrained model. That model and the pretrained one both run in your browser, along with the solver.
+That run found a layout that reliably takes the right number of moves, and kept making small variations on it. The RL model in the charts is milder, because it was penalised for drifting too far from the pretrained model. You can run those two here:
 
 <LevelGenerator />
 
-Press "Design 8" and compare the two sets. In my saved samples at <span className='whitespace-nowrap'>35–38 moves</span>, 89% of the RL model's on-target levels have a box on the same tile, the third from the left in the third row. Before RL it was 17%. The repetition is easiest to see at 59 moves or more.
+Press "Design 8" and compare the two sets. It's easiest to see at 59 moves or more, but it happens elsewhere too. At <span className='whitespace-nowrap'>35–38 moves</span>, 89% of the RL model's on-target levels in my saved samples have a box on the same tile, the third from the left in the third row. For the pretrained model it's 17%.
 
-## All six runs drifted
+## My check said it was fine
 
-To put numbers on this I measured two things the reward didn't include. Variety is how many of the 100 tiles differ between a level and its closest match in a set of 200. Style is how well a classifier can tell the levels from real Boxoban, where 0.5 means it can't and 1.0 means it always can. Pick a model to see its levels.
-
-In the names, GRPO and RFT are the two training methods I tried. KL is the penalty for drifting from the pretrained model, and std-norm rescales the rewards within each batch of samples.
-
-<TradeoffFigure />
-
-In these runs, the more accurate models were also the less varied ones. It's one run per setting, with different methods, learning rates and lengths, so I can't say how much accuracy has to cost. Losing variety in this kind of RL isn't new either: [a recent paper](https://arxiv.org/abs/2606.15455) on reasoning models blames training on past the point where a problem is solved. I didn't test that here, or try the obvious fix of rewarding variety directly.
-
-## Retrying was enough here
-
-I didn't need RL to hit the target. I could sample the pretrained model, check the level with the solver, and try again until it was right. Here it is against one try from the RL model in the demo, with CPU time per level:
-
-| Method | On target | Variety | Style | CPU time |
-|---|---:|---:|---:|---:|
-| RL, demo | 91% | 11 | 0.98 | 0.26 s |
-| Pretrained, retry | 100% | 21 | 0.74 | ~0.8 s |
-
-This worked because of the conditions. The pretrained model was already right 39% of the time, so it needed 2.8 tries on average. A try takes about a quarter of a second, a check takes a few milliseconds, and the solver is still around when I generate. If it had almost never been right, or checking had been slow, retrying could have been hopeless. So I wouldn't read this as a verdict on RL.
-
-## A script did it too
-
-I gave Claude Opus 5.6 the same task. With no tools, it wrote 200 levels, and 98.5% were on target. Allowed to write code, it produced a short script that generates random rooms and solves them. With my faster solver plugged in, the script hits the target every time in about 0.1 seconds, with as much variety as Boxoban.
-
-<FrontierFigure />
-
-Neither looks much like Boxoban, but the prompts for these didn't ask for that. If I just needed 10×10 Sokoban levels, I'd use the script.
-
-## Correct and varied are two separate goals
-
-I wanted a model that could keep giving me new levels at the difficulty I asked for. I rewarded the difficulty, and for variety I relied on a check that was too weak to notice when it was gone. Here is what each check said about 2,000 levels per model:
+I did see this coming. My notes listed collapsing variety as the main thing that could go wrong, so I penalised exact copies during training and tracked how many levels were unique. Later I also counted near-copies, meaning levels within four tiles of another one. This is over 2,000 levels per model:
 
 | Model | On target | Unique | Near-copy |
 |---|---:|---:|---:|
@@ -81,15 +62,33 @@ I wanted a model that could keep giving me new levels at the difficulty I asked 
 | RL, demo | 91% | 100% | 6% |
 | RL, top run | 94% | 96% | 57% |
 
-A near-copy is a level within four tiles of another one. The top run, my most accurate one, looks best on target, and 96% unique sounds fine. The last column shows why I wouldn't use it to generate levels.
+Moving one wall is enough to make a level unique, so the penalty was easy to get around, and 96% unique looks healthy if that's all you read. Even near-copies miss a lot. The demo model has only 6%, and it's the one that keeps putting a box on the same tile.
 
-So if I were training a generator like this again, I'd do three things:
+All six of my RL runs lost variety to some degree. You can pick one below to see its levels. GRPO and RFT are two training methods, KL is the penalty for drifting, and std-norm rescales the rewards within each batch. Variety is how many tiles differ between a level and its closest match in a set of 200. Style is how well a classifier can tell the levels from real Boxoban, from 0.5 (it can't) to 1.0 (it always can).
 
-- Try sampling and checking before any RL. Here that already hit the target every time, and kept the variety.
-- If I still needed RL, count near-copies from the first run, and stop or change the reward when they climb.
-- Look at a grid of random samples as well. The demo model has few near-copies, yet it keeps putting a box on the same tile.
+<TradeoffFigure />
 
-If you only need one right answer, repetition may not bother you. With game levels, getting many different ones is the whole point.
+The more accurate runs were also the less varied ones. I only did one run per setting, and the settings differ in several ways, so I can't say how much variety accuracy has to cost. It isn't a new problem either: [a recent paper](https://arxiv.org/abs/2606.15455) on reasoning models blames training on past the point where a problem is solved.
+
+The obvious fix is to reward variety directly. I didn't try it, and it might well work. I'd still count different hits afterwards, because the model already found its way around my first penalty.
+
+## A script did it too
+
+I gave Claude Opus 5.6 the same task. With no tools, it wrote 200 levels, and 98.5% were on target. Allowed to write code, it produced a short script that generates random rooms and solves them. With my faster solver plugged in, that script hits the target every time, with as much variety as Boxoban.
+
+<FrontierFigure />
+
+Neither looks much like Boxoban, but I hadn't asked for that. If I just needed 10×10 Sokoban levels, I'd use the script.
+
+## Why I did this, and what I learned
+
+I wanted to train a small model end to end, from the data and the solver to a custom RL loop, and see if it could beat much larger models at one narrow job. Sokoban looked like a good place to try because a solver can say exactly whether a level is right. The model didn't win, and the script is the better tool.
+
+What I got instead was a clearer idea of what I should have measured. I wanted many different levels, but I rewarded single attempts. Next time I'd start by writing down how many attempts I can afford and how many different results I want out of them, and track that from the first run.
+
+I'd also try plain sampling before any RL. The pretrained model needs 2.8 attempts per hit on average and checking is cheap, so it could already do what I wanted. RL would make more sense if I only got one attempt, or if hits were so rare that sampling never found them.
+
+And I'd look at the levels more. I was worried about the right thing from the start, but I trusted a count of exact copies to catch it, when a grid of random samples makes it obvious.
 
 The remaining experiments, how the style score works, and the commands to reproduce the results are in the [full writeup](https://github.com/dnc1994/boxwright/blob/main/docs/writeup.md).
 

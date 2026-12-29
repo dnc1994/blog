@@ -1,164 +1,126 @@
 @import 'tailwindcss';
+@import './theme.css' layer(components);
 @source "../mdx-components.tsx";
 
-@layer utilities {
-  .font-thin {
-    font-variation-settings: 'wght' 100, var(--sans-variation);
-  }
-  .font-extralight {
-    font-variation-settings: 'wght' 200, var(--sans-variation);
-  }
-  .font-light {
-    font-variation-settings: 'wght' 300, var(--sans-variation);
-  }
-  .font-normal {
-    font-variation-settings: 'wght' 440, var(--sans-variation);
-  }
-  .font-medium {
-    font-variation-settings: 'wght' 500, var(--sans-variation);
-  }
-  .font-semibold {
-    font-variation-settings: 'wght' 600, var(--sans-variation);
-  }
-  .font-bold {
-    font-variation-settings: 'wght' 640, var(--sans-variation);
-  }
-  .font-extrabold {
-    font-variation-settings: 'wght' 700, var(--sans-variation);
-  }
-  .font-black {
-    font-variation-settings: 'wght' 800, var(--sans-variation);
-  }
-}
-
 /*
- * Memory Dump theme.
- * The rurikon scale keeps its meaning (50 = surface, 600 = headings,
- * 800 = strongest text) so every existing component re-themes for free.
- * Dark is the default; html.theme-light switches to the paper variant.
+ * Theseus theme. Night is the default; html.theme-light switches to day.
+ *
+ * Reading text and small UI use the rurikon scale, whose steps keep their
+ * meaning in both themes (50 = surface, 600 = headings, 800 = strongest text).
+ * Page headers and colour blocks use the --hero … --mut set further down.
  */
 @theme {
-  --color-rurikon-50: #0A1111;
-  --color-rurikon-100: #142120;
-  --color-rurikon-200: #2A4A46;
-  --color-rurikon-300: #6E8F89;
-  --color-rurikon-400: #8FB3AC;
-  --color-rurikon-500: #B5CFC9;
-  --color-rurikon-600: #E8F4F1;
-  --color-rurikon-700: #F2FAF8;
+  --color-rurikon-50: #0E1615;
+  --color-rurikon-100: #16211F;
+  --color-rurikon-200: #2E4A46;
+  --color-rurikon-300: #8FA39C;
+  --color-rurikon-400: #A9BAB4;
+  --color-rurikon-500: #D3DAD6;
+  --color-rurikon-600: #FFFDF5;
+  --color-rurikon-700: #FFFDF5;
   --color-rurikon-800: #FFFFFF;
   --color-rurikon-900: #FFFFFF;
   --color-rurikon-950: #FFFFFF;
 
-  --color-rurikon-border: #1C2B29;
+  --color-rurikon-border: #1F302D;
 
   --color-rurikon-accent: #3AA99F;
   --color-rurikon-signal: #DA702C;
   --color-rurikon-ghost: #3E5C57;
 
-  --font-family-sans: var(--sans), -apple-system, ui-sans-serif, system-ui,
+  --font-sans: var(--sans), -apple-system, ui-sans-serif, system-ui,
+    'PingFang SC', 'Hiragino Sans GB', 'Source Han Sans CN', 'Noto Sans CJK SC',
     sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
     'Noto Color Emoji';
-  --font-family-display: var(--display), var(--sans), ui-sans-serif, system-ui,
-    sans-serif;
-  --font-family-mono: var(--mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+  --font-zh: var(--font-sans);
+  /* Titles only: the Chinese part holds just the characters they use */
+  --font-title: var(--sans), var(--title-cjk), -apple-system, system-ui,
+    'PingFang SC', 'Noto Sans CJK SC', sans-serif;
+  --font-mono: var(--mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, 'Liberation Mono', 'Courier New', monospace;
-  --font-family-zh: var(--sans), -apple-system, ui-sans-serif, system-ui,
-    'PingFang SC', 'Hiragino Sans GB', 'Source Han Sans CN', sans-serif;
 
-  /* Tailwind v4 reads the --font-* namespace for font-* utilities */
-  --font-sans: var(--font-family-sans);
-  --font-display: var(--font-family-display);
-  --font-mono: var(--font-family-mono);
-  --font-zh: var(--font-family-zh);
-
-  --breakpoint-text: 1220px;
-  --breakpoint-mobile: 500px;
+  --breakpoint-text: 1440px;
 }
 
 :root {
-  --background: #050707;
-  --scanline: rgba(255, 255, 255, 0.022);
+  --background: #080B0B;
   --glitch-a: rgba(218, 112, 44, 0.75);
   --glitch-b: rgba(58, 169, 159, 0.85);
-  /* Inter's optical size: 32 is the tight display cut, 18 matches body text */
-  --sans-variation: 'opsz' 18;
-  --font-features: 'calt', 'liga';
+
+  /* Header ground and its text */
+  --hero: #080B0B;
+  --hi: #FFFDF5;
+  /* Post lists */
+  --rbg: #0E1615;
+  --rin: #F2F0E5;
+  --dim: #8FA39C;
+  --acc: #3AA99F;
+  --line: rgba(58, 169, 159, 0.3);
+  /* Plain blocks between the coloured ones */
+  --ebg: #080B0B;
+  --ein: #F2F0E5;
+
   color-scheme: dark;
 }
 
 html.theme-light {
-  --background: #FFFCF0;
-  --scanline: rgba(16, 15, 15, 0.025);
+  --background: #F6F9FC;
   --glitch-a: rgba(188, 82, 21, 0.55);
   --glitch-b: rgba(36, 131, 123, 0.6);
-  --color-rurikon-50: #F2F0E5;
-  --color-rurikon-100: #E6E4D9;
-  --color-rurikon-200: #B7B5AC;
-  --color-rurikon-300: #6F6E69;
-  --color-rurikon-400: #575653;
-  --color-rurikon-500: #343331;
-  --color-rurikon-600: #1C1B1A;
-  --color-rurikon-700: #100F0F;
-  --color-rurikon-800: #100F0F;
-  --color-rurikon-900: #100F0F;
-  --color-rurikon-950: #100F0F;
-  --color-rurikon-border: #DAD8CE;
-  --color-rurikon-accent: #24837B;
-  --color-rurikon-signal: #BC5215;
-  --color-rurikon-ghost: #B7B5AC;
+  --hero: #E0AE1C;
+  --hi: #100F0F;
+  --rbg: #1A2A4F;
+  --rin: #FFFCF0;
+  --dim: #A9CBE9;
+  --acc: #8FB8DE;
+  --line: rgba(143, 184, 222, 0.32);
+  --ebg: #F2F0E5;
+  --ein: #100F0F;
+  --color-rurikon-50: #E9EFF6;
+  --color-rurikon-100: #DCE5EF;
+  --color-rurikon-200: #A9BBD0;
+  --color-rurikon-300: #4D5F7C;
+  --color-rurikon-400: #3F5070;
+  --color-rurikon-500: #1D2433;
+  --color-rurikon-600: #1A2A4F;
+  --color-rurikon-700: #101B36;
+  --color-rurikon-800: #101B36;
+  --color-rurikon-900: #101B36;
+  --color-rurikon-950: #101B36;
+  --color-rurikon-border: #CBD7E4;
+  --color-rurikon-accent: #1F5F9E;
+  --color-rurikon-signal: #B04A10;
+  --color-rurikon-ghost: #A9BBD0;
   color-scheme: light;
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--background);
+  color: var(--color-rurikon-500);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
   font-synthesis: none;
-  font-family: var(--sans), system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue',
-    sans-serif;
-  font-feature-settings: var(--font-features);
-  font-variation-settings: 'wght' 400, var(--sans-variation);
   font-variant: common-ligatures contextual;
   text-decoration-skip-ink: auto;
   text-spacing-trim: space-first;
-  font-optical-sizing: auto;
-  background-color: var(--background);
   text-rendering: optimizeLegibility;
   text-autospace: normal;
-}
-
-/* CRT scanlines over everything, never intercepting clicks */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 60;
-  background-image: repeating-linear-gradient(
-    0deg,
-    var(--scanline) 0px,
-    var(--scanline) 1px,
-    transparent 1px,
-    transparent 3px
-  );
 }
 
 i,
 em {
   font-style: italic;
   font-synthesis: style;
-  font-optical-sizing: auto;
-  font-variation-settings: 'wght' 450, var(--sans-variation);
-  font-variant-ligatures: contextual;
-  letter-spacing: 0.004em;
 }
 
 blockquote,
 .sidenote {
   font-style: normal;
-  font-optical-sizing: auto;
-  font-variation-settings: 'wght' 400, var(--sans-variation);
   font-weight: 400;
-  font-variant-ligatures: contextual;
 }
 
 del {
@@ -173,7 +135,7 @@ blockquote + blockquote {
   display: flow-root;
 }
 
-main {
+.prose {
   hanging-punctuation: first allow-end last;
   hyphens: auto;
   hyphenate-limit-chars: 10 5 5;
@@ -259,7 +221,7 @@ article {
     border-bottom: 1px solid var(--color-rurikon-border);
   }
   details summary {
-    font-variation-settings: 'wght' 600, var(--sans-variation);
+    font-weight: 600;
     margin-bottom: 0.25rem;
   }
   details summary::marker {
@@ -270,30 +232,14 @@ article {
   }
 }
 
-.content-fade-out {
-  background: linear-gradient(to bottom, var(--background), transparent);
-}
-
 *::selection {
   background: #3AA99F55;
   color: #FFFFFF;
 }
 
 html.theme-light *::selection {
-  background: #24837B40;
-  color: #100F0F;
-}
-
-.dot-leaders {
-  text-align: end;
-  height: 1em;
-  overflow: hidden;
-  word-wrap: break-word;
-  letter-spacing: 6px;
-}
-
-.dot-leaders::after {
-  content: '······································································';
+  background: #8FB8DE88;
+  color: #101B36;
 }
 
 /* Chromatic-aberration headline that twitches every few seconds */
@@ -377,29 +323,19 @@ html.theme-light *::selection {
  * while JS boots, then revealed as noise that resolves into the real string.
  * If hydration never happens, the fallback animation shows the text anyway.
  */
-.js .decode-pending {
-  opacity: 0;
-  animation: decode-fallback 0s linear 2.5s forwards;
+@media (hover: hover) {
+  .js .decode-pending {
+    opacity: 0;
+    animation: decode-fallback 0s linear 2.5s forwards;
+  }
 }
 
 @keyframes decode-fallback {
   to { opacity: 1; }
 }
 
-/* English articles: ~70 characters per line instead of ~89, with slightly
-   tighter leading to match. Chinese keeps the full 44rem (~39 characters). */
-article:has(> [lang='en']) {
-  max-width: 38rem;
-}
-
-@media (width >= 48rem) {
-  article > [lang='en'] {
-    line-height: 1.65;
-  }
-}
-
 /* Avoid one-word last lines in English prose */
-article > [lang='en'] :is(p, li, blockquote) {
+article[lang='en'] :is(p, li, blockquote) {
   text-wrap: pretty;
 }
 

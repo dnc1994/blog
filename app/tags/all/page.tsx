@@ -1,3 +1,4 @@
+import { PlainPage } from '@/components/plain-page'
 import { getAllPostsWithTags, getAllTags } from '@/lib/tags'
 import { TagsClient } from './tags-client'
 
@@ -10,6 +11,10 @@ export default async function AllTagsPage() {
   const tagsMap = await getAllTags()
   const allTags = Object.fromEntries(tagsMap)
 
-  return <TagsClient initialPosts={allPosts} initialTags={allTags} />
+  return (
+    <PlainPage title='Tags' note='Every article, by subject.'>
+      <TagsClient initialPosts={allPosts} initialTags={allTags} />
+    </PlainPage>
+  )
 }
 
