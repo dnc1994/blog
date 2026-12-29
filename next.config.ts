@@ -6,6 +6,8 @@ export default withMDX({ options: { remarkPlugins: ['remark-gfm'], rehypePlugins
   output: 'export',
   distDir: 'dist',
   transpilePackages: ['shiki'],
+  // Used at build time only (lib/picture.ts); one loads a .wasm file next to it
+  serverExternalPackages: ['harfbuzzjs', 'fontverter'],
   images: {
     contentDispositionType: 'inline',
     contentSecurityPolicy: "default-src 'self'; img-src 'self' https://r2.linghao.io; script-src 'none'; sandbox;",

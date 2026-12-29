@@ -165,10 +165,10 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
         >
           <div className='max-w-xl text-center'>
             <p className='text-[11px] sm:text-xs tracking-[0.3em] text-[#DA702C]'>NET DIVE · LINGHAO.IO</p>
-            <h1 className='glitch glitch-jitter mt-5 font-display font-bold text-[clamp(3rem,11vw,6.5rem)] leading-[0.9] tracking-[-0.04em] text-[#E8F4F1]'>
+            <h1 className='glitch glitch-jitter mt-5 font-sans font-bold text-[clamp(3rem,11vw,6.5rem)] leading-[0.9] tracking-[-0.04em] text-[#E8F4F1]'>
               Into the net
             </h1>
-            <p className='mt-6 font-display text-base sm:text-lg leading-relaxed text-[#B5CFC9]'>
+            <p className='mt-6 font-sans text-base sm:text-lg leading-relaxed text-[#B5CFC9]'>
               Fall into the stacks: {map.nodes.length} volumes, every year of them at once.
               Everything down there is written in their own words.
             </p>
@@ -217,7 +217,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
         )}
       >
         <div className='text-[11px] tracking-[0.4em] text-[#DA702C]'>DESCENDING</div>
-        <div className='mt-1 font-display text-5xl sm:text-7xl font-bold tabular-nums tracking-tight text-[#E8F4F1] glitch'>
+        <div className='mt-1 font-sans text-5xl sm:text-7xl font-bold tabular-nums tracking-tight text-[#E8F4F1] glitch'>
           {String(depth).padStart(4, '0')}
         </div>
       </div>
@@ -241,14 +241,16 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               {group?.label.toUpperCase()} · {node.date}
             </div>
             <DecodeText
+              touch
               key={node.slug}
               text={node.title}
               delay={0}
               duration={380 + node.title.length * 8}
-              className='block mt-1 font-display text-base leading-snug text-[#E8F4F1]'
+              className='block mt-1 font-sans text-base leading-snug text-[#E8F4F1]'
             />
             {node.lines[0] && (
               <DecodeText
+                touch
                 key={node.slug + ':line'}
                 text={node.lines[0]}
                 delay={180}
@@ -269,10 +271,11 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
               {hereGroup?.label.toUpperCase()} · {here.date}
             </div>
             <DecodeText
+              touch
               text={here.title}
               delay={0}
               duration={380 + here.title.length * 8}
-              className='block mt-1 font-display text-lg sm:text-xl leading-snug text-[#E8F4F1]'
+              className='block mt-1 font-sans text-lg sm:text-xl leading-snug text-[#E8F4F1]'
             />
             {here.lines[0] && (
               <p className='mt-1.5 font-sans text-xs sm:text-[13px] leading-relaxed tracking-normal text-[#8FB3AC]'>{here.lines[0]}</p>

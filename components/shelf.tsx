@@ -1,0 +1,102 @@
+import { CELL_H, CELL_W, bytePatch, clamp01, seeded } from '@/lib/bytes'
+import { escapeHtml } from '@/lib/cover-markup'
+import type { PostCover } from '@/lib/covers'
+import { TRACKING, textWidth } from '@/lib/title-metrics'
+import { byteDefsMarkup, groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
+import { FlatPicture, type Spot } from './flat-picture'
+import { LiveDrawing } from './live-drawing'
+import { SoftLinks } from './soft-links'
+
+/*
+ * The /posts header: every post as a spine on one shelf, newest first. Spine
+ * width follows the post's length. Bytes start above the shelf so that they run
+ * behind the page title too.
+ */
+
+const TOP = -330
+const HEIGHT = 838
+const BASE = 452
+const LEFT = 40
+const WIDTH = 1360
+
+export const SHELF_GROUND = { rows: Math.ceil(HEIGHT / CELL_H), y: TOP }
+export const SHELF_BOX = { x: 0, y: TOP, width: 1440, height: HEIGHT }
+
+const f1 = (n: number) => String(Math.round(n * 10) / 10)
+
+/** The shelf as SVG markup, and where its spines are. */
+export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[] } {
+  const spots: Spot[] = []
+  // The longest post is nearly 100 times the shortest, so cap what width can show.
+  const length = (p: PostCover) => Math.min(p.words, 7000)
+  const min = Math.min(16.2, (WIDTH / posts.length) * 0.65)
+  const perWord = (WIDTH - min * posts.length) / posts.reduce((n, p) => n + length(p), 0)
+
+  let x = LEFT
+  let spines = ''
+  let years = ''
+  let lastYear = ''
+  let lastLabel = -Infinity
+  for (const p of posts) {
+    const w = min + perWord * length(p)
+    const em = textWidth(p.title)
+    // Stable, uneven heights so the row has a skyline.
+    let h = 330 + ((p.slug.length * 7 + p.words) % 60)
+    let size = Math.min(w * 0.6, 19, (h - 34) / em)
+    if (size < 9.6) {
+      h = Math.min(400, em * 9.6 + 34)
+      size = Math.min(w * 0.6, 9.6, (h - 34) / em)
+    }
+    const y = BASE - h
+    const edge = `h${f1(w - 2.8)}`
+    spines +=
+      `<a href="${p.href}" class="sp" aria-label="${escapeHtml(p.title)}">` +
+      `<rect x="${f1(x + 1.4)}" y="${f1(y - 8)}" width="${f1(w - 2.8)}" height="9" fill="#EFE8D2"/>` +
+      `<path d="M${f1(x + 1.4)} ${f1(y - 5.5)}${edge}M${f1(x + 1.4)} ${f1(y - 2.8)}${edge}" stroke="#B9AE90" stroke-width=".7"/>` +
+      `<path d="M${f1(x)} ${f1(y + 0.5)}v-9h1.6v9zM${f1(x + w - 1.6)} ${f1(y + 0.5)}v-9h1.6v9z" fill="${p.bg}"/>` +
+      `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="${p.bg}"/>` +
+      `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="url(#round)"/>` +
+      `<rect x="${f1(x)}" y="${BASE - 15}" width="${f1(w)}" height="5" fill="${p.accent}"/>` +
+      `<text class="cv-t" transform="translate(${f1(x + w / 2 - size * 0.35)} ${f1(y + 13)}) rotate(90)" font-size="${f1(size)}" letter-spacing="${(size * TRACKING).toFixed(2)}" style="--ink:${p.ink}">${escapeHtml(p.title)}</text></a>`
+    spots.push({ href: p.href, title: p.title, outline: [[x, y - 8], [x + w, y - 8], [x + w, BASE], [x, BASE]] })
+    const year = p.date.slice(0, 4)
+    if (year !== lastYear) {
+      years += `<path d="M${f1(x + 1)} ${BASE + 6}v7" stroke="currentColor" stroke-width="2"/>`
+      if (x - lastLabel > 42) {
+        years += `<rect x="${f1(x - 3)}" y="${BASE + 14}" width="46" height="21" fill="var(--hero)"/><text x="${f1(x + 1)}" y="${BASE + 30}">${year}</text>`
+        lastLabel = x
+      }
+      lastYear = year
+    }
+    x += w
+  }
+
+  // The undecoded edge stops at the first spine: bytes never cover a title.
+  const patch = bytePatch({ y: -66, cols: 82, rows: 47 }, (px) => (px + CELL_W / 2 > LEFT ? 0 : clamp01((LEFT - px) / 30)), seeded(4))
+  const defs =
+    poolGradient('pool', 760, 200, 900, false) +
+    `<clipPath id="jag"><path d="${patch}"/></clipPath>` +
+    '<linearGradient id="round"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".16" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>' +
+    '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+    `<mask id="under"><rect x="${LEFT}" y="${BASE}" width="1400" height="84" fill="url(#fade)"/></mask>`
+  const markup =
+    `<defs>${defs}</defs>${groundMarkup('pool')}` +
+    '<g class="day" mask="url(#under)"><use href="#bytes" fill="#2b1500"/></g>' +
+    `<g class="years" fill="currentColor">${years}</g>${spines}` +
+    undecodedMarkup('jag', TOP, BASE - TOP)
+  return { markup, spots }
+}
+
+const LABEL = 'Every post as a book spine, newest first'
+
+export async function Shelf({ posts }: { posts: PostCover[] }) {
+  const { markup, spots } = shelfDrawing(posts)
+  return (
+    <SoftLinks className='shelf'>
+      <LiveDrawing
+        html={`<svg viewBox="0 ${TOP} 1440 ${HEIGHT}" role="group" aria-label="${LABEL}"><defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}</svg>`}
+      />
+      <FlatPicture night='shelf-night' day='shelf-day' box={SHELF_BOX} spots={spots} label={LABEL} />
+    </SoftLinks>
+  )
+}

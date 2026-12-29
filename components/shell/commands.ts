@@ -70,7 +70,7 @@ const FILES: Record<string, string> = {
   'friends.md':
     'Shu Ding    https://shud.in/\nForeseaz    https://www.foreseaz.com/\nJustZht     https://www.justzht.com/\nYiming      https://yiming.dev/\nBojie Li    https://01.me/\nYocson      https://www.yocson.com/',
   'colophon.md':
-    'Memory Dump theme designed and built with Claude. Light mode uses Flexoki by Steph Ango.\nAll content licensed under CC BY-NC-ND 4.0 unless specified otherwise.\nMade with ❤️ by Linghao Zhang since 2016.',
+    'Theseus theme designed and built with Claude. Colors start from Flexoki by Steph Ango.\nAll content licensed under CC BY-NC-ND 4.0 unless specified otherwise.\nMade with ❤️ by Linghao Zhang since 2016.',
   'readme.md': 'Synthesist in the Shell. A memory dump since 2016.\nTry `ls`, `ls experiments`, `grep memory`, or `dive`.',
 }
 

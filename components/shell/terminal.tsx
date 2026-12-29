@@ -144,11 +144,11 @@ export function Terminal({ posts, projects }: { posts: ShellPost[]; projects: Sh
       aria-hidden={!open}
       className={cn(
         'fixed inset-x-0 top-0 z-[55] transition-transform duration-300 ease-out',
-        open ? 'translate-y-0' : '-translate-y-[105%] pointer-events-none'
+        open ? 'translate-y-0 shadow-[0_24px_60px_rgba(0,0,0,0.55)]' : '-translate-y-[105%] pointer-events-none'
       )}
     >
       <div
-        className='mx-auto max-w-[1280px] h-[72vh] sm:h-[58vh] flex flex-col font-mono text-[13px] sm:text-sm leading-relaxed border-x border-b border-rurikon-accent shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-md'
+        className='mx-auto max-w-[1280px] h-[72vh] sm:h-[58vh] flex flex-col font-mono text-[13px] sm:text-sm leading-relaxed border-x border-b border-rurikon-accent backdrop-blur-md'
         style={{ background: 'color-mix(in srgb, var(--background) 94%, transparent)' }}
         onClick={() => inputRef.current?.focus()}
       >

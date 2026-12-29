@@ -4,7 +4,7 @@ export function ViewTransition({
   children: React.ReactNode 
 }) {
   return (
-    <div style={{ viewTransitionName: 'crossfade' }}>
+    <div className='flex-1' style={{ viewTransitionName: 'crossfade' }}>
       {children}
     </div>
   )

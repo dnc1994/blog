@@ -4,6 +4,7 @@ import path from 'path'
 export type PostWithTags = {
   slug: string
   title: string
+  description?: string
   date: string
   tags: string[]
   section: 'posts' | 'misc'
@@ -51,6 +52,7 @@ export async function getArticlesFromSection(
           posts.push({
             slug: file.replace(/\.mdx$/, ''),
             title: module.metadata.title || 'Untitled',
+            description: module.metadata.description,
             date: module.metadata.date || '-',
             tags: module.metadata.tags || [],
             section,

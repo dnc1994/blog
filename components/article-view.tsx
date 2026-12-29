@@ -1,0 +1,132 @@
+import type { CSSProperties, ReactNode } from 'react'
+import Link from 'next/link'
+import cn from 'clsx'
+import { ART_BOX, articleArtSrc, pageInk, titleSize } from '@/components/article-art'
+import { CoverArtDefs } from '@/components/cover-art-defs'
+import { DecodeText } from '@/components/decode'
+import { FlatCover } from '@/components/flat-cover'
+import Navbar from '@/components/navbar'
+import { Toc } from '@/components/toc'
+import { coverFor } from '@/components/book-cover'
+import type { Heading } from '@/lib/article'
+import type { PostCover } from '@/lib/covers'
+import { toHex } from '@/lib/dump'
+
+const LANGUAGES: Record<string, string> = { en: 'English', zh: '中文' }
+
+function Neighbour({ post, label }: { post: PostCover; label: string }) {
+  return (
+    <Link href={post.href} className='neighbour' style={{ background: post.bg, color: post.ink }} draggable={false}>
+      <span className='lift'>
+        <FlatCover cover={post} foot={false} />
+      </span>
+      <span>
+        <span>{label}</span>
+        <strong lang={post.zh ? 'zh-Hans' : undefined}>{post.title}</strong>
+      </span>
+    </Link>
+  )
+}
+
+/** An article laid out as an opened book: cover art left, title page right, text below. */
+export function ArticleView({
+  slug,
+  coverSlug = slug,
+  metadata,
+  readingTime,
+  headings,
+  languages = [],
+  older,
+  newer,
+  children,
+}: {
+  slug: string
+  /** The post whose cover to use: a translation shares its original's. */
+  coverSlug?: string
+  metadata: { title: string; description?: string; date?: string; tags?: string[]; chinese?: boolean }
+  readingTime: number
+  headings: Heading[]
+  /** All versions of a translated article, this one included. */
+  languages?: { slug: string; href: string; language?: string }[]
+  older?: PostCover
+  newer?: PostCover
+  children: ReactNode
+}) {
+  const { title, description, date, tags = [], chinese } = metadata
+  const { palette } = coverFor(coverSlug, title)
+  const lang = chinese ? 'zh-Hans' : 'en'
+  const neighbours = [older, newer].flatMap((p) => p ?? [])
+
+  return (
+    <>
+      <CoverArtDefs posts={neighbours} />
+      <header
+        className='spread'
+        style={
+          {
+            '--bg': palette.bg,
+            '--ink': palette.ink,
+            '--accent': palette.accent,
+            '--page-ink': pageInk(palette),
+            '--size': titleSize(title, 570, 290, 112),
+            '--size-s': titleSize(title, 345, 250, 74),
+          } as CSSProperties
+        }
+      >
+        <Navbar />
+        <div className='spread-art'>
+          <picture>
+            <source media='(max-width: 719px)' srcSet={articleArtSrc(coverSlug, '-small')} />
+            <img src={articleArtSrc(coverSlug)} width={ART_BOX.width} height={ART_BOX.height} alt='' fetchPriority='high' decoding='async' draggable={false} />
+          </picture>
+        </div>
+        <div className='spread-page'>
+          <h1 lang={lang}>
+            <DecodeText text={title} delay={80} duration={600 + title.length * 10} hover />
+          </h1>
+          <p aria-hidden='true' className='spread-hex'>{toHex(title, 24)}</p>
+          {description && <p lang={lang} className='spread-lead'>{description}</p>}
+          <div className='spread-meta'>
+            <div>
+              {[date && 'Linghao Zhang', date, `${readingTime} min read`].filter(Boolean).join(', ')}
+              <br />
+              {tags.map((tag, i) => (
+                <span key={tag}>
+                  {i > 0 && ', '}
+                  <Link href={`/posts?tag=${encodeURIComponent(tag)}`} className='ul'>{tag}</Link>
+                </span>
+              ))}
+            </div>
+            {languages.length > 1 && (
+              <div className='shrink-0'>
+                {languages.map((v, i) => {
+                  const name = LANGUAGES[v.language ?? 'en'] ?? v.language
+                  return (
+                    <span key={v.slug}>
+                      {i > 0 && ' / '}
+                      {v.slug === slug ? <span aria-current='page'>{name}</span> : <Link href={v.href} className='ul'>{name}</Link>}
+                    </span>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className='reading gutter'>
+        <Toc headings={headings} />
+        <article lang={lang} className={cn('prose', chinese && 'text-justify font-zh')}>
+          {children}
+        </article>
+      </main>
+
+      {neighbours.length > 0 && (
+        <nav aria-label='More posts' className='neighbours'>
+          {older && <Neighbour post={older} label='Previous post' />}
+          {newer && <Neighbour post={newer} label='Next post' />}
+        </nav>
+      )}
+    </>
+  )
+}
