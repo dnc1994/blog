@@ -576,23 +576,41 @@ html.theme-light .flat { background-image: var(--day); }
   .title-list strong { font-size: 20px; }
 }
 
-/* ---------- terminal: colophon and footer, the same in both themes ---------- */
+/* ---------- terminal: colophon and footer ---------- */
 
+/* Teal phosphor at night; by day ink on the header's mustard */
 .terminal {
+  --tm-ground: #050707;
+  --tm-scan: rgba(255, 255, 255, 0.028);
+  --tm-text: #6E8F89;
+  --tm-strong: #8FB3AC;
+  --tm-rule: #1C2B29;
+  --tm-underline: #2A4A46;
+  --tm-ghost: #3E5C57;
   --color-rurikon-accent: #3AA99F;
-  background: #050707 repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px);
-  color: #6E8F89;
+  background: var(--tm-ground) repeating-linear-gradient(0deg, var(--tm-scan) 0 1px, transparent 1px 3px);
+  color: var(--tm-text);
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.6;
 }
+html.theme-light .terminal {
+  --tm-ground: var(--hero);
+  --tm-scan: rgba(122, 82, 0, 0.1);
+  --tm-text: #3F2C00;
+  --tm-strong: #100F0F;
+  --tm-rule: rgba(63, 44, 0, 0.3);
+  --tm-underline: rgba(63, 44, 0, 0.5);
+  --tm-ghost: #7A5600;
+  --color-rurikon-accent: #8A1F11;
+}
 .colophon { padding-block: 34px 26px; line-height: 1.7; }
-.colophon p + p { color: #8FB3AC; }
-.colophon-link { text-decoration: underline; text-decoration-color: #2A4A46; text-decoration-thickness: 2px; text-underline-offset: 4px; transition: color 0.2s; }
-.colophon-link:hover, .footer-link:hover { color: #3AA99F; }
+.colophon p + p { color: var(--tm-strong); }
+.colophon-link { text-decoration: underline; text-decoration-color: var(--tm-underline); text-decoration-thickness: 2px; text-underline-offset: 4px; transition: color 0.2s; }
+.colophon-link:hover, .footer-link:hover { color: var(--color-rurikon-accent); }
 /* A colour, not opacity: a layer of its own would show through full-screen pages */
-.footer-exit { color: #3E5C57; }
-.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; padding: 24px 0 38px; border-top: 1px solid #1C2B29; }
+.footer-exit { color: var(--tm-ghost); }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; padding: 24px 0 38px; border-top: 1px solid var(--tm-rule); }
 
 /* ---------- motion ---------- */
 

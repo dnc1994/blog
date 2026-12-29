@@ -60,11 +60,11 @@ All sections share one heading (`section-head.tsx`): big title left, link right.
 
 ## Terminal
 
-The footer, colophon and hidden shell are the terminal. Footer and colophon stay black with scanlines in both themes.
+The footer, colophon and hidden shell are the terminal. Footer and colophon have scanlines in both themes: teal on black at night, ink on the header's mustard by day.
 
 ## Motion
 
-The night header clears once on load; by day the books are set down. Covers lift on hover, and titles decode on load or hover. All of it stops under `prefers-reduced-motion`.
+The night header clears once on load; by day the books are set down. Covers lift on hover, and titles on the home page and on posts decode once on load, never on hover, so they can be read and copied. All of it stops under `prefers-reduced-motion`.
 
 ## Don't
 

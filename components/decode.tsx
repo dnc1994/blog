@@ -22,24 +22,24 @@ const matches = (query: string) => typeof window !== 'undefined' && window.match
 const prefersReducedMotion = () => matches('(prefers-reduced-motion: reduce)')
 
 type Options = {
-  /** ms before the first decode on mount; null = don't autoplay */
-  delay?: number | null
+  /** ms before it plays on mount */
+  delay?: number
   /** total ms for a full decode */
   duration?: number
-  /** autoplay on phones too; for text that appears after the page has loaded */
+  /** play on phones too; for text that appears after the page has loaded */
   touch?: boolean
 }
 
 /**
- * Returns the string to display while it "decodes" from noise, plus a
- * `replay` function. Server render and first client render show the real
+ * Returns the string to display while it "decodes" from noise, once, on mount.
+ * Server render and first client render show the real
  * text, so markup is identical and crawlers see real content.
  */
 export function useDecode(text: string, { delay = 0, duration = 700, touch = false }: Options = {}) {
   const chars = useRef(Array.from(text))
   const [display, setDisplay] = useState(text)
   const [progress, setProgress] = useState(1)
-  const [pending, setPending] = useState(delay !== null)
+  const [pending, setPending] = useState(true)
   const frame = useRef<number | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -55,8 +55,7 @@ export function useDecode(text: string, { delay = 0, duration = 700, touch = fal
     timer.current = null
   }
 
-  const replay = useCallback(() => {
-    if (prefersReducedMotion()) return
+  const play = useCallback(() => {
     stop()
     const start = performance.now()
     let last = 0
@@ -78,7 +77,6 @@ export function useDecode(text: string, { delay = 0, duration = 700, touch = fal
   }, [text, duration])
 
   useEffect(() => {
-    if (delay === null) return
     // Phones show the text at once (globals.css): scripts arrive too late there to hide it first
     if (prefersReducedMotion() || (!touch && matches('(hover: none)'))) {
       setPending(false)
@@ -88,42 +86,41 @@ export function useDecode(text: string, { delay = 0, duration = 700, touch = fal
     setDisplay(scramble(chars.current, 0))
     setProgress(0)
     setPending(false)
-    timer.current = setTimeout(replay, delay)
+    timer.current = setTimeout(play, delay)
     return stop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return { display, progress, pending, replay }
+  return { display, progress, pending }
 }
 
 /**
- * Text that decodes from noise on mount, and again on hover if `hover`. The
- * noise is laid over the real text, which keeps its place, so lines never move.
+ * Text that decodes from noise once, on mount. Never again: a title that
+ * scrambles under the pointer can't be read or copied. The noise is laid over
+ * the real text, which keeps its place, so lines never move.
  */
 export function DecodeText({
   text,
   delay = 0,
   duration,
-  hover = false,
   touch,
   className = 'inline-block',
 }: {
   text: string
-  /** ms before it plays on mount; null to only play on hover */
-  delay?: number | null
+  /** ms before it plays on mount */
+  delay?: number
   duration?: number
-  hover?: boolean
   touch?: boolean
   /** Replaces the default `inline-block` */
   className?: string
 }) {
-  const { display, progress, pending, replay } = useDecode(text, { delay, duration, touch })
+  const { display, progress, pending } = useDecode(text, { delay, duration, touch })
   const busy = progress < 1
   return (
-    <span className={cn('relative', className)} onMouseEnter={hover && !busy ? replay : undefined}>
+    <span className={cn('relative', className)}>
       <span className={cn(pending && 'decode-pending', busy && 'text-transparent')}>{text}</span>
       {busy && (
-        <span aria-hidden='true' className='absolute inset-0 overflow-hidden'>
+        <span aria-hidden='true' className='pointer-events-none absolute inset-0 select-none overflow-hidden'>
           {display}
         </span>
       )}
