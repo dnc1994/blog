@@ -1,8 +1,10 @@
 import { Suspense } from 'react'
-import { CoverArtDefs } from '@/components/cover-art-defs'
+import { coverArtMarkup } from '@/components/cover-art-defs'
+import { CoverArtFile } from '@/components/live-drawing'
 import { PageHeader } from '@/components/page-header'
 import { Shelf } from '@/components/shelf'
 import { getCovers } from '@/lib/covers'
+import { versioned } from '@/lib/versioned'
 import { PostsClient, PostsView } from './posts-client'
 
 export const metadata = {
@@ -19,12 +21,12 @@ export default async function Page() {
 
   return (
     <>
-      <CoverArtDefs posts={posts} />
       <PageHeader
         title='Posts'
         note={`${posts.length} posts since ${since}, every one a book. The thicker the spine, the longer the read.`}
         stage={<Shelf posts={posts} />}
       />
+      <CoverArtFile src={versioned('/pictures/live/covers.txt', await coverArtMarkup(posts))} />
       <main className='section recent posts'>
         {/* The unfiltered list is in the HTML, so it can be read without JS. */}
         <Suspense fallback={<PostsView posts={posts} tags={tags} />}>

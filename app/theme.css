@@ -355,6 +355,8 @@ html.theme-light .flat-ground { background-image: var(--day); }
 }
 @media (width < 720px) {
   .row { column-gap: 18px; }
+  /* Posts lists every post: rows off the screen aren't laid out until they come near */
+  .posts .row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
   .row-title { font-size: 21px; }
   .row-title[data-poster] { font-size: 26px; }
   .row[data-compact] .row-title { font-size: 19px; }

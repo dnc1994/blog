@@ -23,11 +23,18 @@ const sansItalic = localFont({
   preload: false,
   variable: '--sans-italic',
 })
+// Basic characters only, without ligatures: a third of the size. Rebuild command in docs/visual-style.md
 const mono = localFont({
-  src: './_fonts/JetBrainsMonoVariable.woff2',
+  src: './_fonts/JetBrainsMonoBasic.woff2',
   weight: '100 800',
   preload: true,
   variable: '--mono',
+})
+const monoCode = localFont({
+  src: './_fonts/JetBrainsMonoVariable.woff2',
+  weight: '100 800',
+  preload: false,
+  variable: '--mono-code',
 })
 // Only the characters used in titles; see scripts/title-font.mjs
 const titleCjk = localFont({
@@ -90,6 +97,7 @@ export default function RootLayout({
         sans.variable,
         sansItalic.variable,
         mono.variable,
+        monoCode.variable,
         titleCjk.variable,
         'overflow-x-hidden touch-manipulation'
       )}

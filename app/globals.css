@@ -158,7 +158,7 @@ pre code {
 }
 
 code {
-  font-family: var(--mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+  font-family: var(--mono-code), ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, 'Liberation Mono', 'Courier New', monospace;
   padding: 0.15em 0.2em;
   --shiki-token-comment: #6E8F89;

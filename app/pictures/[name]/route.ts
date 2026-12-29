@@ -16,7 +16,7 @@ export const dynamicParams = false
 const SIZES = {
   '.webp': { pixels: 2160, quality: 74, format: 'webp' },
   '-small.webp': { pixels: 1880, quality: 50, format: 'webp' },
-  '-small.avif': { pixels: 1880, quality: 30, format: 'avif' },
+  '-small.avif': { pixels: 1880, quality: 27, format: 'avif' },
 } as const
 
 type Theme = 'night' | 'day'

@@ -45,7 +45,7 @@ Keep text at 4.5:1 or better.
 ## Type
 
 - **Schibsted Grotesk** for everything. Titles are weight 800, set tight (`-0.035em` to `-0.045em`).
-- **JetBrains Mono** for bytes, addresses, dates in lists, code and the terminal.
+- **JetBrains Mono** for bytes, addresses, dates in lists, code and the terminal. Every page loads `JetBrainsMonoBasic.woff2` (basic characters, no ligatures); only code gets the full file. To rebuild the basic one: `python3 -m fontTools.subset app/_fonts/JetBrainsMonoVariable.woff2 --unicodes=U+20-7E,U+A0,U+A9,U+B7,U+D7,U+2013,U+2014,U+2018-201D,U+2022,U+2026,U+2191,U+2193,U+2212 --layout-features=kern,mark --flavor=woff2`.
 - **Noto Sans SC** at 700 to 900 for Chinese in titles, through `--font-title`. The file only has the characters titles use. After adding a post with a Chinese title, the build says if any are missing; rebuild with `npm run fonts:cjk` (see `scripts/title-font.mjs`). Chinese body text uses system fonts.
 
 ## Pages
