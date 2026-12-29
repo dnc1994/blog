@@ -18,13 +18,13 @@ function isActive(pathname: string, href: string) {
 
 /**
  * Sits on top of whatever header the page draws, and takes its text colour.
- * Its links load on hover or tap only: the home page and /posts are heavy to fetch from every page.
+ * Its pages load ahead, so a tap opens them at once.
  */
 export default function Navbar() {
   const pathname = usePathname()
   return (
     <div className='nav gutter'>
-      <Link href='/' prefetch={false} className='nav-brand' draggable={false} aria-label='linghao.io'>
+      <Link href='/' className='nav-brand' draggable={false} aria-label='linghao.io'>
         <span aria-hidden='true' className='nav-dot' />
         <span className='nav-name'>linghao.io</span>
       </Link>
@@ -35,7 +35,7 @@ export default function Navbar() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  prefetch={false}
+                 
                   draggable={false}
                   aria-current={isActive(pathname, item.href) ? 'page' : undefined}
                   className='nav-link'

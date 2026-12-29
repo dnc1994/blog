@@ -1,9 +1,11 @@
+import { versioned } from '@/lib/versioned'
 import { CELL_H, CELL_W, bytePatch, clamp01, seeded } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import type { PostCover } from '@/lib/covers'
 import { TRACKING, textWidth } from '@/lib/title-metrics'
 import { byteDefsMarkup, groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
 import { FlatPicture, type Spot } from './flat-picture'
+import { headerPicture, LoadEarly } from './header-picture'
 import { LiveDrawing } from './live-drawing'
 import { SoftLinks } from './soft-links'
 
@@ -87,16 +89,21 @@ export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[
   return { markup, spots }
 }
 
+const VIEW = `0 ${TOP} 1440 ${HEIGHT}`
 const LABEL = 'Every post as a book spine, newest first'
 
+/** The drawing for computers, served as a file of its own (app/pictures/live). */
+export const shelfLive = async (posts: PostCover[]) =>
+  `<svg viewBox="${VIEW}" role="group" aria-label="${LABEL}"><defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${shelfDrawing(posts).markup}</svg>`
+
 export async function Shelf({ posts }: { posts: PostCover[] }) {
-  const { markup, spots } = shelfDrawing(posts)
+  const live = await shelfLive(posts)
+  const picture = headerPicture('shelf', live)
   return (
     <SoftLinks className='shelf'>
-      <LiveDrawing
-        html={`<svg viewBox="0 ${TOP} 1440 ${HEIGHT}" role="group" aria-label="${LABEL}"><defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}</svg>`}
-      />
-      <FlatPicture night='shelf-night' day='shelf-day' box={SHELF_BOX} spots={spots} label={LABEL} />
+      <LiveDrawing src={versioned('/pictures/live/shelf.txt', live)} viewBox={VIEW} />
+      <LoadEarly picture={picture} />
+      <FlatPicture picture={picture} box={SHELF_BOX} spots={shelfDrawing(posts).spots} label={LABEL} />
     </SoftLinks>
   )
 }

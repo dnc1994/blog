@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { byKind } from '@/app/experiments/data'
-import { FEATURED_POSTS } from '@/app/featured'
+import { pinnedPosts } from '@/app/featured'
 import { PODCASTS } from '@/app/home-data'
 import { Cassette } from '@/components/cassette'
 import { Colophon } from '@/components/colophon'
@@ -21,8 +21,7 @@ export const metadata = {
 
 export default async function HomePage() {
   const posts = await getCovers()
-  // Only the hand-picked posts, in order. Drafts and unknown slugs drop out.
-  const pinned = FEATURED_POSTS.flatMap((slug) => posts.find((p) => p.slug === slug) ?? [])
+  const pinned = pinnedPosts(posts)
   // Stories have their own section below.
   const recent = posts.filter((p) => !isFiction(p)).slice(0, 8)
   const stories = posts.filter(isFiction)
@@ -39,7 +38,7 @@ export default async function HomePage() {
         </h1>
         <div className='home-intro gutter'>
           <p>Hey, I’m Linghao. My mission is to synthesize knowledge and share it freely with all.</p>
-          <Link href='/posts?view=books' className='ul' draggable={false}>
+          <Link href='/posts?view=books' prefetch={false} className='ul' draggable={false}>
             See every post as a book
           </Link>
         </div>
