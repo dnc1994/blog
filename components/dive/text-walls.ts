@@ -1,6 +1,6 @@
 // Canvas textures that turn real sentences from the posts into geometry:
-// walls of text for the shaft and the plunge tunnel, and the ring of words
-// that orbits each node. Everything is drawn once; motion is a texture offset.
+// walls of text for the shaft and the plunge tunnel. Everything is drawn once;
+// motion is a texture offset.
 
 type Three = typeof import('three')
 
@@ -50,30 +50,6 @@ export function wallTexture(
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping
-  tex.anisotropy = 4
-  return tex
-}
-
-/** One sentence repeated around a band, for the ring orbiting a node. */
-export function ringTexture(THREE: Three, text: string, color: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 48
-  const ctx = canvas.getContext('2d')!
-  ctx.font = `500 27px ${fontStack('--mono', 'ui-monospace, monospace')}`
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = color
-  const unit = text + '  ·  '
-  const w = ctx.measureText(unit).width || 1
-  // squeeze a whole number of repeats around the band so the seam is clean
-  const repeats = Math.max(1, Math.round(1024 / w))
-  ctx.save()
-  ctx.scale(1024 / (w * repeats), 1)
-  for (let i = 0; i < repeats; i++) ctx.fillText(unit, i * w, 25)
-  ctx.restore()
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.wrapS = THREE.RepeatWrapping
   tex.anisotropy = 4
   return tex
 }

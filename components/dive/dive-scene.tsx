@@ -3,11 +3,12 @@
 import { useEffect, useRef } from 'react'
 import type * as T from 'three'
 import type { DiveMap } from '@/lib/dive-map'
-import { splitTitle } from '@/components/book-cover'
+import { contrast } from '@/lib/contrast'
 import type { DiveAudio } from './dive-audio'
 import { createGlyphRain, cylinderColumns, glyphAtlas, ringColumns } from './glyph-rain'
 import { CRTShader } from './crt-pass'
-import { ringTexture, wallTexture, type WallLine } from './text-walls'
+import { byteTexture, coverTexture, loadFonts, titleTexture } from './book-face'
+import { wallTexture, type WallLine } from './text-walls'
 
 export type Hover = { index: number; x: number; y: number } | null
 export type Phase = 'loading' | 'ready' | 'boot' | 'descent' | 'explore' | 'diving' | 'tunnel'
@@ -74,167 +75,13 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x 
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3)
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
-function glowTexture(THREE: typeof import('three')) {
-  const size = 128
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.16, 'rgba(255,255,255,0.9)')
-  g.addColorStop(0.34, 'rgba(255,255,255,0.28)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, size, size)
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
-
-function titleTexture(THREE: typeof import('three'), text: string, color: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 96
-  const ctx = canvas.getContext('2d')!
-  ctx.font = '500 52px "Space Grotesk", "Inter", system-ui, sans-serif'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = color
-  let label = text
-  while (ctx.measureText(label).width > 980 && label.length > 4) label = label.slice(0, -2)
-  if (label !== text) label = label.trimEnd() + '…'
-  ctx.fillText(label, 20, 50)
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return { tex, aspect: Math.min(1, (ctx.measureText(label).width + 40) / 1024) }
-}
-
-
-// Draw a post's book cover onto a canvas. The artwork is the same SVG the
-// /posts book view uses, read from hidden <svg data-cover> elements that
-// dive-experience renders; typography is a canvas approximation of the CSS.
-function coverTexture(THREE: typeof import('three'), slug: string, title: string, year: string) {
-  const W = 320, H = 480
-  const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
-  const ctx = canvas.getContext('2d')!
-  const svg = document.querySelector<SVGSVGElement>(`svg[data-cover="${CSS.escape(slug)}"]`)
-  const bg = svg?.dataset.bg ?? '#161514'
-  const ink = svg?.dataset.ink ?? '#F2F0E5'
-  const accent = svg?.dataset.accent ?? '#D0A215'
-  const layout = svg?.dataset.layout ?? 'framed'
-  const css = getComputedStyle(document.body)
-  const display = css.getPropertyValue('--sans').trim() || 'system-ui'
-  const sans = css.getPropertyValue('--sans').trim() || 'system-ui'
-  const mono = css.getPropertyValue('--mono').trim() || 'monospace'
-  const pad = W * 0.07
-
-  // where the art and the title go, per layout
-  const art =
-    layout === 'bleed' ? { x: 0, y: 0, s: W } : layout === 'inset' ? { x: W * 0.11, y: W * 0.08, s: W * 0.78 } : { x: pad, y: H - 44 - W * 0.86, s: W * 0.86 }
-  const text = layout === 'framed' ? { y: pad, h: art.y - pad - 6 } : { y: art.y + art.s + W * 0.06, h: H - 44 - (art.y + art.s + W * 0.06) }
-
-  const wrap = (s: string, max: number) => {
-    const units = /[㐀-鿿぀-ヿ]/.test(s) ? Array.from(s) : s.split(' ')
-    const join = units.length && units[0].length === 1 && /[㐀-鿿぀-ヿ]/.test(s) ? '' : ' '
-    const lines: string[] = []
-    let cur = ''
-    for (const u of units) {
-      const next = cur ? cur + join + u : u
-      if (cur && ctx.measureText(next).width > max) {
-        lines.push(cur)
-        cur = u
-      } else cur = next
-    }
-    if (cur) lines.push(cur)
-    return lines
-  }
-
-  const paint = (image?: HTMLImageElement) => {
-    ctx.fillStyle = bg
-    ctx.fillRect(0, 0, W, H)
-    if (image) {
-      const inner = layout === 'framed' ? art.s * 0.9 : art.s
-      const off = (art.s - inner) / 2
-      ctx.drawImage(image, art.x + off, art.y + off, inner, inner)
-    }
-    if (layout === 'framed') {
-      ctx.strokeStyle = ink
-      ctx.lineWidth = 1.5
-      ctx.strokeRect(art.x, art.y, art.s, art.s)
-    }
-    const { label, main, sub } = splitTitle(title)
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(0, text.y - 2, W, text.h + 2)
-    ctx.clip()
-    ctx.fillStyle = ink
-    ctx.textBaseline = 'top'
-    let y = text.y
-    if (label) {
-      ctx.font = `italic 400 22px ${sans}`
-      ctx.fillText(label, pad, y)
-      y += 26
-    }
-    const weight = Array.from(main).reduce((n, c) => n + (/[㐀-鿿぀-ヿ]/.test(c) ? 2 : 1), 0)
-    const size = (weight <= 12 ? 11.5 : weight <= 22 ? 9.6 : weight <= 34 ? 8.2 : 7) * (W / 100)
-    ctx.font = `700 ${size}px ${display}, ${sans}`
-    for (const l of wrap(main.toUpperCase(), W - pad * 2)) {
-      ctx.fillText(l, pad, y)
-      y += size * 1.06
-    }
-    if (sub) {
-      ctx.font = `italic 400 22px ${sans}`
-      y += 4
-      for (const l of wrap(sub, W - pad * 2).slice(0, 3)) {
-        ctx.fillText(l, pad, y)
-        y += 25
-      }
-    }
-    ctx.restore()
-    ctx.font = `700 9px ${mono}`
-    ctx.textBaseline = 'alphabetic'
-    ctx.fillStyle = ink
-    ctx.fillText(`LINGHAO ZHANG · ${year}`, pad, H - 18)
-  }
-
-  paint()
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 4
-  if (svg) {
-    const clone = svg.cloneNode(true) as SVGSVGElement
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-    clone.setAttribute('width', '400')
-    clone.setAttribute('height', '400')
-    const markup = new XMLSerializer()
-      .serializeToString(clone)
-      .replace(/var\(--ink\)/g, ink)
-      .replace(/var\(--accent\)/g, accent)
-      .replace(/var\(--bg\)/g, bg)
-    const image = new Image()
-    image.onload = () => {
-      paint(image)
-      tex.needsUpdate = true
-    }
-    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup)
-  }
-  return { tex, bg }
-}
-
-function labelTexture(THREE: typeof import('three'), text: string, color: string, px: number, font: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')!
-  ctx.font = `700 ${px}px ${font}`
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = color
-  ctx.fillText(text, 8, 66)
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
+// One colour for everything that isn't a book
+const LINE = '#3AA99F'
+const PAPER = '#E8F4F1'
+// three writes a clear colour into the composer unconverted, so anything but black comes out as grey
+const GROUND = 0x000000
+// Books, and the lettering among them, are drawn on their own layer, past the bloom and the lens
+const BOOKS = 1
 
 export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFocus, onYear, onReady, onFail }: Props) {
   const mount = useRef<HTMLDivElement>(null)
@@ -259,7 +106,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         import('three/examples/jsm/postprocessing/OutputPass.js'),
       ])
       // make sure canvas text uses the real fonts
-      await document.fonts?.ready
+      await loadFonts(map.nodes.map((n) => n.title).join('') + map.groups.map((g) => g.label).join('') + '0123456789')
       if (disposed || !mount.current) return
 
       const el = mount.current
@@ -271,14 +118,15 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.5 : 2))
       renderer.setSize(el.clientWidth, el.clientHeight)
-      renderer.setClearColor(0x030505, 1)
+      renderer.setClearColor(GROUND, 1)
       el.appendChild(renderer.domElement)
       renderer.domElement.style.display = 'block'
       renderer.domElement.style.touchAction = 'none'
       renderer.domElement.style.cursor = 'grab'
 
       const scene = new THREE.Scene()
-      const fog = new THREE.FogExp2(0x030505, 0.006)
+      // black, because fog on the additive lines would otherwise add up to grey
+      const fog = new THREE.FogExp2(GROUND, 0.006)
       scene.fog = fog
 
       const camera = new THREE.PerspectiveCamera(55, el.clientWidth / el.clientHeight, 0.1, 900)
@@ -301,15 +149,26 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       const U = crt.uniforms as Record<string, { value: number }>
       U.uBlack.value = 0.35
 
-      const tex = glowTexture(THREE)
+      const booksTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 2 : 4 })
+      const sizeBooks = () => {
+        const s = renderer.getDrawingBufferSize(new THREE.Vector2())
+        booksTarget.setSize(s.x, s.y)
+      }
+      sizeBooks()
+      crt.uniforms.tBooks.value = booksTarget.texture
+      const renderBooks = () => {
+        camera.layers.set(BOOKS)
+        renderer.setRenderTarget(booksTarget)
+        renderer.setClearColor(0x000000, 0)
+        renderer.clear()
+        renderer.render(scene, camera)
+        renderer.setRenderTarget(null)
+        renderer.setClearColor(GROUND, 1)
+        camera.layers.set(0)
+      }
+
       const atlas = glyphAtlas(THREE)
-      const groupColor = new Map(map.groups.map((g) => [g.id, new THREE.Color(g.color)]))
-      const disposables: { dispose: () => void }[] = [tex, atlas]
-      const tint = (group: string, white: number) =>
-        '#' + (groupColor.get(group) ?? new THREE.Color('#3AA99F')).clone().lerp(new THREE.Color('#ffffff'), white).getHexString()
-      const css = getComputedStyle(document.body)
-      const displayFont = css.getPropertyValue('--sans').trim() || 'system-ui'
-      const monoFont = css.getPropertyValue('--mono').trim() || 'monospace'
+      const disposables: { dispose: () => void }[] = [atlas, booksTarget]
 
       // ---------- the stacks ----------
       const yearOf = (i: number) => Number(map.nodes[i].date.slice(0, 4)) || 0
@@ -341,81 +200,84 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       disposables.push(bookGeo)
       const ECHOES = small ? 3 : 5
       const trails: T.Texture[] = []
-      const cornerPos: number[] = []
-      const cornerCol: number[] = []
+      const COVER_PX = small ? 320 : 400
+      // four strips of bytes running back in time from a book's edges, fading out
+      const beamGeo = new THREE.BufferGeometry()
+      {
+        const pos: number[] = [], uv: number[] = [], col: number[] = [], index: number[] = []
+        const len = GAP * 1.7, w = 0.5
+        const [hx, hy] = [BOOK_W / 2, BOOK_H / 2]
+        const strips = [[-hx, hy, -hx + w, hy], [hx, hy, hx, hy - w], [hx, -hy, hx - w, -hy], [-hx, -hy, -hx, -hy + w]]
+        strips.forEach(([x0, y0, x1, y1], k) => {
+          pos.push(x0, y0, 0, x1, y1, 0, x0, y0, -len, x1, y1, -len)
+          const shift = k * 0.27
+          uv.push(shift, 1, shift, 0, shift + 1.5, 1, shift + 1.5, 0)
+          col.push(1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0)
+          index.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 1, k * 4 + 3, k * 4 + 2)
+        })
+        beamGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+        beamGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+        beamGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+        beamGeo.setIndex(index)
+      }
       const books = map.nodes.map((n, i) => {
-        const { tex: cover, bg } = coverTexture(THREE, n.slug, n.title, n.date.slice(0, 4))
+        const cover = coverTexture(THREE, n.cover, COVER_PX)
         disposables.push(cover)
         const mat = new THREE.MeshBasicMaterial({ map: cover, transparent: true })
-        mat.color.setScalar(0.6)
         const book = new THREE.Mesh(bookGeo, mat)
         book.position.copy(place[i])
         const echoes: T.Mesh[] = []
-        book.userData = { scale: 1, target: 1, light: 0.6, lightTo: 0.6, echoes }
+        book.userData = { scale: 1, target: 1, light: 1, lightTo: 1, echoes, cover }
+        book.layers.set(BOOKS)
         stacks.add(book)
 
-        // the same book at earlier and earlier moments, fading into the past
+        // the same boards at earlier and earlier moments, fading into the past
         for (let k = 1; k <= ECHOES; k++) {
           const echo = new THREE.Mesh(
             bookGeo,
-            new THREE.MeshBasicMaterial({ map: cover, transparent: true, opacity: 0.2 * (1 - k / (ECHOES + 1.5)), depthWrite: false })
+            new THREE.MeshBasicMaterial({ color: n.cover.bg, transparent: true, opacity: 0.26 * (1 - k / (ECHOES + 1)), depthWrite: false })
           )
           echo.position.copy(place[i])
           echo.position.z -= k * 1.15
           echo.userData.opacity = echo.material.opacity
+          echo.layers.set(BOOKS)
           echoes.push(echo)
           stacks.add(echo)
         }
 
-        // its outline, extruded along time
-        const c = new THREE.Color(bg).lerp(new THREE.Color(tint(n.group, 0.2)), 0.5)
-        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-          const x = place[i].x + (sx * BOOK_W) / 2, y = place[i].y + (sy * BOOK_H) / 2, z = place[i].z
-          cornerPos.push(x, y, z + GAP * 0.85, x, y, z, x, y, z, x, y, z - GAP * 1.9)
-          cornerCol.push(0, 0, 0, c.r, c.g, c.b, c.r, c.g, c.b, 0, 0, 0)
-        }
-
-        // and its opening line, written along the shelf it sits on
-        const line = ringTexture(THREE, n.lines[0] ?? n.title, tint(n.group, 0.5))
-        line.repeat.x = 2
-        trails.push(line)
-        disposables.push(line)
-        const len = GAP * 2.3
-        const strip = new THREE.Mesh(
-          new THREE.PlaneGeometry(len, (len * 48) / 1024 / 2),
-          new THREE.MeshBasicMaterial({ map: line, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        // and the bytes of its opening line, trailing off into the past
+        const bytes = byteTexture(THREE, n.lines[0] ?? n.title, i + 1)
+        trails.push(bytes)
+        disposables.push(bytes)
+        const beam = new THREE.Mesh(
+          beamGeo,
+          new THREE.MeshBasicMaterial({ map: bytes, color: LINE, vertexColors: true, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
         )
-        strip.rotation.set(-Math.PI / 2, 0, Math.PI / 2)
-        strip.position.set(place[i].x, place[i].y - BOOK_H / 2 - 0.06, place[i].z - GAP * 0.35)
-        stacks.add(strip)
+        beam.position.copy(place[i])
+        stacks.add(beam)
         return book
       })
-      const cornerGeo = new THREE.BufferGeometry()
-      cornerGeo.setAttribute('position', new THREE.Float32BufferAttribute(cornerPos, 3))
-      cornerGeo.setAttribute('color', new THREE.Float32BufferAttribute(cornerCol, 3))
-      stacks.add(new THREE.LineSegments(cornerGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })))
-
       // the lattice: shelves and uprights repeating in every direction
       const latPos: number[] = []
       const latCol: number[] = []
-      const seg = (a: [number, number, number], b: [number, number, number], c: T.Color, k: number) => {
+      const line = new THREE.Color(LINE)
+      const seg = (a: [number, number, number], b: [number, number, number], k: number) => {
         latPos.push(...a, ...b)
-        latCol.push(c.r * k, c.g * k, c.b * k, c.r * k, c.g * k, c.b * k)
+        latCol.push(line.r * k, line.g * k, line.b * k, line.r * k, line.g * k, line.b * k)
       }
-      const teal = new THREE.Color('#3AA99F')
       const span = 46
       for (let year = newestYear + 1; year >= oldestYear - 2; year--) {
         const z = wallZ(year)
         for (let r = -4; r <= 8; r++) {
           const real = r >= 0 && r < map.groups.length && year <= newestYear && year >= oldestYear
           const y = rowY(r) - BOOK_H / 2 - 0.12
-          seg([-span, y, z], [span, y, z], real ? groupColor.get(map.groups[r].id)! : teal, real ? 0.75 : 0.22)
+          seg([-span, y, z], [span, y, z], real ? 0.24 : 0.03)
         }
-        for (let k = -14; k <= 14; k++) seg([(k + 0.5) * COL, -32, z], [(k + 0.5) * COL, 32, z], teal, 0.16)
+        for (let k = -14; k <= 14; k++) seg([(k + 0.5) * COL, -32, z], [(k + 0.5) * COL, 32, z], 0.02)
       }
       for (let k = -14; k <= 14; k += 2) {
         for (let r = -4; r <= 8; r++) {
-          seg([(k + 0.5) * COL, rowY(r) - BOOK_H / 2 - 0.12, 24], [(k + 0.5) * COL, rowY(r) - BOOK_H / 2 - 0.12, zFar - 40], teal, 0.14)
+          seg([(k + 0.5) * COL, rowY(r) - BOOK_H / 2 - 0.12, 24], [(k + 0.5) * COL, rowY(r) - BOOK_H / 2 - 0.12, zFar - 40], 0.04)
         }
       }
       const latGeo = new THREE.BufferGeometry()
@@ -423,24 +285,35 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       latGeo.setAttribute('color', new THREE.Float32BufferAttribute(latCol, 3))
       stacks.add(new THREE.LineSegments(latGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })))
 
-      // signage: the year on every wall, the topic on every shelf
-      const topicTex = map.groups.map((g) => {
-        const t = labelTexture(THREE, g.label.toUpperCase(), tint(g.id, 0.25), 40, monoFont)
-        disposables.push(t)
-        return t
-      })
-      const sign = (t: T.Texture, x: number, y: number, z: number, w: number, opacity: number) => {
-        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }))
-        s.scale.set(w, w / 4, 1)
-        s.center.set(0, 0.5)
-        s.position.set(x, y, z)
-        stacks.add(s)
+      // signage: each shelf's topic on its lip, and the year standing behind its wall
+      const topicTex = new Map(map.groups.map((g) => [g.id, titleTexture(THREE, [g.label], PAPER, 64)]))
+      topicTex.forEach((t) => disposables.push(t.tex))
+      const lettering = ({ tex, w, h }: ReturnType<typeof titleTexture>, em: number, color = '#ffffff') => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w * em, h * em),
+          new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, depthWrite: false })
+        )
+        m.layers.set(BOOKS)
+        stacks.add(m)
+        return m
       }
+      const labels: T.Mesh[] = []
+      for (const [key, list] of shelf) {
+        const t = topicTex.get(key.split('|')[1])
+        if (!t) continue
+        const em = 0.52
+        const first = place[list[0]]
+        const label = lettering(t, em)
+        labels.push(label)
+        label.position.set(first.x - BOOK_W / 2 + (t.w * em) / 2, first.y - BOOK_H / 2 - 0.12 - (t.h * em) / 2, first.z)
+      }
+      const years: T.Mesh[] = []
       for (let year = newestYear; year >= oldestYear; year--) {
-        const t = labelTexture(THREE, String(year), '#DA702C', 104, displayFont)
-        disposables.push(t)
-        sign(t, -11.5, rowY(0) + 4.2, wallZ(year), 7, 0.95)
-        topicTex.forEach((tt, r) => sign(tt, -11.5, rowY(r) - 1.3, wallZ(year), 4.6, 0.6))
+        const t = titleTexture(THREE, [String(year)], '#ffffff', small ? 200 : 420)
+        disposables.push(t.tex)
+        const m = lettering(t, small ? 4.4 : 11, LINE)
+        m.position.set(0, small ? 3.5 : 4.6, wallZ(year) - GAP * 0.5)
+        years.push(m)
       }
 
       // ---------- the shaft you fall through ----------
@@ -460,7 +333,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       disposables.push(shaftRain.material, shaftRain.mesh.geometry)
 
       // the shaft walls are written in sentences from every post
-      const allLines: WallLine[] = map.nodes.flatMap((n) => n.lines.map((text) => ({ text, color: tint(n.group, 0.3) })))
+      const allLines: WallLine[] = map.nodes.flatMap((n) => n.lines.map((text, i) => ({ text, color: i % 3 ? LINE : PAPER })))
       const wallTex = wallTexture(THREE, allLines, small ? { width: 1024, height: 512, rows: 12 } : {})
       const wallR = SHAFT_R - 0.9
       const wallH = SHAFT_TOP - SHAFT_END + 70
@@ -487,17 +360,15 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
 
       // post titles flying past on the shaft walls
       const titleSprites = map.nodes.map((n, i) => {
-        const color = '#' + (groupColor.get(n.group) ?? new THREE.Color('#3AA99F')).clone().lerp(new THREE.Color('#ffffff'), 0.35).getHexString()
-        const { tex: t, aspect } = titleTexture(THREE, n.title, color)
+        const { tex: t, w, h } = titleTexture(THREE, n.cover.lines, PAPER, 72)
         disposables.push(t)
         const mat = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 })
         const s = new THREE.Sprite(mat)
         const a = i * 2.39996
         const y = SHAFT_END + 30 + ((i * 0.61803) % 1) * (SHAFT_TOP - SHAFT_END - 50)
         s.position.set(Math.cos(a) * (SHAFT_R - 2.2), y, Math.sin(a) * (SHAFT_R - 2.2))
-        // texture is 1024x96 with the title left-aligned; anchor the text's centre
-        s.scale.set(9, 9 * (96 / 1024), 1)
-        s.center.set(aspect / 2, 0.5)
+        const em = Math.min(0.62, 5 / w)
+        s.scale.set(w * em, h * em, 1)
         shaft.add(s)
         return s
       })
@@ -506,7 +377,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         THREE,
         atlas,
         ringColumns(30, 150, small ? 70 : 150, CEIL_Y),
-        { rows: 34, size: 1.5, color: '#2AA79B', head: '#C9FFF8', opacity: 1, fog: 0.0065, speed: [3, 9] }
+        { rows: 34, size: 1.5, color: LINE, head: PAPER, opacity: 0.4, fog: 0.0065, speed: [3, 9] }
       )
       scene.add(arenaRain.mesh)
       disposables.push(arenaRain.material, arenaRain.mesh.geometry)
@@ -521,11 +392,12 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       }
       const dustGeo = new THREE.BufferGeometry()
       dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3))
-      const dustMat = new THREE.PointsMaterial({ color: 0x3aa99f, size: 1.5, sizeAttenuation: false, transparent: true, opacity: 0.4, depthWrite: false })
+      const dustMat = new THREE.PointsMaterial({ color: LINE, size: 1.5, sizeAttenuation: false, transparent: true, opacity: 0.22, depthWrite: false })
       scene.add(new THREE.Points(dustGeo, dustMat))
 
       // ---------- interaction ----------
       const raycaster = new THREE.Raycaster()
+      raycaster.layers.set(BOOKS)
       const prevCam = new THREE.Vector3()
       const pointer = new THREE.Vector2(9, 9)
       const HOME = new THREE.Vector3(0, 4.6, 11)
@@ -563,7 +435,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         books.forEach((b, j) => {
           const u = b.userData
           u.target = j === focused ? 1.12 : j === hovered ? 1.08 : 1
-          u.lightTo = j === focused || j === hovered ? 0.92 : focused !== -1 ? 0.38 : 0.6
+          u.lightTo = focused === -1 || j === focused || j === hovered ? 1 : 0.22
         })
         renderer.domElement.style.cursor = hovered !== -1 ? 'pointer' : dragging ? 'grabbing' : 'grab'
       }
@@ -573,12 +445,25 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         applyEmphasis()
       }
 
+      let sharp: T.Texture | null = null
+      const blur = () => {
+        if (focused === -1) return
+        ;(books[focused].material as T.MeshBasicMaterial).map = books[focused].userData.cover
+        sharp?.dispose()
+        sharp = null
+      }
+
       const focusOn = (i: number) => {
         if (phase !== 'explore' || arriving || i === focused) return
+        blur()
         focused = i
+        // the cover in your hands is redrawn large enough to read up close
+        sharp = coverTexture(THREE, map.nodes[i].cover, 800)
+        ;(books[i].material as T.MeshBasicMaterial).map = sharp
         camT.copy(place[i])
         camT.z += focusDistance()
         fovKick = reduced ? 0 : 1
+        audio.current?.hold()
         if (!reduced) U.uAberration.value = Math.max(U.uAberration.value, 0.012)
         applyEmphasis()
         cb.current.onFocus(i)
@@ -586,7 +471,9 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
 
       const unfocus = (drift = true) => {
         if (focused === -1) return
+        blur()
         focused = -1
+        audio.current?.release()
         if (drift) camT.z += 5
         clampTarget()
         applyEmphasis()
@@ -608,7 +495,10 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
       let tunnelTitle: T.Sprite | null = null
       const buildTunnel = (i: number) => {
         const n = map.nodes[i]
-        const lines = (n.lines.length ? n.lines : [n.title]).map((text, k) => ({ text, color: tint(n.group, k === 0 ? 0.75 : 0.4) }))
+        // lit by the book's own brightest colour
+        const { bg, ink, accent } = n.cover
+        const glow = contrast(accent, '#030505') > 4 ? accent : contrast(bg, '#030505') > contrast(ink, '#030505') ? bg : ink
+        const lines = (n.lines.length ? n.lines : [n.title]).map((text, k) => ({ text, color: k === 0 ? PAPER : glow }))
         const t = wallTexture(THREE, lines, { ...(small ? { width: 1024, height: 512, rows: 10 } : { rows: 16 }), seed: i + 11 })
         const tile = 2 * Math.PI * TUNNEL_R * 0.5
         t.repeat.set(-1, TUNNEL_LEN / tile)
@@ -620,7 +510,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         wallMesh.rotation.x = Math.PI / 2 // axis along z
         wallMesh.position.z = -TUNNEL_LEN / 2 + 10
         g.add(wallMesh)
-        const ribMat = new THREE.LineBasicMaterial({ color: new THREE.Color(tint(n.group, 0.2)), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
+        const ribMat = new THREE.LineBasicMaterial({ color: glow, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
         for (let z = 0; z > -TUNNEL_LEN; z -= 14) {
           const pts: T.Vector3[] = []
           for (let k = 0; k <= 6; k++) {
@@ -630,12 +520,12 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ribMat))
         }
         // the title waits at the far end and fills the view on impact
-        const { tex: tt, aspect } = titleTexture(THREE, n.title, '#ffffff')
-        const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: tt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))
-        title.scale.set(7, 7 * (96 / 1024), 1)
-        title.center.set(aspect / 2, 0.5)
+        const { tex: tt, w, h } = titleTexture(THREE, n.cover.lines, '#ffffff', 160)
+        const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: tt, transparent: true, depthWrite: false, fog: false }))
+        title.scale.set(w, h, 1)
+        title.layers.set(BOOKS)
         title.position.z = -TUNNEL_LEN + 40
-        title.userData.aspect = aspect
+        title.userData = { w, h }
         g.add(title)
         g.position.y = TUNNEL_Y
         scene.add(g)
@@ -715,6 +605,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         camera.updateProjectionMatrix()
         renderer.setSize(el.clientWidth, el.clientHeight)
         composer.setSize(el.clientWidth, el.clientHeight)
+        sizeBooks()
       }
       window.addEventListener('resize', onResize)
 
@@ -735,10 +626,12 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           if (phase !== 'ready') return
           audio = a
           if (reduced) {
-            audio.current?.drone()
+            U.uBlack.value = 0
+            audio.current?.room()
             enterExplore()
             return
           }
+          audio.current?.fall(BOOT / debugScale, DESCENT / debugScale)
           setPhase('boot')
         },
         plunge() {
@@ -816,7 +709,6 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
             U.uBlack.value = 0
             U.uFlash.value = 0.7
             U.uAberration.value = 0.03
-            audio.current?.whoosh(DESCENT + 0.4)
             setPhase('descent')
           }
         } else if (phase === 'descent') {
@@ -837,7 +729,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           if (k >= 1) {
             U.uFlash.value = 0.45
             U.uAberration.value = 0.02
-            audio.current?.drone()
+            audio.current?.room()
             audio.current?.arrive()
             arriving = true
             setPhase('explore')
@@ -860,7 +752,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
               camera.position.set(0, TUNNEL_Y, 0)
               camera.lookAt(0, TUNNEL_Y, -TUNNEL_LEN)
               fog.density = 0.018
-              audio.current?.tunnel(TUNNEL)
+              audio.current?.tunnel(TUNNEL / debugScale)
               setPhase('tunnel')
             } else {
               const slug = map.nodes[diveTarget].slug
@@ -872,7 +764,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           const k = clamp01(t / TUNNEL)
           const e = k * k * (3 - 2 * k) // accelerate away, brake into the title
           // stop where the whole title just fits the view
-          const stopZ = tunnelTitle.position.z + Math.max(3.2, (7 * tunnelTitle.userData.aspect * 1.12) / (2 * Math.tan((62 * Math.PI) / 360) * camera.aspect))
+          const stopZ = tunnelTitle.position.z + Math.max(tunnelTitle.userData.h * 1.6, (tunnelTitle.userData.w * 1.12) / camera.aspect) / (2 * Math.tan((62 * Math.PI) / 360))
           const z = stopZ * e
           const speed = Math.sin(k * Math.PI)
           const shake = speed * 0.1
@@ -922,7 +814,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           fovKick += (0 - fovKick) * Math.min(1, dt * 3)
           camera.fov = 55 + 9 * fovKick
           camera.updateProjectionMatrix()
-          // sound follows travel: older shelves are lower and darker, speed is a rush of air
+          // sound follows travel: it wears out with age, and speed is a little air
           const moved3 = camera.position.distanceTo(prevCam) / Math.max(dt, 0.001)
           prevCam.copy(camera.position)
           audio.current?.travel((WALL0 - (camera.position.z - focusDistance())) / (WALL0 - zFar), moved3 / 10)
@@ -939,8 +831,10 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         bloomMix += (calm - bloomMix) * Math.min(1, dt * 2.5)
         bloom.strength = bloomBase * (1 - 0.6 * bloomMix)
         bloom.threshold = 0.28 + 0.5 * bloomMix
+        U.uDistortion.value = 0.06 * (1 - bloomMix)
+        U.uNoise.value = 0.01 - 0.0088 * bloomMix
         // while a book is pulled close, lift it above the panel at the bottom
-        const shiftTo = inStacks && focused !== -1 ? (small ? 0.15 : 0.1) : 0
+        const shiftTo = inStacks && focused !== -1 ? (small ? 0.09 : 0.1) : 0
         if (Math.abs(shiftTo - viewShift) > 0.0005) {
           viewShift += (shiftTo - viewShift) * Math.min(1, dt * 4)
           const w = el.clientWidth, h = el.clientHeight
@@ -960,7 +854,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           // books you are about to fly through thin out instead of filling the view
           const near = inStacks && j !== focused ? clamp01((camera.position.z - b.position.z - 1.2) / 3.2) : 1
           m.opacity = near
-          ;(u.echoes as T.Mesh[]).forEach((e) => ((e.material as T.MeshBasicMaterial).opacity = e.userData.opacity * near))
+          ;(u.echoes as T.Mesh[]).forEach((e) => ((e.material as T.MeshBasicMaterial).opacity = e.userData.opacity * near * u.light))
         })
         if (!reduced) trails.forEach((tr, i) => (tr.offset.x -= dt * (0.012 + (i % 5) * 0.004) * timeScale))
         if (shaft.visible) wallTex.offset.x += dt * 0.012 * timeScale
@@ -975,6 +869,21 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           cb.current.onHover(null)
         }
 
+        labels.forEach((m) => {
+          const near = clamp01((camera.position.z - m.position.z - 3) / 5)
+          ;(m.material as T.MeshBasicMaterial).opacity = near * (focused !== -1 ? 0.2 : 0.9)
+        })
+        // only the year you are floating past stands lit
+        years.forEach((m) => {
+          const d = camera.position.z - m.position.z
+          const mat = m.material as T.MeshBasicMaterial
+          mat.opacity = 0.13 * clamp01((d - 9) / 6) * clamp01((34 - d) / 8) * (focused !== -1 ? 0.3 : 1)
+          m.visible = mat.opacity > 0.004
+        })
+
+        const showBooks = phase === 'explore' || phase === 'diving' || phase === 'tunnel'
+        U.uBooks.value = showBooks ? 1 : 0
+        if (showBooks) renderBooks()
         composer.render(dt)
       }
 
@@ -1003,6 +912,8 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           if (Array.isArray(mat)) mat.forEach((m) => m.dispose())
           else mat?.dispose?.()
         })
+        sharp?.dispose()
+        beamGeo.dispose()
         disposables.forEach((d) => d.dispose())
         composer.dispose()
         renderer.dispose()

@@ -9,3 +9,7 @@ export const FEATURED_POSTS = [
   'ai-memory-negative-space',
   'how-to-be-great-101',
 ]
+
+/** The hand-picked posts, in order. Drafts and unknown slugs drop out. */
+export const pinnedPosts = <T extends { slug: string }>(posts: T[]): T[] =>
+  FEATURED_POSTS.flatMap((slug) => posts.find((p) => p.slug === slug) ?? [])

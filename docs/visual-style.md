@@ -45,16 +45,19 @@ Keep text at 4.5:1 or better.
 ## Type
 
 - **Schibsted Grotesk** for everything. Titles are weight 800, set tight (`-0.035em` to `-0.045em`).
-- **JetBrains Mono** for bytes, addresses, dates in lists, code and the terminal.
+- **JetBrains Mono** for bytes, addresses, dates in lists, code and the terminal. Every page loads `JetBrainsMonoBasic.woff2` (basic characters, no ligatures); only code gets the full file. To rebuild the basic one: `python3 -m fontTools.subset app/_fonts/JetBrainsMonoVariable.woff2 --unicodes=U+20-7E,U+A0,U+A9,U+B7,U+D7,U+2013,U+2014,U+2018-201D,U+2022,U+2026,U+2191,U+2193,U+2212 --layout-features=kern,mark --flavor=woff2`.
 - **Noto Sans SC** at 700 to 900 for Chinese in titles, through `--font-title`. The file only has the characters titles use. After adding a post with a Chinese title, the build says if any are missing; rebuild with `npm run fonts:cjk` (see `scripts/title-font.mjs`). Chinese body text uses system fonts.
 
 ## Pages
 
 - **Home**: the header is the still life of the posts in `app/featured.ts`, so there is no separate pinned section. The mission line sits right under the title, above the books, so it is on the first screen at every size. Then recent posts (stories left out, since they come next), fiction, games, podcasts and friends. Side projects stay off it. The colophon appears here only.
-- **Posts**: a shelf of all posts as spines, newest first, thickness by length. Tag filter and view are in the URL (`?tag=`, `?view=books`).
+- **Posts**: a shelf of all posts as spines, newest first, thickness by length. The black book without a title at the far end opens `/dive`; don't label or explain it. Tag filter and view are in the URL (`?tag=`, `?view=books`).
 - **Articles**: an opened book. Cover art left, with bytes only along its bottom edge so the picture stays readable, title page right, then a contents column with byte offsets and a 41rem text column. Below 1100px the contents become a drawer. Side titles sit in the margin from 1440px.
 - **Experiments**: illustrated tiles. **Curation**: file boxes with a card per item; a list's own page unpacks its box.
+- **Dive**: always dark. Books are the brightest thing; everything else is near-black with one faint teal line, and grain, glow and fringing stay behind the books. Years and shelf names in title type, one hint that goes away. Its sound is a place (hull, paper, murmuring), with one chord at the end; nothing answers a hover.
 - **Everything else**: `components/plain-page.tsx`.
+
+Never put gradient-filled SVG text on a page phones see: iPhones paint each piece of it through its own off-screen image. Bytes on touch devices are build-time images (`app/pictures`), including the ground behind plain page titles.
 
 All sections share one heading (`section-head.tsx`): big title left, link right.
 
