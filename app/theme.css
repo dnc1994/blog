@@ -159,6 +159,11 @@ html.theme-light .flat-ground { background-image: var(--day); }
 @media (max-width: 719px) {
   .flat, .flat-ground { background-image: var(--night-small, var(--night)); }
   html.theme-light :is(.flat, .flat-ground) { background-image: var(--day-small, var(--night)); }
+  /* Same test as in header-picture.tsx */
+  @supports (background-image: image-set(url("a") type("image/avif"))) {
+    .flat, .flat-ground { background-image: var(--night-avif, var(--night)); }
+    html.theme-light :is(.flat, .flat-ground) { background-image: var(--day-avif, var(--night)); }
+  }
 }
 @media (pointer: coarse) {
   .live { display: none; }

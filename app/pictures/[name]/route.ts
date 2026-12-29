@@ -13,7 +13,11 @@ export const dynamic = 'force-static'
 export const dynamicParams = false
 
 /** Image widths, and how hard the images are squeezed. Phones have slower connections, and get the small ones. */
-const SIZES = { '': { pixels: 2160, quality: 74 }, '-small': { pixels: 1880, quality: 50 } }
+const SIZES = {
+  '.webp': { pixels: 2160, quality: 74, format: 'webp' },
+  '-small.webp': { pixels: 1880, quality: 50, format: 'webp' },
+  '-small.avif': { pixels: 1880, quality: 30, format: 'avif' },
+} as const
 
 type Theme = 'night' | 'day'
 type Size = keyof typeof SIZES
@@ -38,15 +42,20 @@ async function shelf(theme: Theme, size: Size) {
 }
 
 const ground = async (theme: Theme, size: Size) =>
-  renderPicture(await headerGround(), size ? { box: GROUND_PHONE_BOX, theme, pixels: 1440, quality: 40 } : { box: GROUND_BOX, theme, pixels: 2880, quality: 50 })
+  renderPicture(await headerGround(), {
+    theme,
+    ...(size === '.webp'
+      ? { box: GROUND_BOX, pixels: 2880, quality: 50 }
+      : { box: GROUND_PHONE_BOX, pixels: 1440, quality: 40, format: SIZES[size].format }),
+  })
 
 for (const [name, draw] of Object.entries({ home, shelf, ground }))
   for (const theme of ['night', 'day'] as const)
-    for (const size of Object.keys(SIZES) as Size[]) PICTURES[`${name}-${theme}${size}.webp`] = () => draw(theme, size)
+    for (const size of Object.keys(SIZES) as Size[]) PICTURES[`${name}-${theme}${size}`] = () => draw(theme, size)
 
 export const generateStaticParams = () => Object.keys(PICTURES).map((name) => ({ name }))
 
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
-  const image = await PICTURES[(await params).name]()
-  return new Response(new Uint8Array(image), { headers: { 'Content-Type': 'image/webp' } })
+  const { name } = await params
+  return new Response(new Uint8Array(await PICTURES[name]()), { headers: { 'Content-Type': `image/${name.split('.').pop()}` } })
 }
