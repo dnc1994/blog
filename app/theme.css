@@ -56,7 +56,25 @@ html.theme-light :is(.night, .night-only) { display: none; }
   transition: background-size 0.25s;
 }
 .nav-link:is(:hover, [aria-current]) { background-size: 100% 2.5px; }
-.nav-toggle { margin: -6px; padding: 6px; cursor: pointer; }
+.nav-toggle { position: relative; margin: -6px; padding: 6px; cursor: pointer; }
+.nav-toggle svg { transition: transform 0.35s var(--spring); }
+html.theme-light .nav-toggle svg { transform: rotate(180deg); }
+/* An article's header keeps its cover's colours in both modes and can fill a phone's screen, so the button says what it did */
+.nav-said { display: none; }
+.spread .nav-said {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: block;
+  padding: 7px 12px;
+  border: 2px solid #FFFCF0;
+  background: #080B0B;
+  color: #FFFCF0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 
 @media (width < 720px) {
   .nav-name { display: none; }
@@ -134,10 +152,14 @@ html.theme-light :is(.night, .night-only) { display: none; }
 /* Touch devices get the header drawings as images. The live SVGs take more
    memory than an iPhone gives a tab. Same condition as in live-drawing.tsx. */
 .flat { position: relative; display: none; width: 100%; max-width: 1920px; margin-inline: auto; background: var(--night) 0 0 / 100% 100%; }
-html.theme-light .flat { background-image: var(--day); }
+html.theme-light .flat { background-image: var(--day, var(--night)); }
 .flat a { position: absolute; }
-.flat-ground { display: none; background: url(/pictures/ground-night.webp) 50% 0 / cover; }
-html.theme-light .flat-ground { background-image: url(/pictures/ground-day.webp); }
+.flat-ground { position: absolute; inset: 0; display: none; background: var(--night) 50% 0 / cover; }
+html.theme-light .flat-ground { background-image: var(--day); }
+@media (max-width: 719px) {
+  .flat, .flat-ground { background-image: var(--night-small, var(--night)); }
+  html.theme-light :is(.flat, .flat-ground) { background-image: var(--day-small, var(--night)); }
+}
 @media (pointer: coarse) {
   .live { display: none; }
   .flat, .flat-ground { display: block; }
@@ -620,5 +642,5 @@ html.theme-light .terminal {
 
 @media (prefers-reduced-motion: reduce) {
   .scan, .stage .day-only .bk { animation: none; }
-  .bk, .sp, .lift, .tile-art, .card, .unpacked-card, .nav-link, .toc { transition: none; }
+  .bk, .sp, .lift, .tile-art, .card, .unpacked-card, .nav-link, .nav-toggle svg, .toc { transition: none; }
 }

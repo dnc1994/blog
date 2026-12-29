@@ -9,12 +9,19 @@ import ShellMount from '@/components/shell/shell-mount'
 import { ViewTransition } from '@/components/view-transition'
 import './globals.css'
 const sans = localFont({
-  src: [
-    { path: './_fonts/SchibstedGroteskVariable.woff2', style: 'normal', weight: '400 900' },
-    { path: './_fonts/SchibstedGroteskItalicVariable.woff2', style: 'italic', weight: '400 900' },
-  ],
+  src: './_fonts/SchibstedGroteskVariable.woff2',
+  style: 'normal',
+  weight: '400 900',
   preload: true,
   variable: '--sans',
+})
+// On its own so that only pages with italics download it
+const sansItalic = localFont({
+  src: './_fonts/SchibstedGroteskItalicVariable.woff2',
+  style: 'italic',
+  weight: '400 900',
+  preload: false,
+  variable: '--sans-italic',
 })
 const mono = localFont({
   src: './_fonts/JetBrainsMonoVariable.woff2',
@@ -81,6 +88,7 @@ export default function RootLayout({
       lang='en'
       className={cn(
         sans.variable,
+        sansItalic.variable,
         mono.variable,
         titleCjk.variable,
         'overflow-x-hidden touch-manipulation'

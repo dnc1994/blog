@@ -113,6 +113,7 @@ body {
 
 i,
 em {
+  font-family: var(--sans-italic), var(--font-sans);
   font-style: italic;
   font-synthesis: style;
 }

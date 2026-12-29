@@ -2,9 +2,9 @@ import { coverFor } from '@/components/book-cover'
 import { byteDefsMarkup } from '@/components/byte-ground'
 import { pileDrawing } from '@/components/friends-pile'
 import { STAGE_BOX, STAGE_GROUND, stageDrawing } from '@/components/home-stage'
-import { GROUND_BOX, headerGround } from '@/components/page-header'
+import { GROUND_BOX, GROUND_PHONE_BOX, headerGround } from '@/components/page-header'
 import { SHELF_BOX, SHELF_GROUND, shelfDrawing } from '@/components/shelf'
-import { FEATURED_POSTS } from '@/app/featured'
+import { pinnedPosts } from '@/app/featured'
 import { getCovers } from '@/lib/covers'
 import { renderPicture } from '@/lib/picture'
 
@@ -12,37 +12,37 @@ import { renderPicture } from '@/lib/picture'
 export const dynamic = 'force-static'
 export const dynamicParams = false
 
-const PIXELS = 2160
+/** Image widths, and how hard the images are squeezed. Phones have slower connections, and get the small ones. */
+const SIZES = { '': { pixels: 2160, quality: 74 }, '-small': { pixels: 1880, quality: 50 } }
+
+type Theme = 'night' | 'day'
+type Size = keyof typeof SIZES
 
 const PICTURES: Record<string, () => Promise<Buffer>> = {
-  'home-night.webp': () => home('night'),
-  'home-day.webp': () => home('day'),
-  'shelf-night.webp': () => shelf('night'),
-  'shelf-day.webp': () => shelf('day'),
-  'ground-night.webp': () => ground('night'),
-  'ground-day.webp': () => ground('day'),
   'friends.webp': async () => {
     const { markup, box } = await pileDrawing()
     return renderPicture(markup, { box, theme: 'night', pixels: 1200, background: '#24837B' })
   },
 }
-
-async function home(theme: 'night' | 'day') {
+async function home(theme: Theme, size: Size) {
   const { renderToStaticMarkup } = await import('react-dom/server')
-  const posts = await getCovers()
-  const pinned = FEATURED_POSTS.flatMap((slug) => posts.find((p) => p.slug === slug) ?? [])
+  const pinned = pinnedPosts(await getCovers())
   const { markup } = await stageDrawing(pinned, theme === 'night' ? 'table' : 'rows')
   const art = Object.fromEntries(pinned.map((p) => [p.slug, renderToStaticMarkup(coverFor(p.slug, p.title).art)]))
-  return renderPicture(`<defs>${await byteDefsMarkup(STAGE_GROUND)}</defs>${markup}`, { box: STAGE_BOX, theme, art, pixels: PIXELS })
+  return renderPicture(`<defs>${await byteDefsMarkup(STAGE_GROUND)}</defs>${markup}`, { box: STAGE_BOX, theme, art, ...SIZES[size] })
 }
 
-/** Wider than the others: a phone shows a third of it, enlarged. */
-const ground = async (theme: 'night' | 'day') => renderPicture(await headerGround(), { box: GROUND_BOX, theme, pixels: 2880, quality: 50 })
-
-async function shelf(theme: 'night' | 'day') {
+async function shelf(theme: Theme, size: Size) {
   const { markup } = shelfDrawing(await getCovers())
-  return renderPicture(`<defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}`, { box: SHELF_BOX, theme, pixels: PIXELS })
+  return renderPicture(`<defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}`, { box: SHELF_BOX, theme, ...SIZES[size] })
 }
+
+const ground = async (theme: Theme, size: Size) =>
+  renderPicture(await headerGround(), size ? { box: GROUND_PHONE_BOX, theme, pixels: 1440, quality: 40 } : { box: GROUND_BOX, theme, pixels: 2880, quality: 50 })
+
+for (const [name, draw] of Object.entries({ home, shelf, ground }))
+  for (const theme of ['night', 'day'] as const)
+    for (const size of Object.keys(SIZES) as Size[]) PICTURES[`${name}-${theme}${size}.webp`] = () => draw(theme, size)
 
 export const generateStaticParams = () => Object.keys(PICTURES).map((name) => ({ name }))
 

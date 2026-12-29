@@ -2,10 +2,12 @@ import { bytePatch, CELL_W, clamp01, seeded } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import type { PostCover } from '@/lib/covers'
 import { Scene, postBook } from '@/lib/scene'
+import { versioned } from '@/lib/versioned'
 import { TRACKING, wrapTitle } from '@/lib/title-metrics'
 import { softShadow } from '@/lib/soft-shadow'
 import { byteDefsMarkup, groundMarkup, poolGradient, undecodedMarkup } from './byte-ground'
 import { FlatPicture, type Spot } from './flat-picture'
+import { headerPicture, LoadEarly } from './header-picture'
 import { LiveDrawing } from './live-drawing'
 import { SoftLinks } from './soft-links'
 
@@ -124,20 +126,28 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
 
 const LABEL = 'Pinned posts, as books'
 
+/** The drawing for computers, served as a file of its own (app/pictures/live). */
+export async function stageLive(pinned: PostCover[]): Promise<string> {
+  const drawings = [await stageDrawing(pinned, 'table'), await stageDrawing(pinned, 'rows')].map(
+    (d, i) => `<svg viewBox="0 0 1440 ${HEIGHT}" role="group" aria-label="${LABEL}" class="${i ? 'day-only' : 'night-only'}">${d.markup}</svg>`
+  )
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${await byteDefsMarkup(STAGE_GROUND)}</defs></svg>${drawings.join('')}`
+}
+
 export async function HomeStage({ pinned }: { pinned: PostCover[] }) {
-  const night = await stageDrawing(pinned, 'table')
-  const day = await stageDrawing(pinned, 'rows')
-  const live = [night, day]
-    .map((d, i) => `<svg viewBox="0 0 1440 ${HEIGHT}" role="group" aria-label="${LABEL}" class="${i ? 'day-only' : 'night-only'}">${d.markup}</svg>`)
-    .join('')
+  const { spots: night } = await stageDrawing(pinned, 'table')
+  const { spots: day } = await stageDrawing(pinned, 'rows')
+  const live = await stageLive(pinned)
+  const picture = headerPicture('home', live)
   return (
     <SoftLinks className='stage' centerOnPhones>
-      <LiveDrawing html={`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${await byteDefsMarkup(STAGE_GROUND)}</defs></svg>${live}`} />
+      <LiveDrawing src={versioned('/pictures/live/home.txt', live)} viewBox={`0 0 1440 ${HEIGHT}`} />
+      <LoadEarly picture={picture} />
       <div className='night-only'>
-        <FlatPicture night='home-night' box={STAGE_BOX} spots={night.spots} label={LABEL} />
+        <FlatPicture picture={picture} box={STAGE_BOX} spots={night} label={LABEL} />
       </div>
       <div className='day-only'>
-        <FlatPicture night='home-day' box={STAGE_BOX} spots={day.spots} label={LABEL} />
+        <FlatPicture picture={picture} box={STAGE_BOX} spots={day} label={LABEL} />
       </div>
     </SoftLinks>
   )

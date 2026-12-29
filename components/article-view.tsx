@@ -93,7 +93,7 @@ export function ArticleView({
               {tags.map((tag, i) => (
                 <span key={tag}>
                   {i > 0 && ', '}
-                  <Link href={`/posts?tag=${encodeURIComponent(tag)}`} className='ul'>{tag}</Link>
+                  <Link href={`/posts?tag=${encodeURIComponent(tag)}`} prefetch={false} className='ul'>{tag}</Link>
                 </span>
               ))}
             </div>
