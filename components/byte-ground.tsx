@@ -15,15 +15,6 @@ export async function byteDefsMarkup({ rows, y = 0 }: { rows: number; y?: number
   return `<g id="bytes" class="bytes">${byteField(await groundTitles(), { y, cols: COLS, rows })}</g>`
 }
 
-/** Defines `#bytes` for the drawings on a page. */
-export async function ByteDefs(ground: { rows: number; y?: number }) {
-  return (
-    <svg aria-hidden='true' width='0' height='0' className='absolute'>
-      <defs dangerouslySetInnerHTML={{ __html: await byteDefsMarkup(ground) }} />
-    </svg>
-  )
-}
-
 /** Teal light falling on the bytes at night, centred on (cx, cy). */
 export const poolGradient = (id: string, cx: number, cy: number, r: number, bright: boolean) =>
   `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}" gradientTransform="translate(0 ${(cy * 0.4).toFixed(0)}) scale(1 .6)">` +

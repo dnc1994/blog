@@ -136,9 +136,11 @@ html.theme-light :is(.night, .night-only) { display: none; }
 .flat { position: relative; display: none; width: 100%; max-width: 1920px; margin-inline: auto; background: var(--night) 0 0 / 100% 100%; }
 html.theme-light .flat { background-image: var(--day); }
 .flat a { position: absolute; }
+.flat-ground { display: none; background: url(/pictures/ground-night.webp) 50% 0 / cover; }
+html.theme-light .flat-ground { background-image: url(/pictures/ground-day.webp); }
 @media (pointer: coarse) {
   .live { display: none; }
-  .flat { display: block; }
+  .flat, .flat-ground { display: block; }
   /* The image starts 440 of 1440 units higher than the live drawing */
   .stage { margin-top: calc(8px - 30.556 * var(--u)); }
 }
