@@ -82,7 +82,7 @@ export function ArticleView({
         </div>
         <div className='spread-page'>
           <h1 lang={lang}>
-            <DecodeText text={title} delay={80} duration={600 + title.length * 10} hover />
+            <DecodeText text={title} delay={80} duration={600 + title.length * 10} />
           </h1>
           <p aria-hidden='true' className='spread-hex'>{toHex(title, 24)}</p>
           {description && <p lang={lang} className='spread-lead'>{description}</p>}

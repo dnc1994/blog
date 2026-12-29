@@ -64,7 +64,7 @@ The footer, colophon and hidden shell are the terminal. Footer and colophon stay
 
 ## Motion
 
-The night header clears once on load; by day the books are set down. Covers lift on hover, and titles decode on load or hover. All of it stops under `prefers-reduced-motion`.
+The night header clears once on load; by day the books are set down. Covers lift on hover, and titles on the home page and on posts decode once on load, never on hover, so they can be read and copied. All of it stops under `prefers-reduced-motion`.
 
 ## Don't
 
