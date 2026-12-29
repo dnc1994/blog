@@ -9,7 +9,7 @@ npm run dev          # Dev server (Turbopack). Drafts are visible here.
 npm run build        # Static export to dist/ + RSS feed. The definitive check.
 npm run rss          # Regenerate dist/feed.xml only
 npm run og-image     # Compress an image to an OG JPEG and upload to R2 (see script header)
-npm run blog:image   # Prepare a post banner + OG image (see script header)
+npm run blog:image   # Prepare a post's OG image from any picture (see script header)
 npm run fonts:cjk    # Rebuild the Chinese title font (build warns when it lacks a character)
 npm run deploy       # Manual Wrangler preview deploy (normally not needed)
 npm run deploy:prod  # Manual Wrangler production deploy (normally not needed)

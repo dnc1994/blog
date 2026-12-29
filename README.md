@@ -54,7 +54,7 @@ export const metadata = {
 Your content here…
 ```
 
-The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). `npm run blog:image` helps prepare a banner and OG image (see the script header).
+The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). `npm run blog:image` helps prepare an OG image (see the script header).
 
 MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<BlockMath>`.
 
@@ -85,7 +85,7 @@ lib/
   dump.ts       Hex-dump helpers
   dive-map.ts   Build-time 3D layout of posts
   tags.ts, seo.ts, legacy-notes.ts
-scripts/        RSS, OG and banner image tooling
+scripts/        RSS and OG image tooling
 docs/           Design reference, resume workflow, historical plans
 ```
 
