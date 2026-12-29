@@ -44,19 +44,10 @@ export default function ThemeToggle() {
     return () => { subscribers.delete(setTheme) }
   }, [])
 
-  // Says which mode is on, for headers that look the same in both (articles)
-  const [said, setSaid] = useState<Theme | null>(null)
-  useEffect(() => {
-    if (!said) return
-    const timer = setTimeout(() => setSaid(null), 1600)
-    return () => clearTimeout(timer)
-  }, [said])
-
   function toggle() {
     const next: Theme = (theme ?? getStoredTheme()) === 'dark' ? 'light' : 'dark'
     applyTheme(next)
     notifyAll(next)
-    setSaid(next)
   }
 
   // Before the stored theme is known the button still takes up its place.
@@ -71,7 +62,6 @@ export default function ThemeToggle() {
         <circle cx='12' cy='12' r='9' fill='none' stroke='currentColor' strokeWidth='2.2' />
         <path d='M12 3a9 9 0 0 1 0 18z' fill='currentColor' />
       </svg>
-      {said && <span aria-hidden='true' className='nav-said'>{said === 'light' ? 'Day' : 'Night'} mode</span>}
     </button>
   )
 }

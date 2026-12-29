@@ -59,22 +59,6 @@ html.theme-light :is(.night, .night-only) { display: none; }
 .nav-toggle { position: relative; margin: -6px; padding: 6px; cursor: pointer; }
 .nav-toggle svg { transition: transform 0.35s var(--spring); }
 html.theme-light .nav-toggle svg { transform: rotate(180deg); }
-/* An article's header keeps its cover's colours in both modes and can fill a phone's screen, so the button says what it did */
-.nav-said { display: none; }
-.spread .nav-said {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  display: block;
-  padding: 7px 12px;
-  border: 2px solid #FFFCF0;
-  background: #080B0B;
-  color: #FFFCF0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-}
 
 @media (width < 720px) {
   .nav-name { display: none; }
