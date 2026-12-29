@@ -83,13 +83,14 @@ Full reference: `docs/visual-style.md`. Essentials:
 ### Easter eggs
 
 - **Hidden shell**: press `` ` `` anywhere (or the footer's `>_ shell`). UI in `components/shell/terminal.tsx`, mounted via `components/shell/shell-mount.tsx` in the layout. Commands are a pure function in `components/shell/commands.ts`: to add one, add a `case` to `run()` and a line to `HELP`.
-- **`/dive`**: a fall into "the stacks": every post as its book cover in a lattice of shelves where depth is time (one wall per year, newest first) and height is topic. `lib/dive-map.ts` supplies each post's group, date and a few real sentences (`lines`) at build time; its TF-IDF layout and edges are currently unused by the scene. The client side in `components/dive/`:
-  - `dive-experience.tsx`: gate, boot lines, HUD, the panel for the book pulled close, and fallbacks. It also renders hidden `<svg data-cover>` artwork that the scene paints onto its books.
+- **`/dive`**: reached from the untitled black book at the end of the `/posts` shelf (`DOOR` in `components/shelf.tsx`) or the shell's `dive`; a fall into "the stacks": every post as its book cover in a lattice of shelves where depth is time (one wall per year, newest first) and height is topic. `lib/dive-map.ts` supplies each post's group, date and a few real sentences (`lines`) at build time; its TF-IDF layout and edges are currently unused by the scene. The client side in `components/dive/`:
+  - `dive-experience.tsx`: gate, boot lines, HUD, the panel for the book pulled close, and fallbacks. It also renders hidden `<svg data-cover>` artwork that `book-face.ts` paints onto the books.
   - `dive-scene.tsx`: Three.js scene and phases `ready → boot → descent → explore → diving → tunnel`. In `explore` you float through the lattice (scroll or swipe travels through the years, drag slides across a wall); clicking a book or ←/→ pulls it close (`focusOn` / `hop`), and clicking it again or Enter plunges.
-  - `text-walls.ts`: canvas textures of the posts' sentences: the shaft walls, the line written along each book's shelf, and the plunge tunnel.
+  - `book-face.ts`: canvas textures in the site's type: covers (a copy of `lib/cover-markup.ts`'s layout, so change both), title lettering, and the bytes each book trails.
+  - `text-walls.ts`: canvas textures of the posts' sentences: the shaft walls and the plunge tunnel.
   - `glyph-rain.ts`: instanced glyph shader.
-  - `crt-pass.ts`: post-processing pass.
-  - `dive-audio.ts`: synthesized WebAudio sound (no files): a drone whose pitch and brightness follow how deep in time you are, air that follows travel speed, an arrival impact, and a tunnel riser that resolves into a chord, all through a generated reverb. Levels can't be judged headlessly; render through an `OfflineAudioContext` to at least check peaks.
+  - `crt-pass.ts`: post-processing pass. Books and lettering are on layer `BOOKS`, rendered to their own target and composited here, so grain, bloom and fringing never touch a cover.
+  - `dive-audio.ts`: synthesized WebAudio sound (no files). It is a place rather than a score: air and hull resonances, distant creaks, paper, and unintelligible murmuring voices. It wears out like tape as you go back in time, hushes when a book is held, and has one chord, for the title. No sound on hover and no pitched effects. Levels can't be judged headlessly; pass `createDiveAudio` an `OfflineAudioContext` to render it and check peaks.
 
   Three.js is only loaded on this route. Append `?timescale=0.15` to slow the sequence for inspecting frames.
 

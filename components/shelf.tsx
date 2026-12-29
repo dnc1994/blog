@@ -12,14 +12,17 @@ import { SoftLinks } from './soft-links'
 /*
  * The /posts header: every post as a spine on one shelf, newest first. Spine
  * width follows the post's length. Bytes start above the shelf so that they run
- * behind the page title too.
+ * behind the page title too. After the oldest post stands a black book with no
+ * title. It opens /dive; nothing on the page says so.
  */
 
 const TOP = -330
 const HEIGHT = 838
 const BASE = 452
 const LEFT = 40
-const WIDTH = 1360
+const WIDTH = 1326
+/** The black book, just past the last post. */
+const DOOR = { x: LEFT + WIDTH + 6, width: 28, height: 372, href: '/dive', title: 'An untitled black book' }
 
 export const SHELF_GROUND = { rows: Math.ceil(HEIGHT / CELL_H), y: TOP }
 export const SHELF_BOX = { x: 0, y: TOP, width: 1440, height: HEIGHT }
@@ -72,6 +75,21 @@ export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[
     }
     x += w
   }
+
+  const door = { ...DOOR, y: BASE - DOOR.height }
+  const inside = door.width - 2.8
+  spines +=
+    `<a href="${door.href}" class="sp" aria-label="${door.title}">` +
+    `<rect x="${door.x + 1.4}" y="${door.y - 8}" width="${inside}" height="9" fill="#1D2423"/>` +
+    `<path d="M${door.x + 1.4} ${door.y - 5.5}h${inside}M${door.x + 1.4} ${door.y - 2.8}h${inside}" stroke="#3AA99F" stroke-opacity=".55" stroke-width=".7"/>` +
+    `<rect x="${door.x}" y="${door.y}" width="${door.width}" height="${door.height}" fill="#030505"/>` +
+    `<rect x="${door.x}" y="${door.y}" width="${door.width}" height="${door.height}" fill="url(#round)"/>` +
+    `<rect x="${door.x}" y="${BASE - 15}" width="${door.width}" height="5" fill="#1D2423"/></a>`
+  spots.push({
+    href: door.href,
+    title: door.title,
+    outline: [[door.x, door.y - 8], [door.x + door.width, door.y - 8], [door.x + door.width, BASE], [door.x, BASE]],
+  })
 
   // The undecoded edge stops at the first spine: bytes never cover a title.
   const patch = bytePatch({ y: -66, cols: 82, rows: 47 }, (px) => (px + CELL_W / 2 > LEFT ? 0 : clamp01((LEFT - px) / 30)), seeded(4))

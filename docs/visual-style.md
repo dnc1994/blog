@@ -51,9 +51,10 @@ Keep text at 4.5:1 or better.
 ## Pages
 
 - **Home**: the header is the still life of the posts in `app/featured.ts`, so there is no separate pinned section. The mission line sits right under the title, above the books, so it is on the first screen at every size. Then recent posts (stories left out, since they come next), fiction, games, podcasts and friends. Side projects stay off it. The colophon appears here only.
-- **Posts**: a shelf of all posts as spines, newest first, thickness by length. Tag filter and view are in the URL (`?tag=`, `?view=books`).
+- **Posts**: a shelf of all posts as spines, newest first, thickness by length. The black book without a title at the far end opens `/dive`; don't label or explain it. Tag filter and view are in the URL (`?tag=`, `?view=books`).
 - **Articles**: an opened book. Cover art left, with bytes only along its bottom edge so the picture stays readable, title page right, then a contents column with byte offsets and a 41rem text column. Below 1100px the contents become a drawer. Side titles sit in the margin from 1440px.
 - **Experiments**: illustrated tiles. **Curation**: file boxes with a card per item; a list's own page unpacks its box.
+- **Dive**: always dark. Books are the brightest thing; everything else is near-black with one faint teal line, and grain, glow and fringing stay behind the books. Years and shelf names in title type, one hint that goes away. Its sound is a place (hull, paper, murmuring), with one chord at the end; nothing answers a hover.
 - **Everything else**: `components/plain-page.tsx`.
 
 Never put gradient-filled SVG text on a page phones see: iPhones paint each piece of it through its own off-screen image. Bytes on touch devices are build-time images (`app/pictures`), including the ground behind plain page titles.

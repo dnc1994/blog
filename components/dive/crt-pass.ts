@@ -1,6 +1,8 @@
 // Final screen pass: barrel distortion, chromatic aberration, vignette,
 // film grain and a full-screen flash, all driven by uniforms so the scene
 // can spike them during jack-in, transitions and the dive into a node.
+// The books are drawn separately and laid on top here, so that none of it
+// (nor the bloom before it) touches a cover.
 
 export const CRTShader = {
   uniforms: {
@@ -12,6 +14,8 @@ export const CRTShader = {
     uNoise: { value: 0.018 },
     uFlash: { value: 0 },
     uBlack: { value: 0 },
+    tBooks: { value: null },
+    uBooks: { value: 0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -29,6 +33,8 @@ export const CRTShader = {
     uniform float uNoise;
     uniform float uFlash;
     uniform float uBlack;
+    uniform sampler2D tBooks;
+    uniform float uBooks;
     varying vec2 vUv;
 
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -50,6 +56,9 @@ export const CRTShader = {
       float vig = smoothstep(0.95, 0.25, length(c) * uVignette * 1.25);
       col *= mix(0.55, 1.0, vig);
       col += (hash(vUv * 900.0 + uTime) - 0.5) * uNoise;
+      // premultiplied, and not bent by the lens
+      vec4 book = texture2D(tBooks, vUv) * uBooks;
+      col = max(col, 0.0) * (1.0 - book.a) + book.rgb;
       col += uFlash * vec3(0.55, 1.0, 0.92);
       col *= 1.0 - uBlack;
       gl_FragColor = vec4(col, 1.0);

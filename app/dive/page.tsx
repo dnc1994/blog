@@ -3,7 +3,7 @@ import { buildDiveMap } from '@/lib/dive-map'
 
 export const metadata = {
   title: 'Dive',
-  description: 'A 3D map of everything on this blog. Posts that share ideas drift together.',
+  description: 'A fall into the stacks: every post on this blog as a book, shelved by year.',
 }
 
 export default async function DivePage() {

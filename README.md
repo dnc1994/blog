@@ -6,7 +6,7 @@ Linghao Zhang's blog at [linghao.io](https://linghao.io): a static Next.js site 
 
 - **Theseus design**: every post is a book with its own cover; at night they decode out of a hex dump of the post titles, by day they stand on mustard and cast shadows made of bytes
 - **Hidden shell**: press `` ` `` anywhere (or tap `>_ shell` in the footer) for a working terminal: `ls`, `open 3`, `grep memory`, `tags`, `cd experiments`, `theme light`, `magi <question>`, and more
-- **`/dive`**: jack in and fall through a shaft of streaming glyphs into a 3D map of every post, laid out by what the posts say; click a node to dive into it
+- **`/dive`**: jack in and fall through a shaft of streaming glyphs into the stacks: every post as a book, shelved by year and topic; click one to pull it close, again to dive into it
 - MDX posts with Shiki syntax highlighting, KaTeX math, side notes and link cards
 - Multilingual posts (English / 中文) with a language switcher
 - Drafts that are committed but never published
@@ -54,7 +54,7 @@ export const metadata = {
 Your content here…
 ```
 
-The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). Its link preview (OG image) is drawn from its cover during the build; `npm run blog:image` can replace it with another picture (see the script header).
+The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` stacks automatically (unless it's a draft or a non-canonical translation). Its link preview (OG image) is drawn from its cover during the build; `npm run blog:image` can replace it with another picture (see the script header).
 
 MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<BlockMath>`.
 
