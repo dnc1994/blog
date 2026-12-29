@@ -40,10 +40,10 @@ export const GROUPS: DiveGroup[] = [
 
 const TAG_GROUP: Record<string, string> = {
   AI: 'ai', Memory: 'ai', Product: 'ai',
-  Philosophy: 'ideas', Writing: 'ideas', 'Personal Growth': 'ideas',
-  Career: 'career', 'Staff+': 'career', 'Software Engineering': 'career',
-  Books: 'books',
-  'Life Abroad': 'life', Language: 'life', Productivity: 'life', Gaming: 'life',
+  Thinking: 'ideas', Writing: 'ideas', 'Personal Growth': 'ideas',
+  Career: 'career', 'Tech Leadership': 'career', 'Software Engineering': 'career',
+  Notes: 'books',
+  'Life Abroad': 'life', Learning: 'life', Productivity: 'life', Games: 'life',
 }
 
 const STOP = new Set(
