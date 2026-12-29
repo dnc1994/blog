@@ -4,7 +4,7 @@ The site's design since December 2026, named after the ship in *Blindsight* and 
 
 One idea carries it: **every post is a book, and the books come out of a memory dump.** Two themes tell it differently:
 
-- **Night** (default): black ground, bytes lit teal. Pictures start as bytes and clear from the left; the left edge never fully decodes. On the home page that edge stops before the first book.
+- **Night** (default): black ground, bytes lit teal. Pictures start as bytes and clear from the left; the left edge never fully decodes. That edge stops before the first book: bytes never cover a cover or spine, apart from the bottom edge of an article's art.
 - **Day** (`html.theme-light`): mustard ground. Books are fully decoded and their shadows are made of bytes.
 
 The bytes are real: the hex of the site's own post titles.

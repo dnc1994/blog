@@ -1,4 +1,4 @@
-import { CELL_H, bytePatch, clamp01, seeded } from '@/lib/bytes'
+import { CELL_H, CELL_W, bytePatch, clamp01, seeded } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import type { PostCover } from '@/lib/covers'
 import { TRACKING, textWidth } from '@/lib/title-metrics'
@@ -71,7 +71,8 @@ export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[
     x += w
   }
 
-  const patch = bytePatch({ y: -66, cols: 82, rows: 47 }, (px) => Math.pow(clamp01((205 - px) / 120), 0.9), seeded(4))
+  // The undecoded edge stops at the first spine: bytes never cover a title.
+  const patch = bytePatch({ y: -66, cols: 82, rows: 47 }, (px) => (px + CELL_W / 2 > LEFT ? 0 : clamp01((LEFT - px) / 30)), seeded(4))
   const defs =
     poolGradient('pool', 760, 200, 900, false) +
     `<clipPath id="jag"><path d="${patch}"/></clipPath>` +
