@@ -56,6 +56,8 @@ Keep text at 4.5:1 or better.
 - **Experiments**: illustrated tiles. **Curation**: file boxes with a card per item; a list's own page unpacks its box.
 - **Everything else**: `components/plain-page.tsx`.
 
+Never put gradient-filled SVG text on a page phones see: iPhones paint each piece of it through its own off-screen image. Bytes on touch devices are build-time images (`app/pictures`), including the ground behind plain page titles.
+
 All sections share one heading (`section-head.tsx`): big title left, link right.
 
 ## Terminal
