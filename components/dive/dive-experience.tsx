@@ -89,7 +89,7 @@ export default function DiveExperience({ map }: { map: DiveMap }) {
     const next = !sound
     const a = next ? ensureAudio() : audio.current.current
     a?.setEnabled(next)
-    if (next) a?.drone()
+    if (next && phase === 'explore') a?.room()
     setSound(next)
   }
 

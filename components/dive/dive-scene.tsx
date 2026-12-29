@@ -463,6 +463,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         camT.copy(place[i])
         camT.z += focusDistance()
         fovKick = reduced ? 0 : 1
+        audio.current?.hold()
         if (!reduced) U.uAberration.value = Math.max(U.uAberration.value, 0.012)
         applyEmphasis()
         cb.current.onFocus(i)
@@ -472,6 +473,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
         if (focused === -1) return
         blur()
         focused = -1
+        audio.current?.release()
         if (drift) camT.z += 5
         clampTarget()
         applyEmphasis()
@@ -625,10 +627,11 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           audio = a
           if (reduced) {
             U.uBlack.value = 0
-            audio.current?.drone()
+            audio.current?.room()
             enterExplore()
             return
           }
+          audio.current?.fall(BOOT / debugScale, DESCENT / debugScale)
           setPhase('boot')
         },
         plunge() {
@@ -706,7 +709,6 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
             U.uBlack.value = 0
             U.uFlash.value = 0.7
             U.uAberration.value = 0.03
-            audio.current?.whoosh(DESCENT + 0.4)
             setPhase('descent')
           }
         } else if (phase === 'descent') {
@@ -727,7 +729,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           if (k >= 1) {
             U.uFlash.value = 0.45
             U.uAberration.value = 0.02
-            audio.current?.drone()
+            audio.current?.room()
             audio.current?.arrive()
             arriving = true
             setPhase('explore')
@@ -750,7 +752,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
               camera.position.set(0, TUNNEL_Y, 0)
               camera.lookAt(0, TUNNEL_Y, -TUNNEL_LEN)
               fog.density = 0.018
-              audio.current?.tunnel(TUNNEL)
+              audio.current?.tunnel(TUNNEL / debugScale)
               setPhase('tunnel')
             } else {
               const slug = map.nodes[diveTarget].slug
@@ -812,7 +814,7 @@ export default function DiveScene({ map, onHover, onOpen, onDepth, onPhase, onFo
           fovKick += (0 - fovKick) * Math.min(1, dt * 3)
           camera.fov = 55 + 9 * fovKick
           camera.updateProjectionMatrix()
-          // sound follows travel: older shelves are lower and darker, speed is a rush of air
+          // sound follows travel: it wears out with age, and speed is a little air
           const moved3 = camera.position.distanceTo(prevCam) / Math.max(dt, 0.001)
           prevCam.copy(camera.position)
           audio.current?.travel((WALL0 - (camera.position.z - focusDistance())) / (WALL0 - zFar), moved3 / 10)
