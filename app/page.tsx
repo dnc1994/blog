@@ -23,7 +23,8 @@ export default async function HomePage() {
   const posts = await getCovers()
   // Only the hand-picked posts, in order. Drafts and unknown slugs drop out.
   const pinned = FEATURED_POSTS.flatMap((slug) => posts.find((p) => p.slug === slug) ?? [])
-  const recent = posts.slice(0, 8)
+  // Stories have their own section below.
+  const recent = posts.filter((p) => !isFiction(p)).slice(0, 8)
   const stories = posts.filter(isFiction)
   const games = byKind('play')
   const shown = [...new Set([...pinned, ...recent, ...stories.slice(0, 4)])]
@@ -36,13 +37,13 @@ export default async function HomePage() {
         <h1 className='home-title gutter'>
           Synthesist <span>in the Shell</span>
         </h1>
-        <HomeStage pinned={pinned} />
-        <p className='home-intro'>
-          Hey, I’m Linghao. My mission is to synthesize knowledge and share it freely with all.{' '}
-          <Link href='/posts?view=books' className='ul whitespace-nowrap' draggable={false}>
+        <div className='home-intro gutter'>
+          <p>Hey, I’m Linghao. My mission is to synthesize knowledge and share it freely with all.</p>
+          <Link href='/posts?view=books' className='ul' draggable={false}>
             See every post as a book
           </Link>
-        </p>
+        </div>
+        <HomeStage pinned={pinned} />
       </header>
 
       <main>

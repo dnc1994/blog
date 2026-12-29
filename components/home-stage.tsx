@@ -17,21 +17,26 @@ import { SoftLinks } from './soft-links'
 
 export type Arrangement = 'table' | 'rows'
 
-/** Rows of bytes the stage needs, and where they start. */
-export const STAGE_GROUND = { rows: 98, y: -176 }
+/** Rows of bytes the stage needs, and where they start: far enough up to fill the header behind the title and intro. */
+export const STAGE_GROUND = { rows: 90, y: -440 }
 
-const HEIGHT = 726
+const HEIGHT = 545
+/** Size of the books against the numbers in `arrange`. Keeps the header short enough to leave room for the text above it. */
+const SCALE = 0.82
+/** How far the books move together as they shrink; 1 leaves their middles where they are. */
+const SPREAD = 0.94
 /** The picture for touch devices includes the bytes that run up behind the title. */
 export const STAGE_BOX = { x: 0, y: STAGE_GROUND.y, width: 1440, height: HEIGHT - STAGE_GROUND.y }
 
-const thickness = (words: number, k: number) => 14 + Math.min(words, 3000) * k
+const thickness = (words: number, k: number) => SCALE * (14 + Math.min(words, 3000) * k)
+const middle = (x: number) => 720 + (x - 720) * SPREAD
 
 type Slot = [index: number, x: number, y: number, yaw: number, height: number]
 
 function arrange(scene: Scene, pinned: PostCover[], arrangement: Arrangement) {
   const stand = ([i, x, y, yaw, h]: Slot, z: number, k: number, delay: number) => {
     const p = pinned[i]
-    if (p) scene.add(postBook(p), [x, y, z], h, thickness(p.words, k), { yaw, delay })
+    if (p) scene.add(postBook(p), [middle(x + h / 3) - (SCALE * h) / 3, SCALE * y, z], SCALE * h, thickness(p.words, k), { yaw, delay })
   }
   if (arrangement === 'rows') {
     const back: Slot[] = [[0, 74, 215, 12, 410], [1, 398, 215, -9, 446], [6, 742, 215, 11, 424], [5, 1022, 215, -8, 424]]
@@ -46,8 +51,8 @@ function arrange(scene: Scene, pinned: PostCover[], arrangement: Arrangement) {
   ;([[6, 0.6, 0], [7, -1.6, -12], [3, 1.8, -4]] as const).forEach(([i, yaw, dx], n) => {
     const p = pinned[i]
     if (!p) return
-    const t = thickness(p.words, 0.022) + 4
-    scene.add(postBook(p), [1398 + dx, -62 + n * 4, z], 430, t, { yaw, lie: true, delay: 3 + n })
+    const t = thickness(p.words, 0.022) + 3
+    scene.add(postBook(p), [middle(1398 - 215 + dx) + SCALE * 215, SCALE * (-62 + n * 4), z], SCALE * 430, t, { yaw, lie: true, delay: 3 + n })
     z += t + 0.5
   })
   stand([4, 1084, 70, 13, 338], z, 0.03, 7)
@@ -75,10 +80,10 @@ function spread(id: string, p: PostCover) {
 /** The header as SVG markup, and where its books are. It draws `#bytes` and the covers' artwork by reference. */
 export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement): Promise<{ markup: string; spots: Spot[] }> {
   const id = arrangement[0]
-  const scene = new Scene(id, 26, 512)
+  const scene = new Scene(id, 26, 418)
   arrange(scene, pinned, arrangement)
   const open = arrangement === 'table' ? pinned[5] : undefined
-  const lying = open && scene.open([306, -262, 0], 240, 360, -5, open.ink)
+  const lying = open && scene.open([middle(306), SCALE * -262, 0], SCALE * 240, SCALE * 360, -5, open.ink)
 
   const { cast, contact } = scene.ground()
   const day = arrangement === 'rows'
@@ -92,9 +97,9 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
   const defs =
     scene.defs() +
     (open ? spread(id, open) + lying!.defs : '') +
-    poolGradient(`${id}pool`, 760, 440, 820, true) +
+    poolGradient(`${id}pool`, 760, 330, 820, true) +
     `<clipPath id="${id}jag"><path d="${patch}"/></clipPath>` +
-    (day ? `<mask id="${id}shadow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="726">${shadow}</mask>` : '')
+    (day ? `<mask id="${id}shadow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="${HEIGHT}">${shadow}</mask>` : '')
 
   const link = (href: string, title: string, delay: number, body: string) =>
     `<a href="${href}" class="bk" aria-label="${escapeHtml(title)}" style="animation-delay:${(0.07 * delay).toFixed(2)}s">${body}</a>`
@@ -111,7 +116,7 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
     (day ? `<g mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` : shadow) +
     books +
     (open ? link(open.href, open.title, 1, lying!.body) : '') +
-    (day ? '' : undecodedMarkup(`${id}jag`, y, 1080))
+    (day ? '' : undecodedMarkup(`${id}jag`, y, HEIGHT - y))
   return { markup, spots }
 }
 

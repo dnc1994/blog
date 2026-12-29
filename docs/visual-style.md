@@ -50,7 +50,7 @@ Keep text at 4.5:1 or better.
 
 ## Pages
 
-- **Home**: the header is the still life of the posts in `app/featured.ts`, so there is no separate pinned section. Then recent posts, fiction, games, podcasts and friends. Side projects stay off it. The colophon appears here only.
+- **Home**: the header is the still life of the posts in `app/featured.ts`, so there is no separate pinned section. The mission line sits right under the title, above the books, so it is on the first screen at every size. Then recent posts (stories left out, since they come next), fiction, games, podcasts and friends. Side projects stay off it. The colophon appears here only.
 - **Posts**: a shelf of all posts as spines, newest first, thickness by length. Tag filter and view are in the URL (`?tag=`, `?view=books`).
 - **Articles**: an opened book. Cover art left, with bytes only along its bottom edge so the picture stays readable, title page right, then a contents column with byte offsets and a 41rem text column. Below 1100px the contents become a drawer. Side titles sit in the margin from 1440px.
 - **Experiments**: illustrated tiles. **Curation**: file boxes with a card per item; a list's own page unpacks its box.

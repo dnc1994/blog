@@ -89,17 +89,20 @@ html.theme-light :is(.night, .night-only) { display: none; }
   font-size: min(9.42 * var(--u), (100vw - 80px) * 0.0995);
 }
 .home-intro {
-  position: absolute;
-  z-index: 1;
-  right: var(--gutter);
-  bottom: 34px;
-  width: 438px;
-  font-size: 22px;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 40px;
+  padding-top: 14px;
+  font-size: clamp(20px, 1.68vw, 27px);
   font-weight: 600;
   line-height: 1.32;
   letter-spacing: -0.012em;
-  text-wrap: balance;
 }
+.home-intro p { text-wrap: balance; }
+.home-intro a { flex: none; }
 
 .hero-row {
   position: relative;
@@ -124,7 +127,7 @@ html.theme-light :is(.night, .night-only) { display: none; }
   text-wrap: balance;
 }
 
-.stage { margin-top: calc(-2.6 * var(--u)); }
+.stage { margin-top: 8px; }
 .stage svg, .shelf svg { width: 100%; max-width: 1920px; height: auto; margin-inline: auto; overflow: visible; }
 .shelf { margin-top: calc(-23.4 * var(--u)); }
 
@@ -136,8 +139,8 @@ html.theme-light .flat { background-image: var(--day); }
 @media (pointer: coarse) {
   .live { display: none; }
   .flat { display: block; }
-  /* The image starts 176 of 1440 units higher than the live drawing */
-  .stage { margin-top: calc(-2.6 * var(--u) - 12.222 * var(--u)); }
+  /* The image starts 440 of 1440 units higher than the live drawing */
+  .stage { margin-top: calc(8px - 30.556 * var(--u)); }
 }
 
 /* Past their widest, header pictures fade out instead of ending in an edge.
@@ -169,7 +172,7 @@ html.theme-light .flat { background-image: var(--day); }
 }
 
 @media (width < 1100px) {
-  .home-intro { position: relative; right: auto; bottom: auto; width: auto; max-width: 560px; margin-left: var(--gutter); padding-bottom: 36px; }
+  .home-intro { flex-direction: column; }
   .hero-row { flex-direction: column; align-items: flex-start; }
   .hero-note { width: auto; max-width: 520px; }
 }
@@ -180,19 +183,18 @@ html.theme-light .flat { background-image: var(--day); }
   .hero-title[data-long] { font-size: 15.6vw; }
   .hero-row, .hero-row[data-stage] { padding-top: 8px; padding-bottom: 28px; }
   .hero-note { padding-bottom: 0; font-size: 19px; }
-  .home-intro { margin-right: var(--gutter); padding-top: 4px; font-size: 21px; }
+  .home-intro { padding-top: 12px; font-size: 20px; }
   /* Pictures keep their size and scroll sideways. The padding makes room for
      the bytes that run up behind the title, which scrolling would cut off. */
-  .stage { overflow-x: auto; scrollbar-width: none; margin-top: calc(12px - 30vw); padding-top: 30vw; }
+  .stage { overflow-x: auto; scrollbar-width: none; margin-top: calc(8px - 73.333vw); padding-top: 73.333vw; }
   .stage :is(svg, .flat) { width: 240vw; max-width: none; }
-  .home .nav::after, .home-intro::before { content: ''; position: absolute; left: 0; width: 100vw; height: 70px; pointer-events: none; }
-  .home .nav::after { top: 100%; background: linear-gradient(var(--hero), transparent); }
-  .home-intro::before { bottom: 100%; left: -20px; background: linear-gradient(transparent, var(--hero)); }
+  .home .nav { background: var(--hero); }
+  .home .nav::after { content: ''; position: absolute; left: 0; top: 100%; width: 100vw; height: 70px; background: linear-gradient(var(--hero), transparent); pointer-events: none; }
   .shelf { overflow-x: auto; scrollbar-width: none; margin-top: -276px; }
   .shelf :is(svg, .flat) { width: 1180px; max-width: none; }
 }
 @media (width < 720px) and (pointer: coarse) {
-  .stage { margin-top: calc(12px - 29.333vw); padding-top: 0; }
+  .stage { margin-top: calc(8px - 73.333vw); padding-top: 0; }
 }
 
 /* ---------- covers ---------- */
