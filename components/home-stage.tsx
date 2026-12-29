@@ -1,4 +1,4 @@
-import { bytePatch, clamp01, seeded } from '@/lib/bytes'
+import { bytePatch, CELL_W, clamp01, seeded } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
 import type { PostCover } from '@/lib/covers'
 import { Scene, postBook } from '@/lib/scene'
@@ -92,7 +92,9 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
     { shapes: contact, blur: 5, opacity: 0.95 },
   ])
   const { rows, y } = STAGE_GROUND
-  const patch = bytePatch({ y, cols: 80, rows }, (px, py) => Math.pow(clamp01((262 - px + 0.12 * (py - 350)) / 120), 0.9), seeded(11))
+  // The undecoded edge stops short of the leftmost book: bytes never cover a book.
+  const edge = Math.min(...scene.boxes.flatMap((b) => scene.outline(b).map(([x]) => x))) - 8
+  const patch = bytePatch({ y, cols: 80, rows }, (px) => (px + CELL_W / 2 > edge ? 0 : Math.pow(clamp01((edge - px) / 110), 0.9)), seeded(11))
 
   const defs =
     scene.defs() +
