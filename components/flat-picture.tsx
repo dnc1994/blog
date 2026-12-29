@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
 import type { ViewBox } from '@/lib/picture'
+import { pictureVars, type HeaderPicture } from './header-picture'
 
 /** A link's outline, in the drawing's units. */
 export type Spot = { href: string; title: string; outline: [number, number][] }
@@ -7,13 +7,13 @@ export type Spot = { href: string; title: string; outline: [number, number][] }
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`
 
 /** A header drawing as an image (app/pictures) with its links laid over it. For touch devices. */
-export function FlatPicture({ night, day = night, box, spots, label }: { night: string; day?: string; box: ViewBox; spots: Spot[]; label: string }) {
+export function FlatPicture({ picture, box, spots, label }: { picture: Partial<HeaderPicture>; box: ViewBox; spots: Spot[]; label: string }) {
   return (
     <div
       role='group'
       aria-label={label}
       className='flat'
-      style={{ '--night': `url(/pictures/${night}.webp)`, '--day': `url(/pictures/${day}.webp)`, aspectRatio: `${box.width} / ${box.height}` } as CSSProperties}
+      style={{ ...pictureVars(picture), aspectRatio: `${box.width} / ${box.height}` }}
     >
       {spots.map(({ href, title, outline }) => {
         const xs = outline.map((p) => p[0])

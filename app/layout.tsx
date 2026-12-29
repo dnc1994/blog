@@ -9,18 +9,32 @@ import ShellMount from '@/components/shell/shell-mount'
 import { ViewTransition } from '@/components/view-transition'
 import './globals.css'
 const sans = localFont({
-  src: [
-    { path: './_fonts/SchibstedGroteskVariable.woff2', style: 'normal', weight: '400 900' },
-    { path: './_fonts/SchibstedGroteskItalicVariable.woff2', style: 'italic', weight: '400 900' },
-  ],
+  src: './_fonts/SchibstedGroteskVariable.woff2',
+  style: 'normal',
+  weight: '400 900',
   preload: true,
   variable: '--sans',
 })
+// On its own so that only pages with italics download it
+const sansItalic = localFont({
+  src: './_fonts/SchibstedGroteskItalicVariable.woff2',
+  style: 'italic',
+  weight: '400 900',
+  preload: false,
+  variable: '--sans-italic',
+})
+// Basic characters only, without ligatures: a third of the size. Rebuild command in docs/visual-style.md
 const mono = localFont({
-  src: './_fonts/JetBrainsMonoVariable.woff2',
+  src: './_fonts/JetBrainsMonoBasic.woff2',
   weight: '100 800',
   preload: true,
   variable: '--mono',
+})
+const monoCode = localFont({
+  src: './_fonts/JetBrainsMonoVariable.woff2',
+  weight: '100 800',
+  preload: false,
+  variable: '--mono-code',
 })
 // Only the characters used in titles; see scripts/title-font.mjs
 const titleCjk = localFont({
@@ -81,7 +95,9 @@ export default function RootLayout({
       lang='en'
       className={cn(
         sans.variable,
+        sansItalic.variable,
         mono.variable,
+        monoCode.variable,
         titleCjk.variable,
         'overflow-x-hidden touch-manipulation'
       )}

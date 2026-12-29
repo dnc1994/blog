@@ -1,3 +1,4 @@
+import { versioned } from '@/lib/versioned'
 import { FRIENDS } from '@/app/home-data'
 import { CELL_H, CELL_W, byteField } from '@/lib/bytes'
 import { escapeHtml } from '@/lib/cover-markup'
@@ -69,13 +70,22 @@ export async function pileDrawing(): Promise<{ markup: string; spots: Spot[]; bo
 
 const LABEL = "Friends' sites"
 
+const viewBox = (box: ViewBox) => `${box.x} ${box.y} ${box.width} ${box.height}`
+
+/** The drawing for computers, served as a file of its own (app/pictures/live). */
+export async function pileLive(): Promise<string> {
+  const { markup, box } = await pileDrawing()
+  return `<svg viewBox="${viewBox(box)}" role="group" aria-label="${LABEL}">${markup}</svg>`
+}
+
 /** Friends' sites as a pile of books, casting a shadow made of bytes. */
 export async function FriendsPile() {
-  const { markup, spots, box } = await pileDrawing()
+  const { spots, box } = await pileDrawing()
+  const live = await pileLive()
   return (
     <div className='pile'>
-      <LiveDrawing html={`<svg viewBox="${box.x} ${box.y} ${box.width} ${box.height}" role="group" aria-label="${LABEL}">${markup}</svg>`} />
-      <FlatPicture night='friends' box={box} spots={spots} label={LABEL} />
+      <LiveDrawing src={versioned('/pictures/live/friends.txt', live)} viewBox={viewBox(box)} />
+      <FlatPicture picture={{ night: versioned('/pictures/friends.webp', live) }} box={box} spots={spots} label={LABEL} />
     </div>
   )
 }
