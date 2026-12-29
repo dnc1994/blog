@@ -1,10 +1,16 @@
+import { CARD, cardSrc } from '@/components/article-art'
+
 export const SITE_URL = 'https://linghao.io'
+
+/** Preview deploys serve their own images, so a shared preview link shows them too. */
+const { CF_PAGES_BRANCH, CF_PAGES_URL } = process.env
+const ASSET_URL = CF_PAGES_URL && CF_PAGES_BRANCH !== 'master' ? CF_PAGES_URL : SITE_URL
 
 function toAbsoluteUrl(url: string) {
   if (url.startsWith('http://') || url.startsWith('https://')) {
     return url
   }
-  return new URL(url, SITE_URL).toString()
+  return new URL(url, ASSET_URL).toString()
 }
 
 function getImageType(url: string) {
@@ -16,13 +22,11 @@ function getImageType(url: string) {
   return undefined
 }
 
-export function resolveSocialImage(
-  image?: string,
-  width: number = 1200,
-  height: number = 630,
+function resolveSocialImage(
+  image: string,
+  width: number = CARD.width,
+  height: number = CARD.height,
 ) {
-  if (!image) return undefined
-
   const url = toAbsoluteUrl(image)
   return {
     url,
@@ -33,6 +37,10 @@ export function resolveSocialImage(
     alt: 'Social card image',
   }
 }
+
+/** The picture for an article's shared links: its own `image` if set, otherwise its cover art and title. */
+export const articleSocialImage = (slug: string, metadata: { image?: string; imageWidth?: number; imageHeight?: number }) =>
+  metadata.image ? resolveSocialImage(metadata.image, metadata.imageWidth, metadata.imageHeight) : resolveSocialImage(cardSrc(slug))
 
 const HREFLANG: Record<string, string> = { en: 'en', zh: 'zh-Hans' }
 

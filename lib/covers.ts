@@ -11,7 +11,7 @@ export type PostCover = Book & CoverFace & { description: string; zh: boolean }
 
 // Chinese has no spaces to break at, so titles that would split a word get
 // their lines set by hand. Everything else is wrapped automatically.
-const LINES: Record<string, string[]> = {
+export const LINES: Record<string, string[]> = {
   'notes-learning-how-to-learn': ['Learning How', 'to Learn', '课程笔记'],
   'grow-at-google-01': ['Grow @ Google', '01: Noogler', '成长的必经之痛'],
   'grow-at-google-02': ['Grow @ Google', '02: 「能用就行」', '还远远不够'],

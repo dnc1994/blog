@@ -1,7 +1,11 @@
 import { coverFor } from '@/components/book-cover'
 import { byteDefsMarkup } from '@/components/byte-ground'
 import { bytePatch, clamp01, seeded } from '@/lib/bytes'
+import { contrast } from '@/lib/contrast'
+import { LINES } from '@/lib/covers'
+import { toHex } from '@/lib/dump'
 import { renderPicture } from '@/lib/picture'
+import { textWidth, TRACKING, wrapTitle } from '@/lib/title-metrics'
 
 const GRID = { cols: 40, rows: 56 }
 
@@ -12,28 +16,91 @@ export const ART_SIZES = { '': 1440, '-small': 780 }
 
 export const articleArtSrc = (slug: string, size: keyof typeof ART_SIZES = '') => `/pictures/posts/${slug}${size}.webp`
 
+type Palette = { bg: string; ink: string; accent: string }
+
+/** The title page takes the cover's accent, and whichever cover colour reads best on it. */
+export function pageInk({ bg, ink, accent }: Palette): string {
+  const inks = [bg, ink, '#100F0F', '#FFFCF0']
+  return inks.find((c) => contrast(c, accent) >= 6) ?? inks.sort((a, b) => contrast(b, accent) - contrast(a, accent))[0]
+}
+
+/** Largest size at which the title fits a box, with line height .94. */
+export function titleSize(title: string, width: number, height: number, max: number): number {
+  for (let size = max; size > 24; size -= 2) {
+    const lines = wrapTitle(title, size, width)
+    if (lines.length * size * 0.94 <= height && lines.every((l) => textWidth(l) * size <= width)) return size
+  }
+  return 24
+}
+
 /**
- * The art page of an opened article: the cover's artwork at full height,
- * with only its bottom edge breaking into bytes so the picture stays readable.
- * Always an image (app/pictures/posts): drawn live, it took as long to show as
- * the rest of the article together.
+ * The cover's artwork at full height, with only its bottom edge breaking into
+ * bytes so the picture stays readable.
  */
-export async function articleArt(slug: string, title: string, pixels: number): Promise<Buffer> {
-  const { renderToStaticMarkup } = await import('react-dom/server')
-  const { palette, art } = coverFor(slug, title)
+async function artMarkup(slug: string, { bg, ink, accent }: Palette): Promise<string> {
   const patch = bytePatch(GRID, (_, y) => Math.pow(clamp01((y - 440) / 150), 1.3), seeded(slug.length + 7))
-  const markup =
+  return (
     `<defs>${await byteDefsMarkup({ rows: GRID.rows })}<clipPath id="jag"><path d="${patch}"/></clipPath></defs>` +
-    `<g style="--bg:${palette.bg};--ink:${palette.ink};--accent:${palette.accent}">` +
+    `<rect width="720" height="612" fill="${bg}"/>` +
+    `<g style="--bg:${bg};--ink:${ink};--accent:${accent}">` +
     `<svg x="90" y="64" width="540" height="540" viewBox="0 0 100 100"><use href="#art-${slug}"/></svg></g>` +
     '<g clip-path="url(#jag)" style="mix-blend-mode:multiply"><g><rect width="720" height="612" fill="#080B0B"/><use href="#bytes" fill="#fff" stroke="#fff" stroke-width=".5"/></g></g>' +
     '<g clip-path="url(#jag)"><use href="#bytes" fill="#3AA99F" opacity=".34"/></g>'
-  return renderPicture(markup, {
-    box: ART_BOX,
-    theme: 'night',
-    art: { [slug]: renderToStaticMarkup(art) },
-    pixels,
-    quality: 60,
-    background: palette.bg,
-  })
+  )
+}
+
+async function cover(slug: string, title: string) {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { palette, art } = coverFor(slug, title)
+  return { palette, markup: await artMarkup(slug, palette), art: { [slug]: renderToStaticMarkup(art) } }
+}
+
+/**
+ * The art page of an opened article. Always an image (app/pictures/posts):
+ * drawn live, it took as long to show as the rest of the article together.
+ */
+export async function articleArt(slug: string, title: string, pixels: number): Promise<Buffer> {
+  const { markup, art } = await cover(slug, title)
+  return renderPicture(markup, { box: ART_BOX, theme: 'night', art, pixels, quality: 60 })
+}
+
+export const CARD = { x: 0, y: 0, width: 1200, height: 630 }
+
+export const cardSrc = (slug: string) => `/pictures/social/${slug}.jpg`
+
+const FOLD = 600
+const MARGIN = 52
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** A card's title: its line breaks, type size and line height. Chinese gets more air, and no character alone on the last line. */
+function cardTitle(slug: string, title: string, width: number) {
+  const leading = /[\u3400-\u9fff]/.test(title) ? 1.06 : 0.94
+  for (let size = 104; ; size -= 2) {
+    const lines = LINES[slug] ?? wrapTitle(title, size, width)
+    const fits = lines.length * size * leading <= 400 && lines.every((l) => textWidth(l) * size <= width)
+    if ((fits && Array.from(lines[lines.length - 1]).length > 1) || size <= 24) return { lines, size, leading: size * leading }
+  }
+}
+
+/** What a shared link to an article shows: the opened book, art left and title right. */
+export async function articleCard(slug: string, title: string, coverSlug = slug): Promise<Buffer> {
+  const { palette, markup, art } = await cover(coverSlug, title)
+  const ink = pageInk(palette)
+  const [x, width] = [FOLD + MARGIN, CARD.width - FOLD - 2 * MARGIN]
+  const { lines, size, leading } = cardTitle(slug, title, width)
+  const line = (text: string, y: number) =>
+    `<text class="cv-t" x="${x}" y="${y.toFixed(1)}" font-size="${size}" letter-spacing="${(TRACKING * size).toFixed(2)}">${escape(text)}</text>`
+  const below = 54 + size * 0.94 + (lines.length - 1) * leading
+  const stop = (offset: number, color: string, opacity: number) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`
+  const page =
+    `<defs><linearGradient id="art-shade">${stop(0.84, '#000', 0)}${stop(1, '#000', 0.38)}</linearGradient>` +
+    `<linearGradient id="page-shade">${stop(0, '#0a0e1e', 0.42)}${stop(0.05, '#0a0e1e', 0.1)}${stop(0.13, '#fff', 0.16)}${stop(0.32, '#fff', 0)}</linearGradient></defs>` +
+    `<svg width="${FOLD}" height="${CARD.height}" viewBox="0 0 720 612" preserveAspectRatio="xMidYMax slice">${markup}</svg>` +
+    `<rect width="${FOLD}" height="${CARD.height}" fill="url(#art-shade)"/>` +
+    `<rect x="${FOLD}" width="${CARD.width - FOLD}" height="${CARD.height}" fill="${palette.accent}"/>` +
+    `<rect x="${FOLD}" width="${CARD.width - FOLD}" height="${CARD.height}" fill="url(#page-shade)"/>` +
+    `<g style="--ink:${ink}">${lines.map((l, i) => line(l, 54 + size * 0.78 + i * leading)).join('')}</g>` +
+    `<g fill="${ink}"><text class="cv-m" x="${x}" y="${(below + 34).toFixed(1)}" font-size="17">${toHex(title, 16)}</text>` +
+    `<text x="${x}" y="${CARD.height - MARGIN}" font-size="28">linghao.io</text></g>`
+  return renderPicture(page, { box: CARD, theme: 'night', art, pixels: CARD.width, quality: 86, format: 'jpeg' })
 }

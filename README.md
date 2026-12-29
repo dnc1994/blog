@@ -54,7 +54,7 @@ export const metadata = {
 Your content here…
 ```
 
-The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). `npm run blog:image` helps prepare an OG image (see the script header).
+The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` map automatically (unless it's a draft or a non-canonical translation). Its link preview (OG image) is drawn from its cover during the build; `npm run blog:image` can replace it with another picture (see the script header).
 
 MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<BlockMath>`.
 

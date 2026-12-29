@@ -3,7 +3,7 @@ import path from 'path'
 import { ArticleView } from '@/components/article-view'
 import { estimateReadingTime, extractHeadings } from '@/lib/article'
 import { getAllArticles, isHiddenDraft } from '@/lib/articles'
-import { resolveAlternates, resolveSocialImage } from '@/lib/seo'
+import { articleSocialImage, resolveAlternates } from '@/lib/seo'
 
 export default async function Page(props: {
   params: Promise<{
@@ -63,7 +63,7 @@ export async function generateMetadata(props: {
   const metadata = (await import('../_articles/' + `${params.slug}.mdx`))
     .metadata
   
-  const socialImage = resolveSocialImage(metadata.image, metadata.imageWidth, metadata.imageHeight)
+  const socialImage = articleSocialImage(params.slug, metadata)
   
   const group = metadata.translationId
     ? (await getAllArticles()).filter(
@@ -80,13 +80,13 @@ export async function generateMetadata(props: {
       description: metadata.description,
       type: 'article',
       url: `https://linghao.io/misc/${params.slug}`,
-      images: socialImage ? [socialImage] : undefined,
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
       title: metadata.title,
       description: metadata.description,
-      images: socialImage ? [socialImage.url] : undefined,
+      images: [socialImage.url],
     },
   }
 }

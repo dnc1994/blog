@@ -2,7 +2,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import { ArticleView } from '@/components/article-view'
 import { estimateReadingTime, extractHeadings } from '@/lib/article'
-import { resolveSocialImage } from '@/lib/seo'
+import { articleSocialImage } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import { LEGACY_NOTE_SLUGS } from '@/lib/legacy-notes'
 
@@ -55,7 +55,7 @@ export async function generateMetadata(props: {
     return {}
   }
   
-  const socialImage = resolveSocialImage(metadata.image, metadata.imageWidth, metadata.imageHeight)
+  const socialImage = articleSocialImage(params.slug, metadata)
   
   return {
     title: metadata.title,
@@ -68,13 +68,13 @@ export async function generateMetadata(props: {
       description: metadata.description,
       type: 'article',
       url: `https://linghao.io/notes/${params.slug}`,
-      images: socialImage ? [socialImage] : undefined,
+      images: [socialImage],
     },
     twitter: {
       card: 'summary_large_image',
       title: metadata.title,
       description: metadata.description,
-      images: socialImage ? [socialImage.url] : undefined,
+      images: [socialImage.url],
     },
   }
 }

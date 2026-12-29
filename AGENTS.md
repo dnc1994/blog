@@ -9,7 +9,7 @@ npm run dev          # Dev server (Turbopack). Drafts are visible here.
 npm run build        # Static export to dist/ + RSS feed. The definitive check.
 npm run rss          # Regenerate dist/feed.xml only
 npm run og-image     # Compress an image to an OG JPEG and upload to R2 (see script header)
-npm run blog:image   # Prepare a post's OG image from any picture (see script header)
+npm run blog:image   # Replace a post's generated OG image with a picture (see script header)
 npm run fonts:cjk    # Rebuild the Chinese title font (build warns when it lacks a character)
 npm run deploy       # Manual Wrangler preview deploy (normally not needed)
 npm run deploy:prod  # Manual Wrangler production deploy (normally not needed)
@@ -50,7 +50,7 @@ export const metadata = {
   translationId: 'shared-slug',         // groups translations
   canonical: true,                      // the version shown in listings
   chinese: true,                        // Chinese typography
-  image: 'https://r2.linghao.io/...',   // OG image (+ imageWidth / imageHeight)
+  image: 'https://r2.linghao.io/...',   // overrides the generated OG image (+ imageWidth / imageHeight)
   music: { youtube: 'id', title: '…', artist: '…' },  // floating player
   draft: true,                          // unpublished (see below)
 }
@@ -75,6 +75,7 @@ Full reference: `docs/visual-style.md`. Essentials:
 - **Headers**: `page-header.tsx` for most pages, `home-stage.tsx` on `/`, `shelf.tsx` on `/posts`, `article-view.tsx` for articles. `byte-ground.tsx` draws the bytes they share.
 - **Touch devices** get the home header, the /posts shelf and the friends pile as images, not SVG: the live drawings crashed iPhones. `app/pictures/[name]/route.ts` draws them during the build from the same markup (`lib/picture.ts`), so they never go stale. After changing those drawings, compare `dist/pictures/*.webp` with the live page.
 - **Article headers** show the cover art as an image on every device (`components/article-art.ts`, served from `app/pictures/posts/`): drawn live, it doubled the time a post took to appear on a phone.
+- **Link previews (OG images)** are drawn during the build for every article: the same cover art with the title (`articleCard()` in `components/article-art.ts`, served from `app/pictures/social/`). New posts need nothing. Preview deploys point at their own images (`CF_PAGES_URL` in `lib/seo.ts`).
 - **Covers**: `lib/covers.ts` turns a post into a cover; `flat-cover.tsx` shows it. A page that shows covers must also render `<CoverArtDefs>` with those posts, because covers reference the artwork by id.
 - **Terminal**: the footer (every page) and the colophon (home only) keep the terminal look in both themes.
 - **Decode effect**: `components/decode.tsx` (`useDecode`, `<DecodeText>`) lays noise over the real text, which keeps its place. The `.decode-pending` CSS hides text until JS runs, with a fallback if hydration fails. Respects `prefers-reduced-motion`.

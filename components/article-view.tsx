@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import cn from 'clsx'
-import { ART_BOX, articleArtSrc } from '@/components/article-art'
+import { ART_BOX, articleArtSrc, pageInk, titleSize } from '@/components/article-art'
 import { CoverArtDefs } from '@/components/cover-art-defs'
 import { DecodeText } from '@/components/decode'
 import { FlatCover } from '@/components/flat-cover'
@@ -9,21 +9,10 @@ import Navbar from '@/components/navbar'
 import { Toc } from '@/components/toc'
 import { coverFor } from '@/components/book-cover'
 import type { Heading } from '@/lib/article'
-import { contrast } from '@/lib/contrast'
 import type { PostCover } from '@/lib/covers'
 import { toHex } from '@/lib/dump'
-import { textWidth, wrapTitle } from '@/lib/title-metrics'
 
 const LANGUAGES: Record<string, string> = { en: 'English', zh: '中文' }
-
-/** Largest size (px) at which the title fits a box, with line height .94. */
-function titleSize(title: string, width: number, height: number, max: number): number {
-  for (let size = max; size > 24; size -= 2) {
-    const lines = wrapTitle(title, size, width)
-    if (lines.length * size * 0.94 <= height && lines.every((l) => textWidth(l) * size <= width)) return size
-  }
-  return 24
-}
 
 function Neighbour({ post, label }: { post: PostCover; label: string }) {
   return (
@@ -65,9 +54,6 @@ export function ArticleView({
 }) {
   const { title, description, date, tags = [], chinese } = metadata
   const { palette } = coverFor(coverSlug, title)
-  // The title page takes the cover's accent, and whichever cover colour reads best on it.
-  const inks = [palette.bg, palette.ink, '#100F0F', '#FFFCF0']
-  const ink = inks.find((c) => contrast(c, palette.accent) >= 6) ?? inks.sort((a, b) => contrast(b, palette.accent) - contrast(a, palette.accent))[0]
   const lang = chinese ? 'zh-Hans' : 'en'
   const neighbours = [older, newer].flatMap((p) => p ?? [])
 
@@ -81,7 +67,7 @@ export function ArticleView({
             '--bg': palette.bg,
             '--ink': palette.ink,
             '--accent': palette.accent,
-            '--page-ink': ink,
+            '--page-ink': pageInk(palette),
             '--size': titleSize(title, 570, 290, 112),
             '--size-s': titleSize(title, 345, 250, 74),
           } as CSSProperties
