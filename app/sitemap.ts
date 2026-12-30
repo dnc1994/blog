@@ -22,7 +22,6 @@ const STATIC_ROUTES = [
   '/lists/working-with-ai',
   '/misc',
   '/resume',
-  '/tags/all',
   '/the-best-things',
   '/hyperbola',
   '/my-subscriptions',
