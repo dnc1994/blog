@@ -257,15 +257,62 @@ export function WakeUpsFigure() {
   )
 }
 
-export function ChannelsFigure() {
+const TRIALS: { topic: string; result: string; steps: [string, string, string][] }[] = [
+  {
+    topic: 'Gear deals',
+    result: 'Good ones can now go out as a push.',
+    steps: [
+      ['Digest line', 'Your running shoes are 30% off this week.', 'They tap it and buy a pair.'],
+      ['In-app message', 'The rain jacket you looked at is back in your size.', 'They reply “more like this”.'],
+      ['Push notification', 'That jacket is half price until midnight.', 'They open it within a minute.'],
+    ],
+  },
+  {
+    topic: 'Other races',
+    result: 'Stop, unless they start looking at races themselves.',
+    steps: [
+      ['Digest line', 'Entries are open for a 10K near you in March.', 'They scroll past it.'],
+      ['Digest line', 'A half marathon in April would fit your training plan.', 'They reply “one race is enough”.'],
+    ],
+  },
+]
+
+export function TrialsFigure() {
   return (
-    <Figure title='Which channel to use as confidence grows'>
-      <div className={styles.channels}>
-        <div><b>Line in a digest</b>While still guessing</div>
-        <div><b>In-app message</b>After good reactions</div>
-        <div><b>Push notification</b>Once clearly welcome</div>
-      </div>
-      <div className={styles.ends}><span>Unsure what they want</span><span>Confident</span></div>
+    <Figure title='Trying out two kinds of message'>
+      {TRIALS.map(({ topic, result, steps }) => (
+        <div key={topic} className={styles.trial}>
+          <b>{topic}</b>
+          <ol>
+            {steps.map(([channel, message, reaction]) => (
+              <li key={message} data-channel={channel}>
+                <small>{channel}</small>
+                <q>{message}</q>
+                <span>{reaction}</span>
+              </li>
+            ))}
+            <li className={styles.result}><small>What the steward learns</small>{result}</li>
+          </ol>
+        </div>
+      ))}
     </Figure>
+  )
+}
+
+/** A mocked-up text file: "# " lines are headings, "- " and "key: " lines hang. */
+export function File({ name, children }: { name: string; children: string }) {
+  return (
+    <figure className={styles.file}>
+      <figcaption>{name}</figcaption>
+      <div>
+        {children.trim().split('\n').map((line, i) => {
+          if (!line) return <br key={i} />
+          if (line.startsWith('# ')) return <p key={i}><b>{line}</b></p>
+          const field = line.match(/^([a-z ]+:) (.*)$/)
+          if (field) return <p key={i} className={styles.hang}><i>{field[1]}</i> {field[2]}</p>
+          return <p key={i} className={line.startsWith('- ') ? styles.hang : undefined}>{line}</p>
+        })}
+      </div>
+    </figure>
   )
 }

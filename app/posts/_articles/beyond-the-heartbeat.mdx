@@ -1,10 +1,11 @@
 import {
   ArchitectureFigure,
-  ChannelsFigure,
+  File,
   MemoryFigure,
   PlumbingFigure,
   SplitFigure,
   StewardFigure,
+  TrialsFigure,
   WakeUpsFigure,
 } from '@/components/attention'
 
@@ -50,7 +51,7 @@ Split the agent into many things that notice and one thing that decides.
 
 <SplitFigure />
 
-**Generators** notice. One might be a watch on a race website, an offline pass over memory, a small sweep for whatever is left over, or another team's code. **The attention steward** decides, and nothing reaches the user except through it.
+**Generators** notice, each in its own way. **The attention steward** decides, and nothing reaches the user except through it.
 
 Between them sits the **proposal**: a claim, its evidence and an expiry. It says what is true. It never says what to send, where or when.
 
@@ -62,6 +63,15 @@ Ramp's gatherer and judge already separate cheap work from expensive work inside
 - The split gives other teams somewhere to plug in. They can add a generator without touching the decision, and every generator competes for the same limited attention.
 
 One rule holds this together: a generator reports how sure it is that its claim is true, never how much the user will care. It can't know that, and it has every reason to exaggerate.
+
+### Why there are several generators
+
+The figure shows four kinds. Each one catches something the other three would miss.
+
+- **Watches** follow one specific thing, such as a race website or an email that should have arrived by now. A check costs almost nothing, so a watch can run all day and is usually the first to notice. But it only sees what someone thought to point it at.
+- **Memory synthesis** reads back over weeks of history, usually overnight. It finds things that no single event would reveal, such as a knee that has been sore after four long runs. A watch has nothing to fire on there, because each mention looks minor on its own. Synthesis is too slow for anything that has to be dealt with today.
+- **The leftover sweep** is the old heartbeat, kept small. It skims the sources that nothing is watching. If the building manager emails that the water will be off tomorrow morning, nobody has set a watch for that, and there is no pattern to find. The sweep is shallow, so it shouldn't carry the main load. When it keeps finding the same kind of thing, that is a sign to add a watch.
+- **Other teams' generators** know things the agent can't see. A payments team can tell that a card is about to be declined for a subscription before any email says so. They know their own area well and little else about the user, so they add to the other three without replacing them.
 
 ## 2. Make the steward a stateful reasoning agent
 
@@ -127,7 +137,7 @@ Both articles advise caution, and they are right about the cost of noise. But a 
 
 So start cheap rather than quiet. Try uncertain things where being wrong costs the user little, and earn the louder channels from there. If the steward can't tell whether the runner wants gear deals, the first one belongs in a digest, not a push notification.
 
-<ChannelsFigure />
+<TrialsFigure />
 
 Four rules keep this from becoming noise:
 
@@ -144,17 +154,98 @@ Memory ties the system together. It feeds the generators and informs the steward
 
 The loop closes through **interaction history**. Chats, reactions to notifications, thumbs and emoji, quotes and replies to the agent's messages, and implicit signals such as watch time are all captured and synthesized into memory.
 
-Back to the marathon runner, who signed up on Thursday evening. On Friday evening the deadline for the confirmation passes, and a timer puts a proposal in the inbox: it hasn't arrived. The steward holds it. Confirmations often run late, and nothing is at stake yet. Then comes Saturday.
+### A worked example
 
-1. **9:00, the morning review.** Last night's offline pass over memory found a pattern. Over six weeks, the user has mentioned a sore knee after four long runs, and each time it started earlier in the run. They have only ever mentioned it one run at a time, so they may not have seen it. The steward decides that the best moment to say so is just before the next long run, at 6:00 this evening, and sets a timer for 5:30.
-2. **2:00, an urgent proposal.** A watch on the race website reports that entries close at midnight. The inbox classifies it as urgent and wakes the steward.
-3. **The steward connects it to what it held.** On its own, the deadline is old news to someone who has already signed up. On its own, the missing email is probably just late. Together they mean that the user may not have a place in the race, and has ten hours to fix it.
+Back to the marathon runner, who signed up on Thursday evening. This is what their attention state might look like on Saturday morning. It is a plain text file that the steward keeps in memory, and most of it has nothing to do with the race.
+
+<File name='attention-state.md'>{`
+Updated Saturday 9:05 am, after the morning review
+
+# Expecting
+- The race confirmation. It was due by Friday evening. They haven't looked for it.
+- The plumber's quote. They checked for it five times on Friday and can't plan next week without it.
+
+# On their mind
+- Reaching the start line uninjured.
+- Which training plan to follow. Leaning towards the strict one.
+- The lease renewal, due in three weeks. They keep reopening the email, so a reminder won't help. Probably unsure whether the rent is fair.
+- A hotel near the start. They looked twice and haven't booked.
+
+# What they believe
+- That they have a place in the race. They told a friend "I'm in!" on Thursday, and since then have only asked about training. Fairly sure.
+- That the sore knee is a one-off each time. They mention it after a run, then drop it. This is a guess.
+
+# When to reach them
+- Free today until the long run at 6:00 pm.
+
+# No longer on their mind
+- The Lisbon trip. Nothing since their friend pulled out.
+
+# Not sure
+- Whether they want gear deals. One is going in Sunday's digest to find out.
+`}</File>
+
+Between Friday evening and Saturday afternoon, three proposals arrive from three different generators. None of them says whether to tell the user.
+
+<File name='inbox/confirmation.md'>{`
+from: watch on the user's email
+arrived: Friday 7:10 pm
+claim: The race confirmation has not arrived.
+evidence: They signed up on Thursday at 7:10 pm. The race site says confirmations go out within a day. No matching email so far.
+how sure: 95%
+wrong if: it went to spam or to another address
+expires: when the confirmation arrives
+`}</File>
+
+<File name='inbox/knee.md'>{`
+from: memory synthesis
+arrived: Saturday 3:20 am
+claim: The user's knee has been sore after four long runs in six weeks, and it starts earlier each time.
+evidence: Week 1, sore from 16 km. Week 3, from 13 km. Week 4, from 11 km. Week 6, from 8 km. All from their own messages after the run.
+how sure: 80%
+wrong if: the next long run is pain-free
+expires: in two weeks
+`}</File>
+
+<File name='inbox/entries-close.md'>{`
+from: watch on the race website
+arrived: Saturday 2:00 pm
+claim: Race entries close tonight at midnight.
+evidence: A banner added to the entry page today.
+how sure: 99%
+wrong if: the organizers extend the deadline
+expires: tonight at midnight
+`}</File>
+
+Here is what the steward does with them.
+
+1. **Friday, 7:10 pm.** The missing confirmation arrives in the inbox. Confirmations often run late and nothing is at stake yet, so the steward holds it.
+2. **Saturday, 9:00 am.** At its morning review, the steward reads the knee proposal. The user wants to reach the start line uninjured, and doesn't seem to have connected the four runs. The best moment to say so is just before the next one, so it sets a timer for 5:30 pm.
+3. **2:00 pm.** The inbox classifies the closing date as urgent and wakes the steward. On its own, the date is old news to someone who has signed up, and the missing email is probably just late. Together they mean that the user may not have a place, and has ten hours to fix it.
 4. **It investigates.** One subagent searches the spam folder and finds nothing. Another looks for a payment receipt and finds none.
-5. **The attention state settles it.** The user thinks they have a place, cares about the race and is free until 6:00. The steward sends a short note with what it checked and what it is unsure of. It sets a timer to remind them at 8:00, unless the confirmation has arrived by then.
-6. **5:30, the knee.** The steward's own timer wakes it, and it sends the dates of the four runs.
-7. **It learns.** The payment had failed. The user signs up again that afternoon and the confirmation arrives, so the 8:00 reminder is cancelled. They also swap the run for a walk. The steward records both outcomes.
+5. **It checks what the user already knows.** Memory only says that they signed up on Thursday. The attention state says that they think it's settled and haven't looked for the email, so they are unlikely to find out by midnight on their own. They are also free until 6:00 pm. The steward sends a note, and sets a timer to remind them at 8:00 pm unless the confirmation has arrived.
 
-A heartbeat could have found the closing date too. It would have had two poor choices: tell the user about a deadline they thought they had already met, or stay quiet because they had signed up. And had the user decided on Friday to skip this race, the right move would have been to say nothing. The proposals would be the same. Only the attention state would have changed.
+<File name='Message to the user, Saturday 2:06 pm'>{`
+You may not have a place in the marathon yet. No confirmation has come since you signed up on Thursday, and I can't find a payment receipt or anything in spam. It could just be late, but entries close at midnight tonight, so it's worth checking your account on the race site.
+`}</File>
+
+The payment had failed. The user signs up again, and the confirmation arrives a few minutes later. At 5:30 pm the steward's own timer wakes it, and it sends the note about the knee. By the end of the day, its notes have changed:
+
+<File name='steward-notes.md'>{`
+# Saturday
+- 2:06 pm: Sent the note about the race. They opened it within a minute and signed up again.
+- 2:43 pm: The confirmation arrived. Cancelled the 8:00 pm reminder and removed the watch on their email.
+- 5:30 pm: Sent the dates of the four runs. They swapped the run for a walk and asked for a physical therapist nearby.
+
+# What to change
+- They now know about the knee, so don't raise the pattern again unless it gets worse.
+- They seem to welcome patterns in their training. That's one case, so keep it as a guess.
+- Held the missing confirmation overnight. It turned out fine, but check for a payment receipt sooner next time.
+`}</File>
+
+A heartbeat could have found the closing date too. It would have had two poor choices: tell the user about a deadline they thought they had already met, or stay quiet because they had signed up.
+
+Now suppose the user had spent Saturday morning searching their inbox and writing to the organizers. Memory would still say that they signed up on Thursday, and the same three proposals would arrive. But the user would already know about the missing email, so the right move would be to hold the note and watch for the organizers' reply. Only the attention state would have changed.
 
 ## How to tell if it works
 
@@ -172,7 +263,7 @@ This architecture doesn't remove the hard problem. It moves it into the attentio
 - **Evaluation.** Nobody can look inside someone's head to check the state, and I know of no good offline proxy. Live signals can mislead too. Silence is ambiguous: read it as a no and the agent goes quiet, read it as neutral and it learns nothing.
 - **Calibration.** The steward relies on each generator to say how sure it is. A few generators built by the same team can share a sense of what "90% sure" means. Once other teams plug in, that breaks down. The steward has to learn how far to trust each generator from its track record, and a new one has none.
 
-The field knows how to keep an agent running. An agent that only keeps running could check the runner's inbox every hour and find nothing to report. To notice the missing email, it has to know that someone is waiting for it.
+The field knows how to keep an agent running. An agent that only keeps running could check the runner's inbox every hour and find nothing to report. To notice the missing email, it has to know that someone is expecting it.
 
 ## Sources
 
