@@ -23,7 +23,7 @@ function Box({ x, y, w, h, tone = 'plain', solid = false, n, size = solid ? 16 :
   const top = y + h / 2 - ((lines.length - 1) * step) / 2 + size * 0.35
   return (
     <g className={styles[tone]}>
-      <rect x={x} y={y} width={w} height={h} rx={5} className={solid ? styles.solid : styles.tint} />
+      <rect x={x} y={y} width={w} height={h} rx={2} className={solid ? styles.solid : styles.tint} />
       {n !== undefined && (
         <>
           <circle cx={x + 18} cy={y + 18} r={10} className={styles.badge} />
@@ -85,14 +85,14 @@ export function PlumbingFigure() {
   return (
     <Diagram
       id='plumbing'
-      title='How most always-on agents work today'
-      label='Events and timers wake an agent run, which notices, judges and writes, then messages the user or stays silent.'
+      title='How a heartbeat agent works'
+      label='Events and timers wake a heartbeat run, which notices, judges and writes, then messages the user or stays silent.'
       height={144}
       arrows={['M140 32H180V60H226', 'M140 112H180V84H226', 'M496 72H556']}
     >
       <Box x={1} y={6} w={139} h={52}>Events</Box>
       <Box x={1} y={86} w={139} h={52}>Timers</Box>
-      <Box x={228} y={16} w={268} h={112} tone='plain' solid size={20}>Agent run</Box>
+      <Box x={228} y={16} w={268} h={112} tone='plain' solid size={18}>{['Heartbeat run', 'notices, judges, writes']}</Box>
       <Box x={558} y={40} w={153} h={64} tone='user' solid>User</Box>
     </Diagram>
   )
@@ -102,19 +102,19 @@ export function SplitFigure() {
   return (
     <Diagram
       id='split'
-      title='From one loop to generators and a Steward'
+      title='A heartbeat agent and the proposed design'
       label='Top panel, a heartbeat agent: one run notices, judges and writes, then reaches the user. Bottom panel, the proposed design: watches, memory synthesis, a leftover sweep and domain specialists are generators that send proposals to the Attention Steward, which alone reaches the user.'
       height={436}
       under={
         <>
-          <rect x={1} y={1} width={710} height={134} rx={6} className={styles.panel} />
-          <rect x={1} y={155} width={710} height={280} rx={6} className={styles.panel} />
-          <g className={styles.gen}><rect x={18} y={196} width={272} height={222} rx={5} className={styles.tint} /></g>
+          <rect x={1} y={1} width={710} height={134} rx={2} className={styles.panel} />
+          <rect x={1} y={155} width={710} height={280} rx={2} className={styles.panel} />
+          <g className={styles.gen}><rect x={18} y={196} width={272} height={222} rx={2} className={styles.tint} /></g>
         </>
       }
       arrows={['M146 82H176', 'M304 82H334', 'M462 82H580', 'M290 307H388', 'M562 307H608']}
     >
-      <Text x={18} y={28} strong>Today: one run does everything</Text>
+      <Text x={18} y={28} strong>Heartbeat: one run does everything</Text>
       {['Notice', 'Judge', 'Write'].map((name, i) => <Box key={name} x={18 + i * 158} y={54} w={128} h={56} solid>{name}</Box>)}
       <Box x={582} y={54} w={112} h={56} tone='user' solid>User</Box>
       <Text x={18} y={182} strong>Proposed: noticing and deciding are separate</Text>
@@ -136,7 +136,7 @@ export function StewardFigure() {
       title='The Attention Steward and its execution environment'
       label='Proposals enter an inbox. Urgent ones go straight to the Attention Steward and the rest pass fast triage. The Steward runs inside an execution environment with subagents, code, a browser, connected apps, files and memory. It can message the user, change its own schedule, or update things silently.'
       height={336}
-      under={<g className={styles.steward}><rect x={184} y={1} width={332} height={334} rx={6} className={styles.tint} /></g>}
+      under={<rect x={184} y={1} width={332} height={334} rx={2} className={styles.boundary} />}
       arrows={['M65 118V196', 'M130 90H204', 'M130 226H160V126H204', 'M516 76H552', 'M516 168H552', 'M516 260H552']}
       twoWay={['M350 148V180']}
     >
@@ -162,13 +162,13 @@ export function ArchitectureFigure() {
       title='The full architecture'
       label='Five numbered parts. 1, generators send proposals to 2, the Attention Steward, which reads and updates 3, the attention state, and sets and is woken by 4, the scheduler. The Steward messages the user. The user’s reactions feed 5, exploration, which updates the attention state. The attention state tells generators what to watch, and the scheduler sets their pace.'
       height={446}
-      under={<g className={styles.gen}><rect x={1} y={1} width={710} height={106} rx={6} className={styles.tint} /></g>}
+      under={<g className={styles.gen}><rect x={1} y={1} width={710} height={106} rx={2} className={styles.tint} /></g>}
       arrows={['M356 107V176', 'M94 178V109', 'M618 178V109', 'M356 288V366', 'M246 404H190', 'M94 368V290']}
       twoWay={['M188 233H244', 'M468 233H524']}
     >
       <g className={styles.gen}>
         <circle cx={24} cy={24} r={10} className={styles.badgeSolid} />
-        <text x={24} y={28.5} textAnchor='middle' className={styles.on} fontSize={13}>1</text>
+        <text x={24} y={28.5} textAnchor='middle' className={styles.badgeText}>1</text>
       </g>
       <Text x={42} y={29} strong>Generators</Text>
       {['Watches', 'Memory synthesis', 'Leftover sweep', 'Domain specialists'].map((name, i) => (
@@ -276,7 +276,7 @@ export function ScheduleFigure() {
       <Text x={X(17.5) - 16} y={Y(1) + 5} anchor='end'>knee note, before the run</Text>
       <Text x={X(14.1) - 10} y={Y(2) + 5} anchor='end'>confirmation arrives</Text>
       <Text x={X(20) + 14} y={Y(2) + 5}>reminder off</Text>
-      <Text x={X(19.5) + 10} y={Y(3) + 5}>plumber’s quote</Text>
+      <Text x={X(19.5) + 10} y={Y(3) + 5}>plumber&apos;s quote</Text>
       <Text x={X(19.5) + 10} y={Y(4) + 5}>race website</Text>
       <Text x={X(19.5) + 10} y={Y(5) + 5}>out running</Text>
     </Diagram>

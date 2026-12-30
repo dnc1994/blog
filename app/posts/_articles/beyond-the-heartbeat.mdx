@@ -21,9 +21,9 @@ export const metadata = {
 
 The most useful message an agent sends you this week could be about an email that never arrived. Say you signed up for your first marathon on Thursday. The confirmation should have come within a day, it didn't, and you haven't noticed. No prompt asks about it, and no new event announces it. To tell you, a proactive agent has to know that you are expecting it, and judge that it is worth interrupting you now.
 
-Most of what the field has worked out so far answers a different question: how to keep an agent running. Anthropic's [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents) and Ramp's [Table Stakes for Proactive Agents](https://glass.ramp.com/news/table-stakes-for-proactive-agents) describe nearly the same parts. The judgment itself is still open. Ramp ranks deciding when to act as the hardest problem, and says nobody has solved it.
+Most proactive agents today run on a **heartbeat**: every so often they wake up, look around, and decide whether to say something. What the field has worked out so far is mainly how to keep that heartbeat going. Anthropic's [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents) and Ramp's [Table Stakes for Proactive Agents](https://glass.ramp.com/news/table-stakes-for-proactive-agents) describe nearly the same parts. The judgment itself is still open. Ramp ranks deciding when to act as the hardest problem, and says nobody has solved it.
 
-This post proposes an architecture for that judgment, in five parts:
+This post proposes an architecture for that judgment, one that goes beyond the heartbeat. It has five parts:
 
 1. Separate proposing from deciding.
 2. Give the deciding to an Attention Steward, a stateful reasoning agent.
@@ -31,19 +31,19 @@ This post proposes an architecture for that judgment, in five parts:
 4. Let the Steward schedule itself.
 5. Explore on purpose, then exploit.
 
-## What is already settled
+## The heartbeat today
 
 The field is converging on the same basic design, and the two articles above are clear write-ups of it: an agent that sleeps until an event or a timer wakes it, does some work, then sends a result or nothing.
 
 <PlumbingFigure />
 
-Products already shipping build on the same foundation. [OpenAI's Dots](https://learn.chatgpt.com/docs/dots), [Meta's Muse](https://www.testingcatalog.com/meta-introduces-muse-as-a-proactive-personal-agent/) and [Instinct](https://personalagentbench.com/proactive-ai-agents/) can all start work from a schedule or an event, look through connected sources such as email and calendar, and message you first. Their internals aren't public, but the simplest way to build this is a heartbeat polling loop: wake up, sweep every source, decide whether to speak. The loop works, but some problems show up quickly:
+Products already shipping build on the same foundation. [OpenAI's Dots](https://learn.chatgpt.com/docs/dots), [Meta's Muse](https://www.testingcatalog.com/meta-introduces-muse-as-a-proactive-personal-agent/) and [Instinct](https://personalagentbench.com/proactive-ai-agents/) can all start work from a schedule or an event, look through connected sources such as email and calendar, and message you first. Their internals aren't public, but the simplest way to build this is a heartbeat: on every beat, one run sweeps all the sources and decides whether to speak. The heartbeat works, but some problems show up quickly:
 
 - **Inverted compute.** Most of the tokens go on reading the haystack, and few are left for thinking about the needle.
 - **Wide scan, shallow work.** One run has to cover every source, so nothing it finds gets much thought.
 - **Wrong clock speed.** A fixed interval is too slow for a flight that was just cancelled, and too fast for a pattern that takes weeks to form.
 
-These all come from asking one run to notice, judge and write.
+These all come from asking a single heartbeat to notice, judge and write.
 
 ## 1. Separate proposing from deciding
 
@@ -53,7 +53,7 @@ Split the agent into many things that notice and one thing that decides.
 
 **Generators** notice. **The Attention Steward** decides, and nothing reaches the user except through it. Between them sits the **proposal**: a claim, its evidence and an expiry. It says what is true, and leaves it to the Steward whether, when and how to tell the user.
 
-Ramp's gatherer and judge already separate cheap work from expensive work inside a run. I would go further and make them separate systems, because the two jobs have very different compute shapes. Noticing is broad and always on, and most checks are cheap. Deciding is rare and deep, and needs a strong model with rich context. Put both in one loop and you either pay frontier prices to poll, or make judgment calls on a polling budget.
+Ramp's gatherer and judge already separate cheap work from expensive work inside a run. I would go further and make them separate systems, because the two jobs have very different compute shapes. Noticing is broad and always on, and most checks are cheap. Deciding is rare and deep, and needs a strong model with rich context. Put both in one heartbeat and you either pay frontier prices to poll, or make judgment calls on a polling budget.
 
 The same goes for the attention the agent itself pays. Dai Yusen's essay [Super Input](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw) argues that models have become very intelligent, while their ability to pay continuous, real-time attention has lagged behind. With the jobs split, cheap generators never stop looking, and they can aim for very high recall because a false alarm costs only a little triage. The Steward brings the intelligence to whatever they find. As Dai notes, the more attention the agent pays, the less the user should have to. It also makes the system easy to extend, since anyone with something useful to notice can add a generator without touching the decision.
 
@@ -285,7 +285,7 @@ If we can build this, we aren't far from a future where everybody has a public h
 
 ## How I would test it
 
-Each part makes a claim that could turn out to be wrong, so I would test them separately:
+Each part makes a claim that could turn out to be wrong. These aren't a full evaluation, just some quick tests, meant as inspiration, that could give you confidence in the architecture before you build all of it:
 
 | Part | How to test it | It isn't working if |
 | --- | --- | --- |
@@ -309,8 +309,6 @@ This architecture doesn't remove the hard problem. It moves it into the attentio
 
 I also like this design because I expect it to age well. Rich Sutton's [The Bitter Lesson](http://www.incompleteideas.net/IncIdeas/BitterLesson.html) argues that general methods that make use of more computation keep beating the ones we build our own knowledge into. Nothing here hard-codes what counts as important. That is left to the model, and the infrastructure around it is general and flexible: an inbox, files, an execution environment and a scheduler the model can program. As models get better, the same parts should become more useful without a redesign.
 
-That brings me back to the email that never arrived. Nobody would think to write a rule for it. The agent would tell you because it knew you were expecting it, and could see that you hadn't noticed.
-
 ## Sources
 
 - William Hu, [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents), Anthropic, November 13, 2026
@@ -323,4 +321,4 @@ That brings me back to the email that never arrived. Nobody would think to write
 
 ---
 
-*I work at Google DeepMind, where I build personal agents. The opinions in this post are my own.*
+*I work at Google DeepMind, where I build [personal agents](https://gemini.google/overview/agent/). The opinions in this post are my own.*

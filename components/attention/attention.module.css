@@ -1,18 +1,21 @@
-/* Beyond the Heartbeat: figures. Each part of the design has one colour, set as
-   --c (fill) and --on (text on it). These are artwork colours, one set per
-   theme; everything else comes from the rurikon variables. */
+/* Beyond the Heartbeat: figures, drawn like schematics: thin lines, square
+   corners, mono annotations. Each part of the design has one muted colour, --c.
+   Main parts get a coloured outline and tint, details a neutral outline, and
+   the Attention Steward alone is filled. */
 
-.gen { --c: #E0AE1C; --on: #100F0F; }
-.steward { --c: var(--color-rurikon-accent); --on: var(--background); }
-.state { --c: #B79BE8; --on: #100F0F; }
-.time { --c: #9DB04A; --on: #100F0F; }
-.explore { --c: #E8879A; --on: #100F0F; }
-.user { --c: #E57F3B; --on: #100F0F; }
-.plain { --c: var(--color-rurikon-300); --on: var(--background); }
-:global(html.theme-light) .state { --c: #5E409D; --on: #FFFCF0; }
-:global(html.theme-light) .time { --c: #4F6B14; --on: #FFFCF0; }
-:global(html.theme-light) .explore { --c: #A5264A; --on: #FFFCF0; }
-:global(html.theme-light) .user { --c: #B04A10; --on: #FFFCF0; }
+.gen { --c: #BFA25A; }
+.steward { --c: #7FABA6; }
+.state { --c: #A399C2; }
+.time { --c: #9BA87A; }
+.explore { --c: #BC8D94; }
+.user { --c: #BE9272; }
+.plain { --c: var(--color-rurikon-400); }
+:global(html.theme-light) .gen { --c: #8A6D24; }
+:global(html.theme-light) .steward { --c: #3D6182; }
+:global(html.theme-light) .state { --c: #6A5D91; }
+:global(html.theme-light) .time { --c: #5D6C3C; }
+:global(html.theme-light) .explore { --c: #8C4F5B; }
+:global(html.theme-light) .user { --c: #8F5E3D; }
 
 .figure { margin-top: 2.5rem; margin-bottom: 2.5rem; hyphens: manual; font-size: 0.9375rem; line-height: 1.45; }
 .title { margin-bottom: 1.1rem; font-family: var(--sans), sans-serif; font-size: 1.125rem; line-height: 1.3; font-weight: 600; color: var(--color-rurikon-600); text-wrap: balance; }
@@ -21,31 +24,34 @@
 .scroll:focus-visible { outline: 2px solid var(--color-rurikon-accent); outline-offset: 4px; }
 .diagram { display: block; width: 100%; min-width: 40rem; height: auto; font-family: var(--sans), sans-serif; }
 .diagram .strong { fill: var(--color-rurikon-600); font-size: 15px; font-weight: 600; }
-.diagram .note { fill: var(--color-rurikon-500); font-size: 14px; }
-.diagram .label { fill: var(--color-rurikon-600); }
-.diagram .on { fill: var(--on); font-weight: 700; }
-.solid { fill: var(--c); }
-.tint { fill: color-mix(in oklab, var(--c) 18%, var(--background)); stroke: color-mix(in oklab, var(--c) 55%, var(--background)); stroke-width: 1.25; }
-.panel { fill: var(--color-rurikon-50); }
-.badge { fill: var(--on); }
-.badgeSolid { fill: var(--c); }
-.badgeText { fill: var(--c); font-size: 13px; font-weight: 700; }
-.line { fill: none; stroke: var(--color-rurikon-400); stroke-width: 1.75; }
+.diagram .note { fill: var(--color-rurikon-500); font-family: var(--mono), monospace; font-size: 12px; }
+.diagram .label { fill: var(--color-rurikon-500); }
+.diagram .on { fill: var(--color-rurikon-600); font-weight: 600; }
+.diagram .steward .on { fill: var(--background); }
+.solid { fill: color-mix(in oklab, var(--c) 16%, var(--background)); stroke: var(--c); stroke-width: 1.5; }
+.steward .solid { fill: var(--c); }
+.tint { fill: var(--background); stroke: color-mix(in oklab, var(--c) 60%, var(--background)); stroke-width: 1; }
+.boundary { fill: none; stroke: var(--color-rurikon-400); stroke-width: 1; stroke-dasharray: 5 4; }
+.panel { fill: none; stroke: var(--color-rurikon-200); }
+.badge, .badgeSolid { fill: var(--c); }
+.steward .badge { fill: var(--background); }
+.diagram .badgeText { fill: var(--background); font-family: var(--mono), monospace; font-size: 12px; font-weight: 600; }
+.diagram .steward .badgeText { fill: var(--c); }
+.line { fill: none; stroke: var(--color-rurikon-400); stroke-width: 1.25; }
 .head { fill: var(--color-rurikon-400); }
 
 /* Schedule */
 .lane { fill: var(--color-rurikon-50); }
-.band { fill: color-mix(in oklab, var(--c) 28%, transparent); }
+.band { fill: color-mix(in oklab, var(--c) 20%, transparent); }
 .dot, .tick { fill: var(--c); }
 .dotOff { fill: var(--background); stroke: var(--c); stroke-width: 2; }
-.wait, .waitOff, .cross { fill: none; stroke: var(--c); stroke-width: 4; }
+.wait, .waitOff, .cross { fill: none; stroke: var(--c); stroke-width: 3; }
 .waitOff { stroke-width: 2; stroke-dasharray: 3 5; }
 .cross { stroke-width: 2.5; }
 
-/* Maturity: the colour deepens as a category settles */
-.stage0 .solid { fill: color-mix(in oklab, var(--c) 30%, var(--background)); }
-.stage1 .solid { fill: color-mix(in oklab, var(--c) 58%, var(--background)); }
-.stage0 .on, .stage1 .on { fill: var(--color-rurikon-600); }
+/* Maturity: the box fills in as a category settles */
+.stage0 .solid { fill: var(--background); stroke-dasharray: 5 4; }
+.stage2 .solid { fill: color-mix(in oklab, var(--c) 38%, var(--background)); }
 
 /* Views of memory */
 .viewHead, .views li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.3fr) minmax(0, 0.95fr); }
@@ -55,14 +61,14 @@
 .views li { border-top: 1px solid var(--color-rurikon-200); }
 .views li > * { padding-block: 0.8rem; }
 .views b { font-weight: 600; color: var(--color-rurikon-600); }
-.views .state { background: color-mix(in oklab, var(--c) 20%, var(--background)); color: var(--color-rurikon-600); }
-.views .steward { background: var(--c); color: var(--on); border-bottom: 1px solid var(--background); }
+.views .state { background: color-mix(in oklab, var(--c) 14%, var(--background)); color: var(--color-rurikon-600); }
+.views .steward { box-shadow: inset 3px 0 var(--c); color: var(--color-rurikon-600); }
 .views strong { font-weight: 700; color: inherit; }
 .views small { display: none; font-size: 0.8125rem; }
 
 /* Mock files */
-.file { margin-top: 1.75rem; border: 1px solid var(--color-rurikon-200); border-left: 5px solid var(--c); font-family: var(--mono), monospace; font-size: 0.8125rem; line-height: 1.6; hyphens: manual; }
-.file figcaption { padding: 0.5rem 0.9rem; background: color-mix(in oklab, var(--c) 20%, var(--background)); color: var(--color-rurikon-600); font-weight: 600; }
+.file { margin-top: 1.75rem; border: 1px solid var(--color-rurikon-200); border-left: 3px solid var(--c); font-family: var(--mono), monospace; font-size: 0.8125rem; line-height: 1.6; hyphens: manual; }
+.file figcaption { padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--color-rurikon-200); background: color-mix(in oklab, var(--c) 12%, var(--background)); color: var(--color-rurikon-600); font-weight: 600; }
 .file > div { padding: 0.8rem 0.9rem; }
 .file p { margin-top: 0; }
 .file b { font-weight: 600; color: var(--color-rurikon-600); }
