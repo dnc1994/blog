@@ -176,7 +176,7 @@ export function ArchitectureFigure() {
     <Diagram
       id='architecture'
       title='The full architecture'
-      label='1, generators send proposals to an inbox. Most pass fast triage, and urgent ones go straight to 2, the Attention Steward. Memory informs the Steward and tells generators what to look for; it holds 3, the attention state, 5, the maturity of each category, which decides how much to explore, plus facts, preferences and the Steward’s notes. The Steward’s actions leave through an outbox: messages to the user, silent updates to memory, and changes to 4, the scheduler, which sends due reminders to the inbox and sets the pace of the generators. Everything the user does is captured in an interaction history and synthesized into memory.'
+      label='1, generators send proposals to an inbox. Most pass fast triage, and urgent ones go straight to 2, the Attention Steward. Memory informs the Steward and tells generators what to look for; it holds 3, the attention state, along with facts, preferences and the Steward’s notes. Part of the attention state is 5, the maturity of each category, which decides how much to explore. The Steward’s actions leave through an outbox: messages to the user, silent updates to memory, and changes to 4, the scheduler, which sends due reminders to the inbox and sets the pace of the generators. Everything the user does is captured in an interaction history and synthesized into memory.'
       height={744}
       under={
         <>
@@ -197,8 +197,9 @@ export function ArchitectureFigure() {
       <Text x={120} y={139}>what to look for</Text>
       <Text x={396} y={139}>proposals</Text>
       <Text x={676} y={139} anchor='end'>pace</Text>
-      <Box x={16} y={200} w={189} h={76} tone='state' solid n={3}>Attention state</Box>
-      <Box x={16} y={288} w={189} h={56} tone='explore' solid n={5} size={14}>Category maturity</Box>
+      <Box x={16} y={200} w={189} h={144} tone='state' solid n={3} />
+      <Text x={120} y={246} strong anchor='middle'>Attention state</Text>
+      <Box x={28} y={276} w={165} h={56} tone='explore' solid n={5} size={14}>{['Category', 'maturity']}</Box>
       <Box x={16} y={356} w={189} h={40}>Facts, preferences</Box>
       <Box x={16} y={408} w={189} h={40}>Steward’s notes</Box>
       <Box x={278} y={160} w={216} h={48} tone='gen' solid>Inbox</Box>
@@ -240,7 +241,7 @@ const VIEWS: { event: string; general: string; attention: string; move: string }
   {
     event: 'A plumber they have never used emails a quote',
     general: 'The sender is new.',
-    attention: 'They have checked for it all day and can’t plan the week without it.',
+    attention: 'They keep checking for it, and can’t plan the week without it.',
     move: 'Send it now',
   },
   {
@@ -253,7 +254,7 @@ const VIEWS: { event: string; general: string; attention: string; move: string }
 
 export function MemoryFigure() {
   return (
-    <Figure title='What the attention state brings forward'>
+    <Figure title='What the attention state adds'>
       <div className={styles.viewHead} aria-hidden='true'><span>What comes in</span><span>General view</span><span>Attention state</span><span>Decision</span></div>
       <ul className={styles.views}>
         {VIEWS.map(({ event, general, attention, move }) => (
