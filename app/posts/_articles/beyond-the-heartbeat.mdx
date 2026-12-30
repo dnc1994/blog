@@ -80,11 +80,9 @@ The Steward is where the agent's main intelligence lives. Its goal is to spend o
 
 <StewardFigure />
 
-**It sits behind fast triage.** Proposals land in an inbox. A small decision model filters the routine ones, and those that pass wait for the Steward's next review. Urgent ones skip triage and wake the Steward at once. The inbox decides what counts as urgent, so a generator can't jump the queue by saying so.
+**It sits behind fast triage.** Proposals land in an inbox. A small decision model filters the routine ones, and those that pass wait for the Steward's next review. A generator can also declare a proposal urgent, which skips triage and wakes the Steward at once. How often it may do so depends on how much it is trusted: a flight tracker with a good record gets plenty of room, and a new generator gets very little. The Steward keeps track of whether each urgent call was worth waking up for, and adjusts the limits. The system would need this kind of calibration anyway as it grows, because with many generators, some will have incentives that don't match the user's.
 
 **It has a real place to work.** The Steward runs in its own execution environment, with files, code, a browser and the user's connected apps. Within the permissions the user has given, it can do whatever a question needs, including spawning as many subagents as it likes. If the race is postponed, one subagent looks up the refund policy, another checks the new date against the calendar, and a script works out how the training plan would shift. They report back, and the Steward decides.
-
-**It remembers.** On Monday the Steward learns that the runner's new shoes will arrive on Friday and need a signature. On Tuesday it learns that they'll be at a client's office all Friday. Neither is worth a message, unless you remember the other. So the Steward writes down what it has seen, what it held back and why. Because these notes live in memory files, they survive a model change, and the user can read and correct them.
 
 **It acts, often silently.** Sending a message is only one option. Some actions reach the user. Some control the Steward's own loop, such as changing when it next wakes. Some update things quietly, such as its memory or a document the user already has.
 
@@ -136,9 +134,7 @@ Cadence also needs limits in both directions. An agent that sets its own schedul
 
 ## 5. Explore on purpose, then exploit
 
-This part is inspired by the exploration-exploitation tradeoff in reinforcement learning. An agent only learns what an action is worth by trying it, so one that always takes its current best guess stops learning. Here, the action is telling the user something at all. The Steward sees outcomes only for what it sent. When it holds something back, nothing tells it whether that was right. Explicit feedback won't fill the gap: [Ramp reports](https://glass.ramp.com/news/table-stakes-for-proactive-agents) a thumbs up or down on under 3% of interactions.
-
-Both articles advise caution, and they are right about the cost of noise. But a Steward that sends only what it is sure about never finds out what else the user would have wanted. So it should sometimes send things it is unsure of, on purpose, when being wrong costs little.
+This part is inspired by the exploration-exploitation tradeoff in reinforcement learning. The Steward sees outcomes only for what it sent. When it holds something back, nothing tells it whether that was right, and explicit feedback won't fill the gap: [Ramp reports](https://glass.ramp.com/news/table-stakes-for-proactive-agents) a thumbs up or down on under 3% of interactions. Both articles advise caution, and they are right about the cost of noise. But to find out what else the user would have wanted, the Steward should sometimes send things it is unsure of, on purpose, when being wrong costs little.
 
 How often depends on how well it knows the user, and that differs by category. Every user begins each category in a **cold start**, where the Steward tries a few varied things to see what lands. As reactions come in, the category moves to **calibrating**: the Steward predicts how each message will be received, then compares that with what happened. Once its predictions hold up, the category is **mature**, and it mostly acts on what it has learned. Then life changes. A race is over, a job starts, a trip falls through, and the category goes back to calibrating.
 
@@ -155,11 +151,11 @@ This is also why the scheduling in section 4 matters. To explore well, the Stewa
 
 ## How the pieces fit
 
-The five parts depend on each other. Generators give the Steward something to decide on, and the attention state gives it a basis for deciding. The scheduler lets it act at the right moment, not just when it happens to be awake. Exploration keeps the attention state current as the person changes. If one part is weak, the others suffer. Without exploration, for example, the attention state goes stale, and the Steward will make bad calls however good its model is.
+Here is the whole system, with the five parts numbered by section.
 
 <ArchitectureFigure />
 
-Everything the user does in response feeds back in. Chats, reactions to notifications, replies to the agent's messages and implicit signals such as reading time update both the attention state and the stage of each category.
+Chats, replies, reactions and implicit signals such as reading time are all captured, then synthesized into memory. That is what keeps the attention state current, and moves each category between stages.
 
 ### A worked example
 
@@ -186,6 +182,12 @@ Updated Saturday 9:05 am, after the morning review
 # What they believe
 - That they have a place in the race. They told a friend "I'm in!" on Thursday, and have only asked about training since. Fairly sure.
 - That the sore knee is a one-off each time. They mention it after a run, then drop it. This is a guess.
+
+# Long term
+- Wants to live closer to their parents within a few years. They bring it up whenever the lease comes up.
+- Saving for a house. Cares about the trend, not single purchases.
+- Family comes first. A call from their sister or parents can interrupt almost anything.
+- Has been learning Spanish on and off for two years. Likes a nudge, hates streaks.
 
 # No longer on their mind
 - The Lisbon trip. Nothing since their friend pulled out.
@@ -237,6 +239,7 @@ expires: when next month's summary is ready
 from: watch on the race website
 arrived: Saturday 2:00 pm
 claim: Race entries close tonight at midnight.
+urgent: yes, ten hours left
 evidence: A banner added to the entry page today.
 how sure: 99%
 wrong if: the organizers extend the deadline
@@ -249,7 +252,7 @@ Here is what the Steward does with them.
 
 **12:00 pm.** The spending summary is next. In an ordinary week the Steward would send it, because the user has opened the last three. But they are stretched, there is nothing they need to do about it today, and it could easily come across as a scolding. The Steward holds it until the presentation is over.
 
-**2:00 pm.** The inbox classifies the closing date as urgent and wakes the Steward. On its own, the date is old news to someone who has signed up. Together with the missing confirmation, it means that the user may not have a place, and has ten hours to fix it. One subagent searches the spam folder and another looks for a payment receipt. Neither finds anything.
+**2:00 pm.** The watch declares the closing date urgent. It has rarely used that right and hasn't been wrong yet, so the proposal goes straight through and wakes the Steward. On its own, the date is old news to someone who has signed up. Together with the missing confirmation, it means that the user may not have a place, and has ten hours to fix it. One subagent searches the spam folder and another looks for a payment receipt. Neither finds anything.
 
 The user is under pressure, so the bar is higher than usual. But the attention state says that they think this is settled and haven't looked for the email, so they are unlikely to find out by midnight on their own. The Steward sends a note, and sets a timer to remind them at 8:00 pm unless the confirmation has arrived.
 
@@ -274,6 +277,7 @@ The payment had failed. The user signs up again, and the confirmation arrives at
 - They know about the knee now. Don't raise the pattern again unless it gets worse.
 - Home: second draft in a row sent unchanged. Close to mature.
 - Eating out: still held. Look again on Tuesday.
+- Race website watch: right to call it urgent. Keep its limit.
 - I held the missing confirmation for five hours. Next time, check for a payment receipt first.
 `}</File>
 
@@ -281,7 +285,7 @@ The same proposals would have gone differently for someone in another frame of m
 
 ### An inbox that anyone can write to
 
-If we can build this, we aren't far from a future where everybody has a public handle, a bit like an email address, that anyone can send things to. Your airline, your kid's school and a friend of a friend could all use it. Even advertisers could drop their ads straight in, and that would be fine, because your Attention Steward would gate them perfectly (at least I hope so!). To the Steward they are all just more proposals. An ad for running shoes might get through in the week you need a new pair, and you would never hear about the rest.
+If we can build this, we aren't far from a future where everybody has a public handle, a bit like an email address, that anyone can send things to. Your airline, your kid's school and a friend of a friend could all use it. Even advertisers could drop their ads straight in, and that would be fine, because your Attention Steward would gate them perfectly (at least I hope so!). To the Steward they are all just more proposals, from generators that would have to earn the right to call anything urgent. An ad for running shoes might get through in the week you need a new pair, and you would never hear about the rest.
 
 ## How I would test it
 
@@ -299,15 +303,15 @@ For the system as a whole, I would watch whether people stop checking for themse
 
 ## What is still hard
 
-This architecture doesn't remove the hard problem. It moves it into the attention state, where it can at least be inspected. Three problems remain open:
+This architecture doesn't remove the hard problem. It moves it into the attention state, where it can at least be inspected. Plenty of problems remain open, including these:
 
 - **Modeling a mind from the outside.** Most of what matters to someone is never said outright, so the state is built from inference. It also has to forget. A sore knee can heal without anyone mentioning it, while a goal can go unmentioned for months and still matter. And the agent can fool itself: if it asks about a worry it only guessed at, a polite reply makes the guess look better supported than it was.
 - **Evaluating without ground truth.** Nobody can look inside someone's head to check the state, and I know of no good offline proxy. Live signals can mislead too. Silence is ambiguous: read it as a no and the agent goes quiet, read it as neutral and it learns nothing.
-- **Calibrating trust across generators.** The Steward relies on each generator to say how sure it is. A few generators built together can share a sense of what "90% sure" means. Once anyone can add one, that breaks down, and some senders will have a reason to exaggerate. The Steward has to learn how far to trust each generator from its track record, and a new one has none.
+- **Calibrating trust across generators.** The Steward relies on each generator to say how sure it is, and what is urgent. A few generators built together can share a sense of what "90% sure" means. Once anyone can add one, that breaks down, and some senders will have a reason to exaggerate. The Steward has to learn how far to trust each generator from its track record, and a new one has none.
 
 ## Betting on better models
 
-I also like this design because I expect it to age well. Rich Sutton's [The Bitter Lesson](http://www.incompleteideas.net/IncIdeas/BitterLesson.html) argues that general methods that make use of more computation keep beating the ones we build our own knowledge into. Nothing here hard-codes what counts as important. That is left to the model, and the infrastructure around it is general and flexible: an inbox, files, an execution environment and a scheduler the model can program. As models get better, the same parts should become more useful without a redesign.
+I also like this design because I expect it to age well. Rich Sutton's [The Bitter Lesson](http://www.incompleteideas.net/IncIdeas/BitterLesson.html) argues that general methods that make use of more computation keep beating the ones we build our own knowledge into. Nothing here hard-codes what counts as important. There is no traditional ranking model either, since a frontier model reasoning over everything it can observe should do better. That judgment is left to the model, and the infrastructure around it is general and flexible: an inbox, files, an execution environment and a scheduler the model can program. As models get better, the same parts should become more useful without a redesign.
 
 ## Sources
 
@@ -321,4 +325,4 @@ I also like this design because I expect it to age well. Rich Sutton's [The Bitt
 
 ---
 
-*I work at Google DeepMind, where I build [personal agents](https://gemini.google/overview/agent/). The opinions in this post are my own.*
+*Disclaimer: I work at Google DeepMind, where I build [personal agents](https://gemini.google/overview/agent/). The opinions in this post are my own.*

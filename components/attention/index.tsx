@@ -134,7 +134,7 @@ export function StewardFigure() {
     <Diagram
       id='steward'
       title='The Attention Steward and its execution environment'
-      label='Proposals enter an inbox. Urgent ones go straight to the Attention Steward and the rest pass fast triage. The Steward runs inside an execution environment with subagents, code, a browser, connected apps, files and memory. It can message the user, change its own schedule, or update things silently.'
+      label='Proposals enter an inbox. Those a generator declares urgent go straight to the Attention Steward and the rest pass fast triage. The Steward runs inside an execution environment with subagents, code, a browser, connected apps, files and memory. It can message the user, change its own schedule, or update things silently.'
       height={336}
       under={<rect x={184} y={1} width={332} height={334} rx={2} className={styles.boundary} />}
       arrows={['M65 118V196', 'M130 90H204', 'M130 226H160V126H204', 'M516 76H552', 'M516 168H552', 'M516 260H552']}
@@ -155,36 +155,71 @@ export function StewardFigure() {
   )
 }
 
+/** A tinted panel with a numbered or plain title */
+function Panel({ x, y, w, h, tone, n, title }: { x: number; y: number; w: number; h: number; tone: Tone; n?: number; title: string }) {
+  return (
+    <g className={styles[tone]}>
+      <rect x={x} y={y} width={w} height={h} rx={2} className={styles.tint} />
+      {n !== undefined && (
+        <>
+          <circle cx={x + 24} cy={y + 23} r={10} className={styles.badge} />
+          <text x={x + 24} y={y + 27.5} textAnchor='middle' className={styles.badgeText}>{n}</text>
+        </>
+      )}
+      <text x={x + (n === undefined ? 15 : 42)} y={y + 28} className={styles.strong}>{title}</text>
+    </g>
+  )
+}
+
 export function ArchitectureFigure() {
   return (
     <Diagram
       id='architecture'
       title='The full architecture'
-      label='Five numbered parts. 1, generators send proposals to 2, the Attention Steward, which reads and updates 3, the attention state, and sets and is woken by 4, the scheduler. The Steward messages the user. The user’s reactions feed 5, exploration, which updates the attention state. The attention state tells generators what to watch, and the scheduler sets their pace.'
-      height={446}
-      under={<g className={styles.gen}><rect x={1} y={1} width={710} height={106} rx={2} className={styles.tint} /></g>}
-      arrows={['M356 107V176', 'M94 178V109', 'M618 178V109', 'M356 288V366', 'M246 404H190', 'M94 368V290']}
-      twoWay={['M188 233H244', 'M468 233H524']}
+      label='1, generators send proposals to an inbox. Most pass fast triage, and urgent ones go straight to 2, the Attention Steward. Memory informs the Steward and tells generators what to look for; it holds 3, the attention state, 5, the maturity of each category, which decides how much to explore, plus facts, preferences and the Steward’s notes. The Steward’s actions leave through an outbox: messages to the user, silent updates to memory, and changes to 4, the scheduler, which sends due reminders to the inbox and sets the pace of the generators. Everything the user does is captured in an interaction history and synthesized into memory.'
+      height={744}
+      under={
+        <>
+          <Panel x={1} y={1} w={710} h={106} tone='gen' n={1} title='Generators' />
+          <Panel x={1} y={160} w={219} h={334} tone='state' title='Memory' />
+          <Panel x={1} y={646} w={710} h={96} tone='plain' title='Interaction history' />
+        </>
+      }
+      arrows={[
+        'M110 160V109', 'M386 107V158', 'M386 208V234', 'M386 280V310', 'M494 196H524V358H496',
+        'M220 358H276', 'M386 404V440', 'M278 468H222', 'M494 468H640V406', 'M610 312V172H496', 'M684 312V109',
+        'M386 494V544', 'M386 598V644', 'M110 646V496',
+      ]}
     >
-      <g className={styles.gen}>
-        <circle cx={24} cy={24} r={10} className={styles.badgeSolid} />
-        <text x={24} y={28.5} textAnchor='middle' className={styles.badgeText}>1</text>
-      </g>
-      <Text x={42} y={29} strong>Generators</Text>
       {['Watches', 'Memory synthesis', 'Leftover sweep', 'Domain specialists'].map((name, i) => (
         <Box key={name} x={16 + i * 172} y={48} w={164} h={44} tone='gen' solid size={15}>{name}</Box>
       ))}
-      <Text x={366} y={147}>proposals</Text>
-      <Text x={104} y={147}>what to look for</Text>
-      <Text x={608} y={147} anchor='end'>how often</Text>
-      <Box x={1} y={178} w={187} h={110} tone='state' solid n={3} size={17}>{['Attention', 'state']}</Box>
-      <Box x={246} y={178} w={220} h={110} tone='steward' solid n={2} size={20}>{['Attention', 'Steward']}</Box>
-      <Box x={526} y={178} w={185} h={110} tone='time' solid n={4} size={17}>Scheduler</Box>
-      <Text x={366} y={333}>messages</Text>
-      <Text x={104} y={333}>what they welcome</Text>
-      <Text x={218} y={394} anchor='middle'>reacts</Text>
-      <Box x={1} y={368} w={187} h={76} tone='explore' solid n={5} size={17}>Exploration</Box>
-      <Box x={246} y={368} w={220} h={76} tone='user' solid size={17}>User</Box>
+      <Text x={120} y={139}>what to look for</Text>
+      <Text x={396} y={139}>proposals</Text>
+      <Text x={676} y={139} anchor='end'>pace</Text>
+      <Box x={16} y={200} w={189} h={76} tone='state' solid n={3}>Attention state</Box>
+      <Box x={16} y={288} w={189} h={56} tone='explore' solid n={5} size={14}>Category maturity</Box>
+      <Box x={16} y={356} w={189} h={40}>Facts, preferences</Box>
+      <Box x={16} y={408} w={189} h={40}>Steward’s notes</Box>
+      <Box x={278} y={160} w={216} h={48} tone='gen' solid>Inbox</Box>
+      <Box x={278} y={236} w={216} h={44}>Fast triage</Box>
+      <Box x={278} y={312} w={216} h={92} tone='steward' solid n={2} size={20}>{['Attention', 'Steward']}</Box>
+      <Box x={570} y={312} w={141} h={92} tone='time' solid n={4}>Scheduler</Box>
+      <Box x={278} y={442} w={216} h={52}>Outbox</Box>
+      <Box x={278} y={546} w={216} h={52} tone='user' solid size={17}>User</Box>
+      <Text x={531} y={294}>urgent</Text>
+      <Text x={603} y={214} anchor='end'>due</Text>
+      <Text x={603} y={230} anchor='end'>reminders</Text>
+      <Text x={249} y={350} anchor='middle'>informs</Text>
+      <Text x={249} y={460} anchor='middle'>silent</Text>
+      <Text x={249} y={484} anchor='middle'>updates</Text>
+      <Text x={567} y={460} anchor='middle'>schedule changes</Text>
+      <Text x={396} y={525}>messages</Text>
+      <Text x={396} y={626}>everything is captured</Text>
+      <Text x={120} y={575}>synthesized</Text>
+      {['Chats and replies', 'Reactions', 'Implicit signals'].map((name, i) => (
+        <Box key={name} x={16 + i * 231} y={688} w={218} h={40}>{name}</Box>
+      ))}
     </Diagram>
   )
 }

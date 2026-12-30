@@ -33,7 +33,7 @@
 .tint { fill: var(--background); stroke: color-mix(in oklab, var(--c) 60%, var(--background)); stroke-width: 1; }
 .boundary { fill: none; stroke: var(--color-rurikon-400); stroke-width: 1; stroke-dasharray: 5 4; }
 .panel { fill: none; stroke: var(--color-rurikon-200); }
-.badge, .badgeSolid { fill: var(--c); }
+.badge { fill: var(--c); }
 .steward .badge { fill: var(--background); }
 .diagram .badgeText { fill: var(--background); font-family: var(--mono), monospace; font-size: 12px; font-weight: 600; }
 .diagram .steward .badgeText { fill: var(--c); }
