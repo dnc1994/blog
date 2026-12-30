@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** Phones and tablets: they get images instead, see app/theme.css. */
 const TOUCH = '(pointer: coarse)'
@@ -26,7 +26,11 @@ function SvgFile({ src, className, computersOnly = false, placeholder = '' }: Pr
     `<script>(function(d){d.dataset.loaded="";if(${computersOnly ? `!matchMedia("${TOUCH}").matches` : 'true'})` +
     `fetch("${src}",{priority:"${computersOnly ? 'high' : 'low'}"}).then(function(r){return r.text()}).then(function(t){d.innerHTML=t})})(document.currentScript.parentNode)</script>`
 
-  return <div ref={ref} className={className} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: placeholder + load }} />
+  // The same object on every render: React compares it by identity, and given a new
+  // one (a tag filter, a change of view) it would put this back over the drawing
+  const [html] = useState({ __html: placeholder + load })
+
+  return <div ref={ref} className={className} suppressHydrationWarning dangerouslySetInnerHTML={html} />
 }
 
 /** A drawing that only computers get, so phones never download it. `viewBox` holds its place until it arrives. */
