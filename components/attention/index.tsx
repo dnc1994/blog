@@ -196,25 +196,26 @@ export function ArchitectureFigure() {
   )
 }
 
-const QUESTIONS = [
-  ['Do they already know?', 'From beliefs', 'Yes: drop or hold.', 'No: keep going.'],
-  ['Do they care?', 'From goals and concerns', 'No: drop.', 'Yes: keep going.'],
-  ['Can they use it right now?', 'From interruptibility', 'Not yet: hold.', 'Yes: send it.'],
+const STATES = [
+  ['Decided to skip this race', 'Drop it', 'They no longer care.'],
+  ['Has a confirmed place', 'Drop it', 'There is nothing left to do.'],
+  ['Plans to sign up after dinner', 'Hold it', 'Remind them at 8:00 if they haven’t.'],
+  ['Thinks they signed up, but no confirmation came', 'Send it now', 'They may not have a place, and don’t know it.'],
 ]
 
-export function QuestionsFigure() {
+export function StatesFigure() {
   return (
-    <Figure title='Three questions the attention state can answer'>
-      <ol className={styles.questions}>
-        {QUESTIONS.map(([q, from, a, b]) => (
-          <li key={q}>
-            <b>{q}</b>
-            <span>{from}</span>
-            <div>{a}<br />{b}</div>
+    <Figure title='One fact, four attention states'>
+      <p className={styles.fact}><span>The fact</span><b>Race entries close at midnight</b></p>
+      <div className={styles.stateHead} aria-hidden='true'><span>If the runner…</span><span>The steward should…</span></div>
+      <ul className={styles.states}>
+        {STATES.map(([state, move, why]) => (
+          <li key={state} data-send={move === 'Send it now' || undefined}>
+            <span>{state}</span>
+            <div><b>{move}</b>{why}</div>
           </li>
         ))}
-        <li className={styles.go}>Deliver</li>
-      </ol>
+      </ul>
     </Figure>
   )
 }

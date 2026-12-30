@@ -24,11 +24,14 @@
 
 .figure b { font-weight: 600; color: var(--color-rurikon-600); }
 
-.questions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0.7fr); gap: 0.6rem; }
-.questions li { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem; border: 1px solid var(--color-rurikon-200); }
-.questions span { font-size: 0.8125rem; color: var(--color-rurikon-400); }
-.questions div { margin-top: auto; padding-top: 0.6rem; }
-.questions .go { justify-content: center; text-align: center; background: var(--color-rurikon-accent); border-color: var(--color-rurikon-accent); color: var(--background); font-family: var(--sans), sans-serif; font-size: 1.2rem; font-weight: 600; }
+.fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.9rem; padding: 0.8rem 0.9rem; background: var(--color-rurikon-50); border: 1px solid var(--color-rurikon-border); }
+.fact span, .stateHead { font-size: 0.8125rem; color: var(--color-rurikon-400); }
+.fact b { font-size: 1.0625rem; }
+.stateHead, .states li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.25rem; padding-inline: 0.9rem; }
+.stateHead { padding-top: 0.9rem; padding-bottom: 0.4rem; }
+.states li { padding-block: 0.75rem; border-top: 1px solid var(--color-rurikon-200); }
+.states b { display: block; }
+.states li[data-send] { background: color-mix(in oklab, var(--color-rurikon-accent) 16%, var(--background)); border: 2px solid var(--color-rurikon-accent); padding-inline: calc(0.9rem - 2px); }
 
 .day { display: grid; gap: 0.55rem; }
 .hours { display: flex; justify-content: space-between; font-family: var(--mono), monospace; font-size: 0.75rem; color: var(--color-rurikon-300); }
@@ -52,7 +55,6 @@
 .channels b { display: block; margin-bottom: 0.2rem; }
 
 @media (width < 40rem) {
-  .questions { grid-template-columns: 1fr; }
   .channels div { padding: 0.7rem; font-size: 0.875rem; }
   .reasons span:nth-child(3) { left: 73%; }
 }
