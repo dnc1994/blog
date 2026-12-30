@@ -1061,7 +1061,30 @@ const inheritedBeat = (
   </>
 )
 
+// Many strands run up to a wall, and one is let through.
+const oneThrough = (() => {
+  const hot = 5
+  const strand = (i: number) => {
+    const from = 10 + i * 4.44
+    const gap = Math.sign(i - hot) * 1.6 // leaves room for the opening
+    return { from: f(from), to: f(50 + (from - 50) * 0.64 + gap) }
+  }
+  const path = ({ from, to }: { from: number; to: number }) => `M0 ${from}C26 ${from} 30 ${to} 51 ${to}`
+  const { to } = strand(hot)
+  return (
+    <>
+      {R(19).filter((i) => i !== hot).map((i) => (
+        <path key={i} d={path(strand(i))} fill='none' stroke={I} strokeWidth={1.9} />
+      ))}
+      <path d={`M50 8h7V${f(to - 3.3)}h-7ZM50 ${f(to + 3.3)}h7V92h-7Z`} fill={I} />
+      <path d={`${path(strand(hot))}H84`} fill='none' stroke={A} strokeWidth={3} />
+      <circle cx={84} cy={to} r={7} fill={A} />
+    </>
+  )
+})()
+
 export const COVERS: Record<string, Cover> = {
+  'beyond-the-heartbeat': { palette: P.lilac, layout: 'bleed', art: oneThrough },
   'in-silica': { palette: P.mint, layout: 'framed', art: inheritedBeat },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },
   hengding: { palette: P.ink, layout: 'inset', art: constantTime },

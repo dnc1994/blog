@@ -1,0 +1,328 @@
+import {
+  ArchitectureFigure,
+  File,
+  MemoryFigure,
+  MaturityFigure,
+  PlumbingFigure,
+  ScheduleFigure,
+  SplitFigure,
+  StewardFigure,
+} from '@/components/attention'
+
+export const metadata = {
+  title: 'Beyond the Heartbeat: An Attention Steward for Proactive Agents',
+  description: 'Most work on proactive agents is about keeping them running. This post proposes an architecture for the harder part: deciding when something is worth interrupting you for.',
+  date: '2026.12.29',
+  tags: ['Agents', 'AI', 'Memory'],
+  language: 'en',
+  translationId: 'beyond-the-heartbeat',
+  canonical: true,
+}
+
+The most useful message an agent sends you this week could be about an email that never arrived. Say you signed up for your first marathon on Thursday. The confirmation should have come within a day, it didn't, and you haven't noticed. No prompt asks about it, and no new event announces it. To tell you about it, an agent has to know that you are expecting it, and judge that it is worth interrupting you now.
+
+Most proactive agents today run on a **heartbeat**: every so often they wake up, look around, and decide whether to say something. What the field has worked out so far is mainly how to keep that heartbeat going. Anthropic's [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents) and Ramp's [Table Stakes for Proactive Agents](https://glass.ramp.com/news/table-stakes-for-proactive-agents) are both good accounts of that. Neither settles when an agent should speak up: Ramp ranks deciding when to act as the hardest problem, and says nobody has solved it.
+
+This post proposes an architecture for that judgment, in five parts:
+
+1. Separate proposing from deciding.
+2. Give the deciding to an Attention Steward, a stateful reasoning agent.
+3. Model the user's attention state explicitly.
+4. Let the Steward schedule itself.
+5. Explore on purpose, then exploit.
+
+## The heartbeat today
+
+Both articles describe the same basic design: an agent that sleeps until an event or a timer wakes it, does some work, then sends a result or nothing.
+
+<PlumbingFigure />
+
+Products are already shipping, too. [OpenAI's Dots](https://learn.chatgpt.com/docs/dots), [Meta's Muse](https://www.testingcatalog.com/meta-introduces-muse-as-a-proactive-personal-agent/) and [Instinct](https://personalagentbench.com/proactive-ai-agents/) can all start work from a schedule or an event, look through connected sources such as email and calendar, and message you first. Their internals aren't public, but the simplest way to build this is a heartbeat: on every beat, one run sweeps all the sources and decides whether to speak. The heartbeat works, but some problems show up quickly:
+
+- **Inverted compute.** Most of the tokens go to reading the haystack, and few are left for thinking about the needle.
+- **Wide scan, shallow work.** One run has to cover every source, so nothing it finds gets much thought.
+- **Wrong clock speed.** A fixed interval is too slow for a flight that was just cancelled, and too fast for a pattern that takes weeks to form.
+
+All three come from asking a single run to notice, judge and write.
+
+## 1. Separate proposing from deciding
+
+Split the agent in two. **Generators** notice things, and the **Attention Steward** decides what to do about them. Nothing reaches the user except through the Steward.
+
+<SplitFigure />
+
+What passes between them is a **proposal**: a claim with its evidence, how sure the generator is, and when it expires. It leaves whether, when and how to tell the user up to the Steward.
+
+Ramp's gatherer and judge already separate cheap work from expensive work inside a run. I would make them separate systems, because the two jobs need very different compute. Noticing is always on and covers a lot of ground, but most checks are cheap. Deciding happens rarely, and needs a strong model with rich context. Put both in one heartbeat and you either pay frontier prices to poll, or make judgment calls on a polling budget.
+
+The split also helps with a gap that Dai Yusen describes in [Super Input](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw): models have become very intelligent, but their ability to pay continuous, real-time attention has lagged behind. Cheap generators can keep looking all the time, and they can aim for very high recall, because a false alarm costs only a little triage. The Steward brings the intelligence to whatever they find. Separate systems are also easier to extend, since anyone with something useful to notice can add a generator without touching the decision.
+
+### A few archetypal generators
+
+The four in the figure are only archetypes. A real system could have many more, including mixtures of these.
+
+- **Watches** each follow one specific thing, such as a race website or a flight number. A check costs almost nothing, so a single user can have thousands of them running at once, which lets the agent look extremely wide.
+- **Memory synthesis** reads back over weeks of history, usually overnight, for things that no single event shows. That might be a pattern, such as a knee that has been sore after four long runs, or a gap, such as a confirmation that never came.
+- **The leftover sweep** is the old heartbeat, kept small. It skims recent activity for anything unexpected, such as a note from the building manager that the water will be off tomorrow.
+- **Domain specialists** know one area deeply, such as health, money or travel. They can bring their own data and models, and someone else may have built them.
+
+When a new need comes up, it can become a new generator or be absorbed into an existing one. A few dimensions to consider:
+
+- **Breadth, depth and clock speed.** How much does it look at, how hard does it think, and how often does it run? A check that runs every minute and a review that runs every week probably shouldn't share a generator.
+- **Precision or recall.** Some generators should report anything that might matter and let the Steward filter. Others, such as one that comments on your health, should speak only when they are nearly certain.
+- **Domain and ownership.** Does it need specialist knowledge, and who will maintain it?
+- **Trust and privacy.** What is it allowed to read, and who runs it? The generator that reads medical records shouldn't be the one that reads shopping newsletters.
+- **Where it runs.** Location or screen activity is best processed on the device, so that only the proposal leaves it. A watch that has to keep going while the phone is off belongs in the cloud.
+
+## 2. Make the Steward a stateful reasoning agent
+
+The Steward holds most of the agent's intelligence. Its goal is to spend one person's attention well over time, and it gets a frontier model and its own notes to do it.
+
+<StewardFigure />
+
+**It sits behind fast triage.** Proposals land in an inbox. A small decision model filters the routine ones, and those that pass wait for the Steward's next review. A generator can also declare a proposal urgent, which skips triage and wakes the Steward at once. How often it may do so depends on how much it is trusted: a flight tracker with a good record gets plenty of room, and a new generator gets very little. The Steward keeps track of whether each urgent call was worth waking up for, and adjusts the limits. This calibration would be needed anyway as generators are added, because some will have incentives that don't match the user's.
+
+**It has its own execution environment.** That includes files, code, a browser and the user's connected apps. Within the permissions the user has given, it can do whatever a question needs, including spawning as many subagents as it likes. If the race is postponed, one subagent looks up the refund policy, another checks the new date against the calendar, and a script works out how the training plan would shift. They report back, and the Steward decides.
+
+**It can act without sending a message.** It can change its own schedule, such as when it next wakes, or quietly update its memory or a document the user already has.
+
+## 3. Model the user's attention state explicitly
+
+Dai's [Super Input](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw) distinguishes a third-person view of the user from a first-person one. The third-person view holds your role, your emails and what you approved last time. The first-person view holds which of those emails you are waiting for.
+
+I call the first-person view the **attention state**. It is a specialized part of memory. Most of memory is arranged so that any task can look things up. To decide what is worth your attention, the Steward needs the same knowledge arranged around what you expect, what you are weighing up and what you have stopped caring about.
+
+For the marathon runner, it might hold:
+
+| Part of the state | Example |
+| --- | --- |
+| Expectations | The race confirmation should come within a day of signing up |
+| Goals and concerns | Reach the start line uninjured |
+| Beliefs | Thinks they have a place in the race |
+| Open judgments | Whether to sign the new lease |
+| Unfinished intentions | Meant to book a hotel near the start |
+| Interruptibility | Stretched this week, but free on Saturday until a 6:00 pm run |
+| Uncertainty | Unclear whether gear deals are welcome |
+
+A good interruption tells people something they don't know, about something they care about, at a moment they can use it. The attention state helps the Steward judge all three, as in these cases:
+
+<MemoryFigure />
+
+The attention state also makes absence visible. As Dai points out, many important signals are things that should have happened and didn't. A watch can't fire on an email that was never sent, but memory synthesis can find it by comparing what should have happened with what did, and a list of expectations gives it something concrete to check. An earlier post, [The Negative Space of AI Memory](/posts/ai-memory-negative-space), looks at how an agent can use the same idea to coach you on what you haven't done.
+
+Memory synthesis rebuilds the state offline, and the Steward updates it as the user reacts. The user should be able to see it too. If they can't tell what the agent is holding back, they will keep checking for themselves, and the agent has saved them nothing.
+
+## 4. Let the Steward schedule itself
+
+A heartbeat picks one interval for everyone. The Steward knows what this person's day looks like, so it should choose when to wake.
+
+For that, the system needs a first-class scheduler that is expressive enough to take instructions like these:
+
+- At 5:30 pm, just before their run.
+- At 8:00 pm, unless the confirmation has arrived by then.
+- As soon as the plumber's quote comes in, or on Monday morning if it hasn't.
+- Check the race site every hour, then every few minutes once the deadline is close, and stop when they have a place.
+- Nothing routine while they are out running.
+
+<ScheduleFigure />
+
+Follow-up timers are already common, and Anthropic's article covers them. OpenAI says a dot [can decide when to pause and wake up](https://learn.chatgpt.com/docs/dots) to continue its work. I would let the Steward own the whole cadence: how often it reviews routine proposals, when it returns to something it held, and how fast each generator runs. Apart from what it has asked to be woken for, only an urgent proposal wakes it from outside.
+
+Its reminders go back through the inbox as ordinary proposals with a not-before time, so there is a single audit trail of everything it considered. Timers have to survive crashes and fire once. Each needs a reason and an expiry, and the user should be able to list and cancel them.
+
+The schedule also needs limits in both directions, since an agent that sets its own can run up a bill or go silent for too long.
+
+## 5. Explore on purpose, then exploit
+
+This part is inspired by the exploration-exploitation tradeoff in reinforcement learning. The Steward sees outcomes only for what it sent. When it holds something back, nothing tells it whether that was right, and explicit feedback won't fill the gap: [Ramp reports](https://glass.ramp.com/news/table-stakes-for-proactive-agents) a thumbs up or down on under 3% of interactions. Anthropic and Ramp both advise caution, and they are right about the cost of noise. But to find out what else the user would have wanted, the Steward should sometimes send things it is unsure of, on purpose, when being wrong costs little.
+
+How often depends on how well it knows the user, and that differs by category. Every user begins each category in a **cold start**, where the Steward tries a few varied things to see what lands. As reactions come in, the category moves to **calibrating**: the Steward predicts how each message will be received, then compares that with what happened. Once its predictions hold up, the category is **mature**, and it mostly acts on what it has learned. Then life changes. A race is over, a job starts, a trip falls through, and the category goes back to calibrating.
+
+<MaturityFigure />
+
+The key is to get a few balances right:
+
+- **Learning and patience.** Every experiment spends some of the user's attention. A small separate budget keeps exploration from crowding out what the Steward is sure of.
+- **One category and the whole person.** How someone reacts to training advice says little about gear deals, but starting from zero every time is slow. Someone who has used the agent for two years should still count as new to a category that launched today, with a head start from what is already known.
+- **Stability and drift.** One ignored message shouldn't reopen a category. A run of wrong predictions should.
+- **Confidence and blind spots.** Even in a mature category, a small random share of what would have been held back should go out. It is the only unbiased way to learn what the Steward wrongly drops.
+
+This is also why the scheduling in section 4 matters. To explore well, the Steward has to pick a moment when a wrong guess is cheap, come back later to see what happened, and return to a category that has gone quiet.
+
+## How the pieces fit
+
+Here is the whole system, with the numbers matching the sections above.
+
+<ArchitectureFigure />
+
+Chats, replies, reactions and implicit signals such as reading time are all captured, then synthesized into memory. That keeps the attention state current and moves each category between stages.
+
+### A worked example
+
+Back to the marathon runner, who signed up on Thursday evening. On Saturday morning, their attention state might look like this. It is a plain text file, and most of it has nothing to do with the race.
+
+<File name='attention-state.md' tone='state'>{`
+Updated Saturday 9:05 am, after the morning review
+
+# Right now
+- Stretched. There is a leak under the kitchen sink and a big presentation on Monday. Their replies have been short since Thursday.
+- Free today until the long run at 6:00 pm. Sunday is for the presentation, so only what can't wait.
+
+# Expecting
+- The plumber's quote. Checked for it five times on Friday.
+- The race confirmation. Due by Friday evening. They haven't looked for it.
+- Their sister's flight details for the holidays. No rush.
+
+# On their mind
+- The presentation. They have rewritten the opening three times.
+- Reaching the start line uninjured.
+- Whether to sign the new lease, due in three weeks. They keep reopening the email, so a reminder won't help. Probably unsure whether the rent is fair.
+- A hotel near the start. They looked twice and haven't booked.
+
+# What they believe
+- That they have a place in the race. They told a friend "I'm in!" on Thursday, and have only asked about training since. Fairly sure.
+- That the sore knee is a one-off each time. They mention it after a run, then drop it. This is a guess.
+
+# Long term
+- Wants to live closer to their parents within a few years. They bring it up whenever the lease comes up.
+- Saving for a house. Cares about the trend, not single purchases.
+- Family comes first. A call from their sister or parents can interrupt almost anything.
+- Has been learning Spanish on and off for two years. Likes a nudge, hates streaks.
+
+# No longer on their mind
+- The Lisbon trip. Nothing since their friend pulled out.
+- The standing desk. Compared six in October, then stopped.
+
+# How well I know what they want to hear
+- Training: mature. Welcomes patterns, ignores generic tips.
+- Calendar clashes: mature. Always wants to know.
+- Home: calibrating. Prefers a drafted reply to a reminder.
+- Money: calibrating. Opened the last three monthly summaries.
+- Travel: back to calibrating since Lisbon fell through.
+- Gear deals: cold start. Try one after the presentation.
+- Local events: cold start. Nothing sent yet.
+`}</File>
+
+Four proposals arrive by Saturday afternoon. None of them says whether to tell the user.
+
+<File name='inbox/confirmation.md' tone='gen'>{`
+from: memory synthesis
+arrived: Saturday 3:20 am
+claim: They signed up for the marathon, and no confirmation has come.
+evidence: They told a friend "I'm in!" on Thursday at 7:10 pm. The race site says confirmations go out within a day. Nothing in their email matches.
+how sure: 95%
+wrong if: it went to another address
+expires: when the confirmation arrives
+`}</File>
+
+<File name='inbox/knee.md' tone='gen'>{`
+from: memory synthesis
+arrived: Saturday 3:20 am
+claim: Their knee has been sore after four long runs in six weeks, and it starts earlier each time.
+evidence: Week 1, sore from 16 km. Week 3, from 13 km. Week 4, from 11 km. Week 6, from 8 km. All from their own messages after the run.
+how sure: 80%
+wrong if: the next long run is pain-free
+expires: in two weeks
+`}</File>
+
+<File name='inbox/eating-out.md' tone='gen'>{`
+from: personal finance specialist
+arrived: Saturday 11:00 am
+claim: They spent 40% more than usual on eating out this month.
+evidence: 23 card payments, against 14 to 16 in a normal month.
+how sure: 90%
+wrong if: friends are paying them back for some of it
+expires: when next month's summary is ready
+`}</File>
+
+<File name='inbox/entries-close.md' tone='gen'>{`
+from: watch on the race website
+arrived: Saturday 2:00 pm
+claim: Race entries close tonight at midnight.
+urgent: yes, ten hours left
+evidence: A banner added to the entry page today.
+how sure: 99%
+wrong if: the organizers extend the deadline
+expires: tonight at midnight
+`}</File>
+
+Here is what the Steward does with them.
+
+**9:00 am.** At its morning review, it reads the two proposals from overnight. Confirmations often run late and nothing seems to be at stake yet, so it holds the first. The knee matters more. The user wants to reach the start line uninjured, and doesn't seem to have connected the four runs. The best moment to say so is just before the next one, so it sets a timer for 5:30 pm.
+
+**12:00 pm.** The spending summary is next. In an ordinary week the Steward would send it, because the user has opened the last three. But they are stretched, there is nothing they need to do about it today, and it could easily come across as a scolding. The Steward holds it until the presentation is over.
+
+**2:00 pm.** The watch declares the closing date urgent. It has rarely used that right and hasn't been wrong yet, so the proposal goes straight through and wakes the Steward. On its own, the date is old news to someone who has signed up. Together with the missing confirmation, it means that they may not have a place, and have ten hours to fix it. One subagent searches the spam folder and another looks for a payment receipt. Neither finds anything.
+
+The user is under pressure, so the bar is higher than usual. But the attention state says that they think this is settled and haven't looked for the email, so they are unlikely to find out by midnight on their own. The Steward sends a note, and sets a timer to remind them at 8:00 pm unless the confirmation has arrived.
+
+<File name='Message to the user, Saturday 2:06 pm' tone='user'>{`
+You may not have a place in the marathon yet. No confirmation has come since you signed up on Thursday, and I can't find a payment receipt or anything in spam. It could just be late, but entries close at midnight tonight, so it's worth checking your account on the race site.
+`}</File>
+
+The payment had failed. The user signs up again, and the confirmation arrives at 2:43 pm.
+
+**4:10 pm.** The plumber's quote comes in. An email from a new sender would normally wait for the next review. But the user has been checking for this one since Friday, and the leak won't get fixed until they answer. The Steward had asked to be woken for it, and passes it on at once with a drafted reply that accepts the earliest visit.
+
+**5:30 pm.** Its own timer wakes it, and it sends the note about the knee. By the end of the day, its notes look like this:
+
+<File name='steward-notes.md' tone='steward'>{`
+# Saturday
+- 2:06 pm: Sent the note about the race. They opened it within a minute and signed up again.
+- 2:43 pm: The confirmation arrived. Cancelled the 8:00 pm reminder.
+- 4:10 pm: Sent the plumber's quote with a draft. They sent the draft unchanged.
+- 5:30 pm: Sent the dates of the four runs. They swapped the run for a walk and asked for a physical therapist nearby.
+
+# What to change
+- They know about the knee now. Don't raise the pattern again unless it gets worse.
+- Home: second draft in a row sent unchanged. Close to mature.
+- Eating out: still held. Look again on Tuesday.
+- Race website watch: right to call it urgent. Keep its limit.
+- I held the missing confirmation for five hours. Next time, check for a payment receipt first.
+`}</File>
+
+In another frame of mind, the same proposals would have gone differently. In a calmer week, the spending summary would have gone out at noon. If the user had spent the morning searching their inbox and writing to the organizers, they would already know about the missing email, and the note could wait for the organizers' reply.
+
+### An inbox that anyone can write to
+
+If we can build this, we aren't far from a future where everybody has a public handle, a bit like an email address, that anyone can send things to. Your airline, your kid's school and a friend of a friend could all use it. Even advertisers could drop their ads straight in, and that would be fine, because your Attention Steward would gate them perfectly (at least I hope so!). To the Steward, these are all just more proposals, and each sender would have to earn the right to call one urgent. An ad for running shoes might get through in the week you need a new pair, and you would never hear about the rest.
+
+## How I would test it
+
+Each part makes a claim that could turn out to be wrong. Here are some quick tests, meant as inspiration, that could give you confidence in the architecture before you build all of it:
+
+| Part | How to test it | It isn't working if |
+| --- | --- | --- |
+| Generators | Go back over past weeks and list what the user would have wanted to know. Count how much of it had a proposal. | Most of it was missed, or only the leftover sweep found it |
+| Attention Steward | Give it and a heartbeat agent the same sources and token budget. Have users compare the results blind. | Users don't prefer the Steward |
+| Attention state | Run the Steward with and without it, over the same memory. | The decisions are the same, or no better |
+| Scheduling | Compare wake-ups it chose with a fixed interval at the same cost. | Messages don't arrive at better moments |
+| Exploration | Track how well it predicts reactions in each category, including to the random share it lets through. | Predictions don't improve, or categories never mature |
+
+For the system as a whole, I would watch whether people stop checking for themselves. The agent has earned their trust when they no longer open their email to see what it missed.
+
+## What is still hard
+
+Judging what matters to someone is still hard. This architecture moves the problem into the attention state, where it can at least be inspected. Plenty of problems remain open, including these:
+
+- **Modeling a mind from the outside.** Most of what matters to someone is never said outright, so the state is mostly inference. It also has to forget. A sore knee can heal without anyone mentioning it, while a goal can go unmentioned for months and still matter. And the agent can fool itself: if it asks about a worry it only guessed at, a polite reply makes the guess look better supported than it was.
+- **Evaluating without ground truth.** Nobody can look inside someone's head to check the state, and I know of no good offline proxy. Live signals can mislead too, silence most of all: read it as a no and the agent goes quiet, read it as neutral and it learns nothing.
+- **Calibrating trust across generators.** The Steward relies on each generator to say how sure it is, and what is urgent. A few generators built together can share a sense of what "90% sure" means. Once anyone can add one, that breaks down, and some will have a reason to exaggerate. A track record helps, but a new generator doesn't have one.
+
+## Betting on better models
+
+I also like this design because I expect it to age well. Rich Sutton's [The Bitter Lesson](http://www.incompleteideas.net/IncIdeas/BitterLesson.html) argues that general methods that make use of more computation keep beating the ones we build our own knowledge into. Nothing here hard-codes what counts as important, and there is no traditional ranking model, since a frontier model reasoning over everything it can observe should do better. The infrastructure around the model is general and flexible: an inbox, files, an execution environment and a scheduler it can program. As models get better, the same parts should become more useful without a redesign.
+
+## Sources
+
+- William Hu, [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents), Anthropic, November 13, 2026
+- Sebastian Oliver, [Table Stakes for Proactive Agents](https://glass.ramp.com/news/table-stakes-for-proactive-agents), Ramp Glass, December 4, 2026
+- 戴雨森 (Dai Yusen), [Super Input 可能是下一代 AI 超级应用的机会](https://mp.weixin.qq.com/s/97Sjh2S0qVI87t0jCWIiOw), 真格基金 (ZhenFund), December 20, 2026
+- Rich Sutton, [The Bitter Lesson](http://www.incompleteideas.net/IncIdeas/BitterLesson.html), March 13, 2019
+- OpenAI, [Dots documentation](https://learn.chatgpt.com/docs/dots)
+- TestingCatalog, [Meta introduces Muse as a proactive personal agent](https://www.testingcatalog.com/meta-introduces-muse-as-a-proactive-personal-agent/), September 9, 2026
+- Personal Agent Bench, [Proactive AI agents: what starts them, and what they ask before acting](https://personalagentbench.com/proactive-ai-agents/), updated November 5, 2026
+
+---
+
+*Disclaimer: I work at Google DeepMind, where I build [personal agents](https://gemini.google/overview/agent/). The opinions in this post are my own.*
