@@ -196,23 +196,39 @@ export function ArchitectureFigure() {
   )
 }
 
-const STATES = [
-  ['Decided to skip this race', 'Drop it', 'They no longer care.'],
-  ['Has a confirmed place', 'Drop it', 'There is nothing left to do.'],
-  ['Plans to sign up after dinner', 'Hold it', 'Remind them at 8:00 if they haven’t.'],
-  ['Thinks they signed up, but no confirmation came', 'Send it now', 'They may not have a place, and don’t know it.'],
+const COMPARISONS: { event: string; memory: [string, string]; state: [string, string] }[] = [
+  {
+    event: 'An article argues against strict training plans',
+    memory: ['Add it to the digest', 'They read a lot about running.'],
+    state: ['Send it now', 'They are torn between two plans and about to pick the strict one.'],
+  },
+  {
+    event: 'The lease renewal is due in three weeks',
+    memory: ['Remind them', 'It matters and has a deadline.'],
+    state: ['Don’t remind them', 'They keep reopening the email, so they know. They are stuck. Compare nearby rents for them instead.'],
+  },
+  {
+    event: 'A plumber they have never used emails a quote',
+    memory: ['Add it to the digest', 'The sender is new and nothing looks urgent.'],
+    state: ['Send it now', 'They have checked for it all day and can’t plan the week without it.'],
+  },
+  {
+    event: 'Flights to Lisbon get cheaper',
+    memory: ['Send it now', 'They searched for this trip for months.'],
+    state: ['Drop it', 'They haven’t looked or asked since a friend pulled out.'],
+  },
 ]
 
-export function StatesFigure() {
+export function MemoryFigure() {
   return (
-    <Figure title='How the attention state changes the decision'>
-      <p className={styles.fact}><span>The fact</span><b>Race entries close at midnight</b></p>
-      <div className={styles.stateHead} aria-hidden='true'><span>If the runner…</span><span>The steward should…</span></div>
-      <ul className={styles.states}>
-        {STATES.map(([state, move, why]) => (
-          <li key={state} data-send={move === 'Send it now' || undefined}>
-            <span>{state}</span>
-            <div><b>{move}</b>{why}</div>
+    <Figure title='What the attention state adds to memory'>
+      <div className={styles.compareHead} aria-hidden='true'><span>What comes in</span><span>With memory alone</span><span>With the attention state</span></div>
+      <ul className={styles.compare}>
+        {COMPARISONS.map(({ event, memory, state }) => (
+          <li key={event}>
+            <div>{event}</div>
+            <div><small>With memory alone</small><b>{memory[0]}</b>{memory[1]}</div>
+            <div><small>With the attention state</small><b>{state[0]}</b>{state[1]}</div>
           </li>
         ))}
       </ul>

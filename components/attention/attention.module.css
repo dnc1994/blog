@@ -24,14 +24,15 @@
 
 .figure b { font-weight: 600; color: var(--color-rurikon-600); }
 
-.fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.9rem; padding: 0.8rem 0.9rem; background: var(--color-rurikon-50); border: 1px solid var(--color-rurikon-border); }
-.fact span, .stateHead { font-size: 0.8125rem; color: var(--color-rurikon-400); }
-.fact b { font-size: 1.0625rem; }
-.stateHead, .states li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.25rem; padding-inline: 0.9rem; }
-.stateHead { padding-top: 0.9rem; padding-bottom: 0.4rem; }
-.states li { padding-block: 0.75rem; border-top: 1px solid var(--color-rurikon-200); }
-.states b { display: block; }
-.states li[data-send] { background: color-mix(in oklab, var(--color-rurikon-accent) 16%, var(--background)); border: 2px solid var(--color-rurikon-accent); padding-inline: calc(0.9rem - 2px); }
+.compareHead, .compare li { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); }
+.compareHead span, .compare li > div { padding-inline: 0.9rem; }
+.compareHead span { padding-block: 0.5rem; font-size: 0.8125rem; color: var(--color-rurikon-400); }
+.compare li { border-top: 1px solid var(--color-rurikon-200); }
+.compare li > div { padding-block: 0.8rem; }
+.compareHead span:first-child, .compare li > div:first-child { padding-left: 0; }
+.compareHead span:last-child, .compare li > div:last-child { background: color-mix(in oklab, var(--color-rurikon-accent) 12%, var(--background)); }
+.compare b { display: block; }
+.compare small { display: none; font-size: 0.8125rem; color: var(--color-rurikon-400); }
 
 .day { display: grid; gap: 0.55rem; }
 .hours { display: flex; justify-content: space-between; font-family: var(--mono), monospace; font-size: 0.75rem; color: var(--color-rurikon-300); }
@@ -55,6 +56,12 @@
 .channels b { display: block; margin-bottom: 0.2rem; }
 
 @media (width < 40rem) {
+  .compareHead { display: none; }
+  .compare li { grid-template-columns: minmax(0, 1fr); padding-bottom: 1.1rem; }
+  .compare li > div:first-child { font-weight: 600; color: var(--color-rurikon-600); }
+  .compare li > div:not(:first-child) { padding: 0.7rem 0.9rem; border: 1px solid var(--color-rurikon-border); }
+  .compare li > div:last-child { border-top: 0; }
+  .compare small { display: block; }
   .channels div { padding: 0.7rem; font-size: 0.875rem; }
   .reasons span:nth-child(3) { left: 73%; }
 }
