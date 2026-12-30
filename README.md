@@ -54,7 +54,7 @@ export const metadata = {
 Your content here…
 ```
 
-The post appears on `/posts`, the home page dump, tag pages, the RSS feed and the `/dive` stacks automatically (unless it's a draft or a non-canonical translation). Its link preview (OG image) is drawn from its cover during the build; `npm run blog:image` can replace it with another picture (see the script header).
+The post appears on `/posts`, the home page dump, the RSS feed and the `/dive` stacks automatically (unless it's a draft or a non-canonical translation). Its link preview (OG image) is drawn from its cover during the build; `npm run blog:image` can replace it with another picture (see the script header).
 
 MDX can use `<Card>`, `<BlockSideTitle title="…">`, `<InlineMath>` and `<BlockMath>`.
 
@@ -74,7 +74,7 @@ app/
   posts/ misc/              Index pages, [slug] pages, _articles/*.mdx
   notes/                    Legacy /notes/* compatibility routes
   dive/                     /dive (3D net dive)
-  gallery/ lists/ experiments/ resume/ tags/ …
+  gallery/ lists/ experiments/ resume/ …
 components/
   navbar, site-footer, content-frame   Site shell
   decode, dump-list, home              Decode effect, hex-dump lists, home sections
@@ -84,7 +84,7 @@ lib/
   articles.ts   Content loading (drafts, translations)
   dump.ts       Hex-dump helpers
   dive-map.ts   Build-time 3D layout of posts
-  tags.ts, seo.ts, legacy-notes.ts
+  seo.ts, legacy-notes.ts
 scripts/        RSS and OG image tooling
 docs/           Design reference, resume workflow, historical plans
 ```
