@@ -4,7 +4,7 @@
 .figure { margin-top: 2.5rem; margin-bottom: 2.5rem; hyphens: manual; font-size: 0.9375rem; line-height: 1.45; }
 .figure p { margin-top: 0; }
 .title { margin-bottom: 1.1rem; font-family: var(--sans), sans-serif; font-size: 1.125rem; line-height: 1.3; font-weight: 600; color: var(--color-rurikon-600); text-wrap: balance; }
-.caption, .ends { margin-top: 0.75rem !important; font-size: 0.875rem; color: var(--color-rurikon-400); }
+.ends { margin-top: 0.75rem !important; font-size: 0.875rem; color: var(--color-rurikon-400); }
 .ends { display: flex; justify-content: space-between; }
 
 .scroll { overflow-x: auto; }

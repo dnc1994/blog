@@ -71,7 +71,7 @@ export function PlumbingFigure() {
   return (
     <Diagram
       id='plumbing'
-      title='The shared plumbing leaves one question open'
+      title='How most always-on agents work today'
       label='Events and timers feed an inbox, then an agent run supported by memory and permissions, then an outbox and the user. The open question is whether something is worth interrupting someone for.'
       height={216}
       arrows={['M120 32H136V68H152', 'M120 128H136V92H152', 'M256 80H288', 'M488 80H520', 'M608 80H640', 'M334 176V136', 'M440 176V136']}
@@ -93,7 +93,7 @@ export function SplitFigure() {
   return (
     <Diagram
       id='split'
-      title='Many things notice, one thing decides'
+      title='A heartbeat agent and the split design'
       label='A heartbeat notices, judges and writes in one run. In the split design, four generators send proposals to one attention steward, which alone reaches the user.'
       height={206}
       lines={['M244 4V200', 'M414 44H446V161H414', 'M414 83H446M414 122H446']}
@@ -123,7 +123,7 @@ export function StewardFigure() {
   return (
     <Diagram
       id='steward'
-      title='The steward does the hard thinking, with help'
+      title='How the steward handles a proposal'
       label='Proposals enter an inbox. Urgent ones go straight to the steward; the rest pass fast triage. The steward uses memory and subagents, then reaches the user, controls its own loop, or updates things silently.'
       height={328}
       lines={['M386 116H414M414 50V278']}
@@ -163,7 +163,7 @@ export function ArchitectureFigure() {
   return (
     <Diagram
       id='architecture'
-      title='Memory feeds every step, and every interaction feeds memory'
+      title='The full architecture'
       label='Generators send proposals to an inbox, through fast triage to the attention steward, then an outbox to the user. Every interaction is captured in a history that is synthesized into memory. Memory, which contains the user attention state, feeds the generators and informs the steward.'
       height={752}
       arrows={['M110 164V124', 'M386 124V164', 'M386 218V250', 'M386 298V330', 'M494 204H522V346H494', 'M220 374H278', 'M386 418V456', 'M278 492H220', 'M494 492H632V418', 'M632 330V178H494', 'M386 528V566', 'M386 614V654', 'M110 654V532']}
@@ -205,7 +205,7 @@ const STATES = [
 
 export function StatesFigure() {
   return (
-    <Figure title='One fact, four attention states'>
+    <Figure title='How the attention state changes the decision'>
       <p className={styles.fact}><span>The fact</span><b>Race entries close at midnight</b></p>
       <div className={styles.stateHead} aria-hidden='true'><span>If the runner…</span><span>The steward should…</span></div>
       <ul className={styles.states}>
@@ -224,7 +224,7 @@ const at = (hour: number) => ({ left: `${((hour - 8) / 12) * 100}%` })
 
 export function WakeUpsFigure() {
   return (
-    <Figure title='Thirteen wake-ups on a clock, or three with a reason'>
+    <Figure title='Wake-ups on the runner’s Saturday'>
       <div className={styles.day}>
         <div className={styles.hours} aria-hidden='true'><span>8 am</span><span>noon</span><span>4 pm</span><span>8 pm</span></div>
         <b>Heartbeat</b>
@@ -237,14 +237,13 @@ export function WakeUpsFigure() {
         </div>
         <div className={styles.reasons}><span>Morning<br />review</span><span>Urgent<br />proposal</span><span>Before<br />the run</span><span>Reminder,<br />cancelled</span></div>
       </div>
-      <p className={styles.caption}>The marathon runner’s Saturday.</p>
     </Figure>
   )
 }
 
 export function ChannelsFigure() {
   return (
-    <Figure title='Start cheap and earn the louder channels'>
+    <Figure title='Which channel to use as confidence grows'>
       <div className={styles.channels}>
         <div><b>Line in a digest</b>While still guessing</div>
         <div><b>In-app message</b>After good reactions</div>
