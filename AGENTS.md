@@ -31,6 +31,17 @@ Cloudflare Pages builds straight from GitHub (no GitHub Actions). **A push to `m
 
 See `DEPLOYMENT.md` for details.
 
+## Writing posts
+
+Before drafting or editing the prose of a post, read the voice guide: `VOICE.md` on `master` in the private repo `dnc1994/soul.md`. Run its checklists on the finished draft before calling it done.
+
+```bash
+gh api repos/dnc1994/soul.md/contents/VOICE.md -H "Accept: application/vnd.github.raw"
+```
+
+- Fetch it each time, because it changes. This repo is public, so don't copy or quote the guide here.
+- If you can't access it, say so instead of guessing at the voice.
+
 ## Architecture
 
 Next.js 15 App Router, static export (`output: 'export'` → `dist/`), Tailwind CSS v4 (beta, configured in CSS), MDX content. `@/*` maps to the repo root.
