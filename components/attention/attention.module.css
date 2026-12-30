@@ -1,78 +1,77 @@
-/* Beyond the Heartbeat: figures. Colours come from the rurikon theme variables,
-   so both site themes work without overrides. */
+/* Beyond the Heartbeat: figures. Each part of the design has one colour, set as
+   --c (fill) and --on (text on it). These are artwork colours, one set per
+   theme; everything else comes from the rurikon variables. */
+
+.gen { --c: #E0AE1C; --on: #100F0F; }
+.steward { --c: var(--color-rurikon-accent); --on: var(--background); }
+.state { --c: #B79BE8; --on: #100F0F; }
+.time { --c: #9DB04A; --on: #100F0F; }
+.explore { --c: #E8879A; --on: #100F0F; }
+.user { --c: #E57F3B; --on: #100F0F; }
+.plain { --c: var(--color-rurikon-300); --on: var(--background); }
+:global(html.theme-light) .state { --c: #5E409D; --on: #FFFCF0; }
+:global(html.theme-light) .time { --c: #4F6B14; --on: #FFFCF0; }
+:global(html.theme-light) .explore { --c: #A5264A; --on: #FFFCF0; }
+:global(html.theme-light) .user { --c: #B04A10; --on: #FFFCF0; }
 
 .figure { margin-top: 2.5rem; margin-bottom: 2.5rem; hyphens: manual; font-size: 0.9375rem; line-height: 1.45; }
-.figure p { margin-top: 0; }
 .title { margin-bottom: 1.1rem; font-family: var(--sans), sans-serif; font-size: 1.125rem; line-height: 1.3; font-weight: 600; color: var(--color-rurikon-600); text-wrap: balance; }
 
 .scroll { overflow-x: auto; }
 .scroll:focus-visible { outline: 2px solid var(--color-rurikon-accent); outline-offset: 4px; }
-.diagram { display: block; width: 100%; min-width: 40rem; height: auto; font-family: var(--sans), sans-serif; font-size: 13px; }
-.diagram text { fill: var(--color-rurikon-500); }
-.diagram .mid { text-anchor: middle; }
-.diagram .end { text-anchor: end; }
-.diagram .note { fill: var(--color-rurikon-400); font-size: 12px; }
-.diagram .strong, .diagram .big { fill: var(--color-rurikon-600); font-weight: 600; }
-.diagram .big { font-size: 15px; }
-.plain { fill: var(--background); stroke: var(--color-rurikon-200); stroke-width: 1.25; }
-.surface { fill: var(--color-rurikon-50); stroke: var(--color-rurikon-border); stroke-width: 1.25; }
-.key { fill: color-mix(in oklab, var(--color-rurikon-accent) 16%, var(--background)); stroke: var(--color-rurikon-accent); stroke-width: 2; }
-.line { fill: none; stroke: var(--color-rurikon-300); stroke-width: 1.25; }
-.head { fill: var(--color-rurikon-300); }
+.diagram { display: block; width: 100%; min-width: 40rem; height: auto; font-family: var(--sans), sans-serif; }
+.diagram .strong { fill: var(--color-rurikon-600); font-size: 15px; font-weight: 600; }
+.diagram .note { fill: var(--color-rurikon-500); font-size: 14px; }
+.diagram .label { fill: var(--color-rurikon-600); }
+.diagram .on { fill: var(--on); font-weight: 700; }
+.solid { fill: var(--c); }
+.tint { fill: color-mix(in oklab, var(--c) 18%, var(--background)); stroke: color-mix(in oklab, var(--c) 55%, var(--background)); stroke-width: 1.25; }
+.panel { fill: var(--color-rurikon-50); }
+.badge { fill: var(--on); }
+.badgeSolid { fill: var(--c); }
+.badgeText { fill: var(--c); font-size: 13px; font-weight: 700; }
+.line { fill: none; stroke: var(--color-rurikon-400); stroke-width: 1.75; }
+.head { fill: var(--color-rurikon-400); }
 
-.figure b { font-weight: 600; color: var(--color-rurikon-600); }
+/* Schedule */
+.lane { fill: var(--color-rurikon-50); }
+.band { fill: color-mix(in oklab, var(--c) 28%, transparent); }
+.dot, .tick { fill: var(--c); }
+.dotOff { fill: var(--background); stroke: var(--c); stroke-width: 2; }
+.wait, .waitOff, .cross { fill: none; stroke: var(--c); stroke-width: 4; }
+.waitOff { stroke-width: 2; stroke-dasharray: 3 5; }
+.cross { stroke-width: 2.5; }
 
-.compareHead, .compare li { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); }
-.compareHead span, .compare li > div { padding-inline: 0.9rem; }
-.compareHead span { padding-block: 0.5rem; font-size: 0.8125rem; color: var(--color-rurikon-400); }
-.compare li { border-top: 1px solid var(--color-rurikon-200); }
-.compare li > div { padding-block: 0.8rem; }
-.compareHead span:first-child, .compare li > div:first-child { padding-left: 0; }
-.compareHead span:last-child, .compare li > div:last-child { background: color-mix(in oklab, var(--color-rurikon-accent) 12%, var(--background)); }
-.compare b { display: block; }
-.compare small { display: none; font-size: 0.8125rem; color: var(--color-rurikon-400); }
+/* Maturity: the colour deepens as a category settles */
+.stage0 .solid { fill: color-mix(in oklab, var(--c) 30%, var(--background)); }
+.stage1 .solid { fill: color-mix(in oklab, var(--c) 58%, var(--background)); }
+.stage0 .on, .stage1 .on { fill: var(--color-rurikon-600); }
 
-.day { display: grid; gap: 0.55rem; }
-.hours { display: flex; justify-content: space-between; font-family: var(--mono), monospace; font-size: 0.75rem; color: var(--color-rurikon-300); }
-.track { position: relative; height: 1.75rem; margin-inline: 0.8rem; }
-.track::before { content: ''; position: absolute; inset: calc(50% - 0.5px) 0 auto; border-top: 1px solid var(--color-rurikon-200); }
-.track i { position: absolute; top: 50%; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--color-rurikon-300); transform: translate(-50%, -50%); }
-.self i { width: 1.3rem; height: 1.3rem; background: var(--color-rurikon-accent); }
-.self .cancelled { background: var(--background); border: 2px solid var(--color-rurikon-accent); }
-.reasons { position: relative; height: 2.7rem; margin-inline: 0.8rem; font-size: 0.8125rem; }
-.reasons span { position: absolute; }
-.reasons span:nth-child(1) { left: 8.33%; transform: translateX(-0.65rem); }
-.reasons span:nth-child(2) { left: 50%; transform: translateX(-50%); text-align: center; }
-.reasons span:nth-child(3) { left: 79.17%; transform: translateX(-50%); text-align: center; }
-.reasons span:nth-child(4) { right: -0.8rem; text-align: right; color: var(--color-rurikon-400); }
+/* Views of memory */
+.viewHead, .views li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.3fr) minmax(0, 0.95fr); }
+.viewHead span, .views li > * { padding-inline: 0.8rem; }
+.viewHead span { padding-block: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--color-rurikon-400); }
+.viewHead span:first-child, .views li > b { padding-left: 0; }
+.views li { border-top: 1px solid var(--color-rurikon-200); }
+.views li > * { padding-block: 0.8rem; }
+.views b { font-weight: 600; color: var(--color-rurikon-600); }
+.views .state { background: color-mix(in oklab, var(--c) 20%, var(--background)); color: var(--color-rurikon-600); }
+.views .steward { background: var(--c); color: var(--on); border-bottom: 1px solid var(--background); }
+.views strong { font-weight: 700; color: inherit; }
+.views small { display: none; font-size: 0.8125rem; }
 
-
-.trial + .trial { margin-top: 1.5rem; }
-.trial > b { font-size: 1rem; }
-.trial ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.5rem; }
-.trial li { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.8rem; border: 1px solid var(--color-rurikon-200); }
-.trial small { font-size: 0.8125rem; color: var(--color-rurikon-400); }
-.trial q { color: var(--color-rurikon-600); }
-.trial span { margin-top: auto; font-size: 0.875rem; color: var(--color-rurikon-400); }
-.trial li[data-channel='In-app message'] { background: var(--color-rurikon-50); }
-.trial li[data-channel='Push notification'] { background: color-mix(in oklab, var(--color-rurikon-accent) 16%, var(--background)); border-color: var(--color-rurikon-accent); }
-.trial .result { border-style: dashed; }
-
-.file { margin-top: 1.75rem; border: 1px solid var(--color-rurikon-200); font-family: var(--mono), monospace; font-size: 0.8125rem; line-height: 1.6; hyphens: manual; }
-.file figcaption { padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--color-rurikon-200); background: var(--color-rurikon-50); color: var(--color-rurikon-400); }
+/* Mock files */
+.file { margin-top: 1.75rem; border: 1px solid var(--color-rurikon-200); border-left: 5px solid var(--c); font-family: var(--mono), monospace; font-size: 0.8125rem; line-height: 1.6; hyphens: manual; }
+.file figcaption { padding: 0.5rem 0.9rem; background: color-mix(in oklab, var(--c) 20%, var(--background)); color: var(--color-rurikon-600); font-weight: 600; }
 .file > div { padding: 0.8rem 0.9rem; }
 .file p { margin-top: 0; }
 .file b { font-weight: 600; color: var(--color-rurikon-600); }
-.file i { font-family: inherit; font-style: normal; color: var(--color-rurikon-accent); }
 .file .hang { padding-left: 2ch; text-indent: -2ch; }
 
 @media (width < 40rem) {
-  .trial ol { grid-template-columns: minmax(0, 1fr); }
-  .compareHead { display: none; }
-  .compare li { grid-template-columns: minmax(0, 1fr); padding-bottom: 1.1rem; }
-  .compare li > div:first-child { font-weight: 600; color: var(--color-rurikon-600); }
-  .compare li > div:not(:first-child) { padding: 0.7rem 0.9rem; border: 1px solid var(--color-rurikon-border); }
-  .compare li > div:last-child { border-top: 0; }
-  .compare small { display: block; }
-  .reasons span:nth-child(3) { left: 73%; }
+  .viewHead { display: none; }
+  .views li { grid-template-columns: minmax(0, 1fr); padding-bottom: 1.25rem; }
+  .views li > div { padding: 0.65rem 0.8rem; }
+  .views li > div:not(.state, .steward) { background: var(--color-rurikon-50); }
+  .views small { display: block; }
 }

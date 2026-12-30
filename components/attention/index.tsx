@@ -2,30 +2,43 @@ import type { ReactNode } from 'react'
 import styles from './attention.module.css'
 
 /*
- * Figures for /posts/beyond-the-heartbeat. Wide diagrams are SVG on a 712-unit
- * canvas and scroll sideways on phones; the simpler ones are HTML and reflow.
+ * Figures for /posts/beyond-the-heartbeat. Diagrams are SVG on a 712-unit
+ * canvas and scroll sideways on phones; the rest is HTML and reflows.
+ * Each part of the design keeps one colour (a "tone") in every figure.
  */
 
-type Kind = 'plain' | 'key' | 'surface'
+type Tone = 'gen' | 'steward' | 'state' | 'time' | 'explore' | 'user' | 'plain'
 
-function Box({ x, y, w, h, kind = 'plain' }: { x: number; y: number; w: number; h: number; kind?: Kind }) {
-  return <rect x={x} y={y} width={w} height={h} rx={3} className={styles[kind]} />
-}
-
-function T({ x, y, k = '', children }: { x: number; y: number; k?: string; children: ReactNode }) {
+/** A labelled box. Solid boxes are the main parts; tinted ones are details. */
+function Box({ x, y, w, h, tone = 'plain', solid = false, n, size = solid ? 16 : 14, children }: {
+  x: number; y: number; w: number; h: number; tone?: Tone; solid?: boolean
+  /** Section number, shown in a badge */
+  n?: number
+  size?: number
+  /** One string per line */
+  children?: string | string[]
+}) {
+  const lines = children === undefined ? [] : [children].flat()
+  const step = size * 1.25
+  const top = y + h / 2 - ((lines.length - 1) * step) / 2 + size * 0.35
   return (
-    <text x={x} y={y} className={k.split(' ').filter(Boolean).map((c) => styles[c]).join(' ')}>
-      {children}
-    </text>
+    <g className={styles[tone]}>
+      <rect x={x} y={y} width={w} height={h} rx={5} className={solid ? styles.solid : styles.tint} />
+      {n !== undefined && (
+        <>
+          <circle cx={x + 18} cy={y + 18} r={10} className={styles.badge} />
+          <text x={x + 18} y={y + 22.5} textAnchor='middle' className={styles.badgeText}>{n}</text>
+        </>
+      )}
+      {lines.map((line, i) => (
+        <text key={line} x={x + w / 2} y={top + i * step} textAnchor='middle' fontSize={size} className={solid ? styles.on : styles.label}>{line}</text>
+      ))}
+    </g>
   )
 }
 
-function Rows({ x, y, step, k, rows }: { x: number; y: number; step: number; k?: string; rows: string[] }) {
-  return rows.map((row, i) => (
-    <T key={row} x={x} y={y + i * step} k={k}>
-      {row}
-    </T>
-  ))
+function Text({ x, y, strong, anchor = 'start', children }: { x: number; y: number; strong?: boolean; anchor?: 'start' | 'middle' | 'end'; children: ReactNode }) {
+  return <text x={x} y={y} textAnchor={anchor} className={strong ? styles.strong : styles.note}>{children}</text>
 }
 
 function Figure({ title, children }: { title: string; children: ReactNode }) {
@@ -37,14 +50,15 @@ function Figure({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Diagram({ id, title, label, height, arrows, twoWay = [], lines = [], children }: {
+function Diagram({ id, title, label, height, arrows = [], twoWay = [], under, children }: {
   id: string
   title: string
   label: string
   height: number
-  arrows: string[]
+  arrows?: string[]
   twoWay?: string[]
-  lines?: string[]
+  /** Drawn beneath the arrows: panels that arrows cross into */
+  under?: ReactNode
   children: ReactNode
 }) {
   const head = `url(#${id}-arrow)`
@@ -57,7 +71,7 @@ function Diagram({ id, title, label, height, arrows, twoWay = [], lines = [], ch
               <path d='M0 0L10 5L0 10z' className={styles.head} />
             </marker>
           </defs>
-          {lines.map((d) => <path key={d} d={d} className={styles.line} />)}
+          {under}
           {arrows.map((d) => <path key={d} d={d} className={styles.line} markerEnd={head} />)}
           {twoWay.map((d) => <path key={d} d={d} className={styles.line} markerStart={head} markerEnd={head} />)}
           {children}
@@ -72,19 +86,14 @@ export function PlumbingFigure() {
     <Diagram
       id='plumbing'
       title='How most always-on agents work today'
-      label='Events and timers feed an inbox, then an agent run supported by memory and permissions, then an outbox and the user. The open question is whether something is worth interrupting someone for.'
-      height={216}
-      arrows={['M120 32H136V68H152', 'M120 128H136V92H152', 'M256 80H288', 'M488 80H520', 'M608 80H640', 'M334 176V136', 'M440 176V136']}
+      label='Events and timers wake an agent run, which notices, judges and writes, then messages the user or stays silent.'
+      height={144}
+      arrows={['M140 32H180V60H226', 'M140 112H180V84H226', 'M496 72H556']}
     >
-      <Box x={1} y={4} w={119} h={56} /><T x={60} y={37} k='mid'>Events</T>
-      <Box x={1} y={100} w={119} h={56} /><T x={60} y={133} k='mid'>Timers</T>
-      <Box x={152} y={52} w={104} h={56} /><T x={204} y={85} k='mid'>Inbox</T>
-      <Box x={288} y={24} w={200} h={112} kind='key' /><T x={388} y={60} k='mid big'>Agent run</T>
-      <T x={388} y={86} k='mid'>Is this worth</T><T x={388} y={105} k='mid'>interrupting someone for?</T>
-      <Box x={520} y={52} w={88} h={56} /><T x={564} y={85} k='mid'>Outbox</T>
-      <Box x={640} y={52} w={71} h={56} /><T x={675} y={85} k='mid'>User</T>
-      <Box x={288} y={176} w={92} h={38} /><T x={334} y={200} k='mid'>Memory</T>
-      <Box x={390} y={176} w={98} h={38} /><T x={439} y={200} k='mid'>Permissions</T>
+      <Box x={1} y={6} w={139} h={52}>Events</Box>
+      <Box x={1} y={86} w={139} h={52}>Timers</Box>
+      <Box x={228} y={16} w={268} h={112} tone='plain' solid size={20}>Agent run</Box>
+      <Box x={558} y={40} w={153} h={64} tone='user' solid>User</Box>
     </Diagram>
   )
 }
@@ -93,142 +102,131 @@ export function SplitFigure() {
   return (
     <Diagram
       id='split'
-      title='A heartbeat agent and the split design'
-      label='A heartbeat notices, judges and writes in one run. In the split design, four generators send proposals to one attention steward, which alone reaches the user.'
-      height={206}
-      lines={['M244 4V200', 'M414 44H446V161H414', 'M414 83H446M414 122H446']}
-      arrows={['M124 102H160', 'M446 102H478', 'M626 102H654']}
+      title='From one loop to generators and a Steward'
+      label='Top panel, a heartbeat agent: one run notices, judges and writes, then reaches the user. Bottom panel, the proposed design: watches, memory synthesis, a leftover sweep and domain specialists are generators that send proposals to the Attention Steward, which alone reaches the user.'
+      height={436}
+      under={
+        <>
+          <rect x={1} y={1} width={710} height={134} rx={6} className={styles.panel} />
+          <rect x={1} y={155} width={710} height={280} rx={6} className={styles.panel} />
+          <g className={styles.gen}><rect x={18} y={196} width={272} height={222} rx={5} className={styles.tint} /></g>
+        </>
+      }
+      arrows={['M146 82H176', 'M304 82H334', 'M462 82H580', 'M290 307H388', 'M562 307H608']}
     >
-      <T x={0} y={14} k='note'>Heartbeat</T><T x={268} y={14} k='note'>Split</T>
-      <Box x={1} y={30} w={123} h={146} />
-      <T x={62} y={66} k='mid'>Notice</T><T x={62} y={107} k='mid'>Judge</T><T x={62} y={148} k='mid'>Write</T>
-      <Box x={160} y={82} w={58} h={40} /><T x={189} y={107} k='mid'>User</T>
-      {['Watches', 'Memory synthesis', 'Leftover sweep', 'Other teams'].map((name, i) => (
-        <g key={name}><Box x={268} y={30 + i * 39} w={146} h={28} /><T x={341} y={49 + i * 39} k='mid'>{name}</T></g>
+      <Text x={18} y={28} strong>Today: one run does everything</Text>
+      {['Notice', 'Judge', 'Write'].map((name, i) => <Box key={name} x={18 + i * 158} y={54} w={128} h={56} solid>{name}</Box>)}
+      <Box x={582} y={54} w={112} h={56} tone='user' solid>User</Box>
+      <Text x={18} y={182} strong>Proposed: noticing and deciding are separate</Text>
+      <Text x={154} y={220} strong anchor='middle'>Generators</Text>
+      {['Watches', 'Memory synthesis', 'Leftover sweep', 'Domain specialists'].map((name, i) => (
+        <Box key={name} x={34} y={234 + i * 44} w={240} h={36} tone='gen' solid size={15}>{name}</Box>
       ))}
-      <Box x={478} y={62} w={148} h={80} kind='key' /><T x={552} y={98} k='mid big'>Attention</T><T x={552} y={118} k='mid big'>steward</T>
-      <Box x={654} y={82} w={57} h={40} /><T x={682} y={107} k='mid'>User</T>
-      <T x={268} y={200} k='note'>Each sends proposals: a claim, its evidence, an expiry</T>
+      <Text x={338} y={297} anchor='middle'>proposals</Text>
+      <Box x={390} y={249} w={172} h={116} tone='steward' solid size={19}>{['Attention', 'Steward']}</Box>
+      <Box x={610} y={279} w={84} h={56} tone='user' solid>User</Box>
     </Diagram>
   )
 }
-
-const ACTIONS: [string, [string, string][]][] = [
-  ['Reach the user', [['Deliver', 'send it now'], ['Batch', 'add it to a digest'], ['Ask', 'put a question to them']]],
-  ['Control its own loop', [['Hold', 'wait for a time or event'], ['Reschedule', 'change when it wakes'], ['Drop', 'close the proposal']]],
-  ['Update silently', [['Remember', 'update memory'], ['Refresh', 'update an existing file'], ['Prepare', 'draft work for later']]],
-]
 
 export function StewardFigure() {
   return (
     <Diagram
       id='steward'
-      title='How the steward handles a proposal'
-      label='Proposals enter an inbox. Urgent ones go straight to the steward; the rest pass fast triage. The steward uses memory and subagents, then reaches the user, controls its own loop, or updates things silently.'
-      height={328}
-      lines={['M386 116H414M414 50V278']}
-      arrows={['M92 44V80', 'M184 116H226', 'M184 24H306V68', 'M414 50H434', 'M414 164H434', 'M414 278H434']}
-      twoWay={['M266 164V198H92V232', 'M326 164V232']}
+      title='The Attention Steward and its execution environment'
+      label='Proposals enter an inbox. Urgent ones go straight to the Attention Steward and the rest pass fast triage. The Steward runs inside an execution environment with subagents, code, a browser, connected apps, files and memory. It can message the user, change its own schedule, or update things silently.'
+      height={336}
+      under={<g className={styles.steward}><rect x={184} y={1} width={332} height={334} rx={6} className={styles.tint} /></g>}
+      arrows={['M65 118V196', 'M130 90H204', 'M130 226H160V126H204', 'M516 76H552', 'M516 168H552', 'M516 260H552']}
+      twoWay={['M350 148V180']}
     >
-      <T x={245} y={16} k='mid note'>urgent</T><T x={102} y={66} k='note'>everything else</T>
-      <Box x={1} y={4} w={183} h={40} /><T x={92} y={29} k='mid strong'>Proposal inbox</T>
-      <Box x={1} y={80} w={183} h={74} /><T x={16} y={105} k='strong'>Fast triage</T>
-      <Rows x={16} y={125} step={17} k='note' rows={['Cheap decision model', 'picks what goes further']} />
-      <Box x={226} y={68} w={160} h={96} kind='key' /><T x={306} y={102} k='mid big'>Attention</T><T x={306} y={122} k='mid big'>steward</T>
-      <T x={306} y={146} k='mid'>frontier model</T>
-      <Box x={1} y={232} w={183} h={94} /><T x={16} y={256} k='strong'>Memory</T>
-      <Rows x={16} y={277} step={18} k='note' rows={['What it held back, and why', 'How past messages landed', 'Attention budget spent']} />
-      <Box x={202} y={232} w={184} h={94} /><T x={218} y={256} k='strong'>Subagents</T>
-      <Rows x={218} y={277} step={18} k='note' rows={['Research a question', 'Check the evidence', 'Report back']} />
-      {ACTIONS.map(([title, rows], g) => (
-        <g key={title}>
-          <Box x={434} y={1 + g * 114} w={277} h={98} /><T x={450} y={25 + g * 114} k='strong'>{title}</T>
-          {rows.map(([name, what], i) => (
-            <g key={name}><T x={450} y={47 + g * 114 + i * 20}>{name}</T><T x={540} y={47 + g * 114 + i * 20} k='note'>{what}</T></g>
-          ))}
-        </g>
+      <Box x={1} y={62} w={129} h={56} tone='gen' solid>Inbox</Box>
+      <Box x={1} y={198} w={129} h={56} tone='gen'>Fast triage</Box>
+      <Text x={157} y={82} anchor='middle'>urgent</Text>
+      <Text x={350} y={28} strong anchor='middle'>Execution environment</Text>
+      <Box x={206} y={46} w={288} h={102} tone='steward' solid size={20}>{['Attention', 'Steward']}</Box>
+      {['Subagents', 'Code', 'Browser', 'Connected apps', 'Files', 'Memory'].map((name, i) => (
+        <Box key={name} x={206 + (i % 2) * 148} y={182 + Math.floor(i / 2) * 48} w={140} h={40}>{name}</Box>
       ))}
+      <Box x={554} y={44} w={157} h={64} tone='user' solid size={15}>Message the user</Box>
+      <Box x={554} y={136} w={157} h={64} tone='time' solid size={15}>{['Change its', 'own schedule']}</Box>
+      <Box x={554} y={228} w={157} h={64} tone='state' solid size={15}>Update silently</Box>
     </Diagram>
   )
 }
-
-const GENERATORS = [
-  ['Watches', 'Cheap deterministic', 'feeds'],
-  ['Synthesis', 'Offline pass over', 'memory (dreaming)'],
-  ['Leftover sweep', 'Finds what nothing', 'else is watching'],
-  ['Other teams', 'Same contract,', 'tighter limits'],
-]
 
 export function ArchitectureFigure() {
   return (
     <Diagram
       id='architecture'
       title='The full architecture'
-      label='Generators send proposals to an inbox, through fast triage to the attention steward, then an outbox to the user. Every interaction is captured in a history that is synthesized into memory. Memory, which contains the user attention state, feeds the generators and informs the steward.'
-      height={752}
-      arrows={['M110 164V124', 'M386 124V164', 'M386 218V250', 'M386 298V330', 'M494 204H522V346H494', 'M220 374H278', 'M386 418V456', 'M278 492H220', 'M494 492H632V418', 'M632 330V178H494', 'M386 528V566', 'M386 614V654', 'M110 654V532']}
+      label='Five numbered parts. 1, generators send proposals to 2, the Attention Steward, which reads and updates 3, the attention state, and sets and is woken by 4, the scheduler. The Steward messages the user. The user’s reactions feed 5, exploration, which updates the attention state. The attention state tells generators what to watch, and the scheduler sets their pace.'
+      height={446}
+      under={<g className={styles.gen}><rect x={1} y={1} width={710} height={106} rx={6} className={styles.tint} /></g>}
+      arrows={['M356 107V176', 'M94 178V109', 'M618 178V109', 'M356 288V366', 'M246 404H190', 'M94 368V290']}
+      twoWay={['M188 233H244', 'M468 233H524']}
     >
-      <Box x={1} y={2} w={710} h={122} kind='surface' /><T x={16} y={26} k='strong'>Proposal generators</T>
-      <T x={170} y={26} k='note'>emit claims, never messages</T>
-      {GENERATORS.map(([name, a, b], i) => (
-        <g key={name}><Box x={16 + 172 * i} y={38} w={162} h={72} /><T x={28 + 172 * i} y={62} k='strong'>{name}</T><Rows x={28 + 172 * i} y={81} step={16} k='note' rows={[a, b]} /></g>
+      <g className={styles.gen}>
+        <circle cx={24} cy={24} r={10} className={styles.badgeSolid} />
+        <text x={24} y={28.5} textAnchor='middle' className={styles.on} fontSize={13}>1</text>
+      </g>
+      <Text x={42} y={29} strong>Generators</Text>
+      {['Watches', 'Memory synthesis', 'Leftover sweep', 'Domain specialists'].map((name, i) => (
+        <Box key={name} x={16 + i * 172} y={48} w={164} h={44} tone='gen' solid size={15}>{name}</Box>
       ))}
-      <T x={120} y={148} k='note'>feeds the generators</T><T x={396} y={148} k='note'>proposals</T><T x={530} y={300} k='note'>urgent</T>
-      <T x={624} y={250} k='note end'>due reminders</T><T x={249} y={366} k='mid note'>informs</T>
-      <T x={249} y={470} k='mid note'>silent</T><T x={249} y={485} k='mid note'>updates</T><T x={563} y={484} k='mid note'>loop control</T>
-      <T x={396} y={551} k='note'>messages</T><T x={396} y={638} k='note'>all captured</T><T x={120} y={598} k='note'>synthesized into memory</T>
-      <Box x={1} y={164} w={219} h={368} kind='surface' /><T x={16} y={190} k='big'>Memory</T>
-      <Rows x={16} y={214} step={20} k='note' rows={['Facts and preferences', 'Work in progress', 'The steward’s own notes']} />
-      <Box x={16} y={276} w={188} h={158} kind='key' /><T x={32} y={302} k='strong'>User attention state</T>
-      <Rows x={32} y={328} step={22} rows={['Expectations, goals', 'Beliefs, open judgments', 'Unfinished intentions', 'Interruptibility', 'Uncertainty']} />
-      <Rows x={16} y={466} step={17} k='note' rows={['The user can inspect', 'and correct it']} />
-      <Box x={278} y={164} w={216} h={54} /><T x={386} y={196} k='mid strong'>Inbox</T>
-      <Box x={278} y={250} w={216} h={48} /><T x={386} y={279} k='mid strong'>Fast triage</T>
-      <Box x={278} y={330} w={216} h={88} kind='key' /><T x={386} y={368} k='mid big'>Attention steward</T><T x={386} y={392} k='mid'>frontier model, with subagents</T>
-      <Box x={552} y={330} w={159} h={88} /><T x={568} y={358} k='strong'>Scheduler</T><Rows x={568} y={379} step={17} k='note' rows={['Durable timers', 'and conditions']} />
-      <Box x={278} y={456} w={216} h={72} /><T x={386} y={488} k='mid strong'>Outbox</T><T x={386} y={508} k='mid note'>three kinds of action</T>
-      <Box x={278} y={566} w={216} h={48} /><T x={386} y={595} k='mid strong'>User</T>
-      <Box x={1} y={654} w={710} h={94} kind='surface' /><T x={16} y={679} k='strong'>Interaction history</T>
-      <Rows x={16} y={704} step={20} k='note' rows={['Chat history', 'Quotes and replies to messages']} />
-      <Rows x={268} y={704} step={20} k='note' rows={['Reactions to notifications', 'Thumbs up or down, emoji']} />
-      <Rows x={510} y={704} step={20} k='note' rows={['Implicit signals,', 'such as watch time']} />
+      <Text x={366} y={147}>proposals</Text>
+      <Text x={104} y={147}>what to look for</Text>
+      <Text x={608} y={147} anchor='end'>how often</Text>
+      <Box x={1} y={178} w={187} h={110} tone='state' solid n={3} size={17}>{['Attention', 'state']}</Box>
+      <Box x={246} y={178} w={220} h={110} tone='steward' solid n={2} size={20}>{['Attention', 'Steward']}</Box>
+      <Box x={526} y={178} w={185} h={110} tone='time' solid n={4} size={17}>Scheduler</Box>
+      <Text x={366} y={333}>messages</Text>
+      <Text x={104} y={333}>what they welcome</Text>
+      <Text x={218} y={394} anchor='middle'>reacts</Text>
+      <Box x={1} y={368} w={187} h={76} tone='explore' solid n={5} size={17}>Exploration</Box>
+      <Box x={246} y={368} w={220} h={76} tone='user' solid size={17}>User</Box>
     </Diagram>
   )
 }
 
-const COMPARISONS: { event: string; memory: [string, string]; state: [string, string] }[] = [
+const VIEWS: { event: string; general: string; attention: string; move: string }[] = [
   {
     event: 'An article argues against strict training plans',
-    memory: ['Add it to the digest', 'They read a lot about running.'],
-    state: ['Send it now', 'They are torn between two plans and about to pick the strict one.'],
+    general: 'They read a lot about running.',
+    attention: 'They are torn between two plans and about to pick the strict one.',
+    move: 'Send it now',
   },
   {
     event: 'The lease renewal is due in three weeks',
-    memory: ['Remind them', 'It matters and has a deadline.'],
-    state: ['Don’t remind them', 'They keep reopening the email, so they know. They are stuck. Compare nearby rents for them instead.'],
+    general: 'It matters and has a deadline.',
+    attention: 'They keep reopening the email, so they know. They are stuck on the rent.',
+    move: 'Skip the reminder, compare nearby rents',
   },
   {
     event: 'A plumber they have never used emails a quote',
-    memory: ['Add it to the digest', 'The sender is new and nothing looks urgent.'],
-    state: ['Send it now', 'They have checked for it all day and can’t plan the week without it.'],
+    general: 'The sender is new.',
+    attention: 'They have checked for it all day and can’t plan the week without it.',
+    move: 'Send it now',
   },
   {
     event: 'Flights to Lisbon get cheaper',
-    memory: ['Send it now', 'They searched for this trip for months.'],
-    state: ['Drop it', 'They haven’t looked or asked since a friend pulled out.'],
+    general: 'They searched for this trip for months.',
+    attention: 'They haven’t looked or asked since a friend pulled out.',
+    move: 'Drop it',
   },
 ]
 
 export function MemoryFigure() {
   return (
-    <Figure title='What the attention state adds to memory'>
-      <div className={styles.compareHead} aria-hidden='true'><span>What comes in</span><span>With memory alone</span><span>With the attention state</span></div>
-      <ul className={styles.compare}>
-        {COMPARISONS.map(({ event, memory, state }) => (
+    <Figure title='What the attention state brings forward'>
+      <div className={styles.viewHead} aria-hidden='true'><span>What comes in</span><span>General view</span><span>Attention state</span><span>Decision</span></div>
+      <ul className={styles.views}>
+        {VIEWS.map(({ event, general, attention, move }) => (
           <li key={event}>
-            <div>{event}</div>
-            <div><small>With memory alone</small><b>{memory[0]}</b>{memory[1]}</div>
-            <div><small>With the attention state</small><b>{state[0]}</b>{state[1]}</div>
+            <b>{event}</b>
+            <div><small>General view</small>{general}</div>
+            <div className={styles.state}><small>Attention state</small>{attention}</div>
+            <div className={styles.steward}><small>Decision</small><strong>{move}</strong></div>
           </li>
         ))}
       </ul>
@@ -236,80 +234,98 @@ export function MemoryFigure() {
   )
 }
 
-const at = (hour: number) => ({ left: `${((hour - 8) / 12) * 100}%` })
+/** Hours after 8 am on the schedule's axis */
+const X = (hour: number) => 192 + (hour - 8) * 32
 
-export function WakeUpsFigure() {
+function Dot({ hour, y, off }: { hour: number; y: number; off?: boolean }) {
+  return <circle cx={X(hour)} cy={y} r={off ? 7 : 8} className={off ? styles.dotOff : styles.dot} />
+}
+
+export function ScheduleFigure() {
+  const lanes = ['Regular review', 'Exact time', 'Conditional time', 'When it happens', 'Changing pace', 'Quiet time']
+  const Y = (lane: number) => 56 + lane * 50
+  const checks = [8, 9, 10, 11, 12, 13, 14, 14.18, 14.36, 14.54, 14.72]
   return (
-    <Figure title='Wake-ups on the runner’s Saturday'>
-      <div className={styles.day}>
-        <div className={styles.hours} aria-hidden='true'><span>8 am</span><span>noon</span><span>4 pm</span><span>8 pm</span></div>
-        <b>Heartbeat</b>
-        <div className={styles.track} role='img' aria-label='Every hour from 8 am to 8 pm'>
-          {Array.from({ length: 13 }, (_, i) => <i key={i} style={at(8 + i)} />)}
-        </div>
-        <b>Self-scheduled</b>
-        <div className={`${styles.track} ${styles.self}`} role='img' aria-label='9 am, 2 pm, 5:30 pm, and an 8 pm reminder that was cancelled'>
-          <i style={at(9)} /><i style={at(14)} /><i style={at(17.5)} /><i style={at(20)} className={styles.cancelled} />
-        </div>
-        <div className={styles.reasons}><span>Morning<br />review</span><span>Urgent<br />proposal</span><span>Before<br />the run</span><span>Reminder,<br />cancelled</span></div>
-      </div>
-    </Figure>
+    <Diagram
+      id='schedule'
+      title='The Steward’s schedule for one Saturday'
+      label='Six kinds of entry between 8 am and midnight. Regular reviews at 9 am, noon and 9 pm. An exact time, 5:30 pm, for the note about the knee. A reminder at 8 pm, cancelled at 2:43 pm when the confirmation arrived. Waiting from 9 am for the plumber’s quote, which came at 4:10 pm. Checks of the race site every hour, then every few minutes from 2 pm until they signed up. Quiet time from 6 to 7:30 pm during the run.'
+      height={338}
+      under={
+        <>
+          {lanes.map((name, i) => i % 2 === 0 && <rect key={name} x={0} y={Y(i) - 25} width={712} height={50} className={styles.lane} />)}
+          <g className={styles.user}><rect x={X(18)} y={31} width={X(19.5) - X(18)} height={300} className={styles.band} /></g>
+        </>
+      }
+    >
+      {([[8, '8 am'], [12, 'noon'], [16, '4 pm'], [20, '8 pm'], [24, 'midnight']] as const).map(([hour, name]) => (
+        <Text key={name} x={hour === 24 ? 710 : X(hour)} y={16} anchor={hour === 24 ? 'end' : 'middle'}>{name}</Text>
+      ))}
+      {lanes.map((name, i) => <Text key={name} x={10} y={Y(i) + 5} strong>{name}</Text>)}
+      <g className={styles.time}>
+        <Dot hour={9} y={Y(0)} /><Dot hour={12} y={Y(0)} /><Dot hour={21} y={Y(0)} />
+        <Dot hour={17.5} y={Y(1)} />
+        <path d={`M${X(14.1)} ${Y(2)}H${X(14.72)}`} className={styles.wait} />
+        <path d={`M${X(14.72)} ${Y(2)}H${X(20) - 8}`} className={styles.waitOff} />
+        <path d={`M${X(14.72) - 5} ${Y(2) - 5}l10 10m0 -10l-10 10`} className={styles.cross} />
+        <Dot hour={20} y={Y(2)} off />
+        <path d={`M${X(9)} ${Y(3)}H${X(16.17)}`} className={styles.wait} />
+        <Dot hour={16.17} y={Y(3)} />
+        {checks.map((hour) => <rect key={hour} x={X(hour) - 1.5} y={Y(4) - 9} width={3} height={18} className={styles.tick} />)}
+      </g>
+      <Text x={X(17.5) - 16} y={Y(1) + 5} anchor='end'>knee note, before the run</Text>
+      <Text x={X(14.1) - 10} y={Y(2) + 5} anchor='end'>confirmation arrives</Text>
+      <Text x={X(20) + 14} y={Y(2) + 5}>reminder off</Text>
+      <Text x={X(19.5) + 10} y={Y(3) + 5}>plumber’s quote</Text>
+      <Text x={X(19.5) + 10} y={Y(4) + 5}>race website</Text>
+      <Text x={X(19.5) + 10} y={Y(5) + 5}>out running</Text>
+    </Diagram>
   )
 }
 
-const TRIALS: { topic: string; result: string; steps: [string, string, string][] }[] = [
-  {
-    topic: 'Gear deals',
-    result: 'Good ones can now go out as a push.',
-    steps: [
-      ['Digest line', 'Your running shoes are 30% off this week.', 'They tap it and buy a pair.'],
-      ['In-app message', 'The rain jacket you looked at is back in your size.', 'They reply “more like this”.'],
-      ['Push notification', 'That jacket is half price until midnight.', 'They open it within a minute.'],
-    ],
-  },
-  {
-    topic: 'Other races',
-    result: 'Stop, unless they start looking at races themselves.',
-    steps: [
-      ['Digest line', 'Entries are open for a 10K near you in March.', 'They scroll past it.'],
-      ['Digest line', 'A half marathon in April would fit your training plan.', 'They reply “one race is enough”.'],
-    ],
-  },
+const STAGES: { name: string; does: string; categories: string[] }[] = [
+  { name: 'Cold start', does: 'Try a few things', categories: ['Gear deals', 'Local events'] },
+  { name: 'Calibrating', does: 'Predict, then compare', categories: ['Home', 'Money', 'Travel'] },
+  { name: 'Mature', does: 'Act on what it knows', categories: ['Training', 'Calendar clashes'] },
 ]
 
-export function TrialsFigure() {
+export function MaturityFigure() {
   return (
-    <Figure title='Trying out two kinds of message'>
-      {TRIALS.map(({ topic, result, steps }) => (
-        <div key={topic} className={styles.trial}>
-          <b>{topic}</b>
-          <ol>
-            {steps.map(([channel, message, reaction]) => (
-              <li key={message} data-channel={channel}>
-                <small>{channel}</small>
-                <q>{message}</q>
-                <span>{reaction}</span>
-              </li>
-            ))}
-            <li className={styles.result}><small>What the steward learns</small>{result}</li>
-          </ol>
-        </div>
+    <Diagram
+      id='maturity'
+      title='How well the Steward knows one user, by category'
+      label='Each category moves from cold start to calibrating to mature, and goes back to calibrating when life changes. For this user, gear deals and local events are at cold start, home, money and travel are calibrating, with travel recently back from mature, and training and calendar clashes are mature.'
+      height={326}
+      arrows={['M190 74H259', 'M451 58H520', 'M522 92H453']}
+    >
+      <Text x={225} y={64} anchor='middle'>reactions</Text>
+      <Text x={486} y={48} anchor='middle'>accurate</Text>
+      <Text x={487} y={112} anchor='middle'>life</Text>
+      <Text x={487} y={128} anchor='middle'>changes</Text>
+      {STAGES.map(({ name, does, categories }, i) => (
+        <g key={name} className={styles[`stage${i}`]}>
+          <Box x={i * 261 + (i === 0 ? 1 : 0)} y={28} w={189} h={92} tone='explore' solid size={18}>{name}</Box>
+          <Text x={i * 261 + 95} y={150} strong anchor='middle'>{does}</Text>
+          {categories.map((c, k) => (
+            <Box key={c} x={i * 261 + 1} y={170 + k * 52} w={188} h={42} tone='explore'>{c === 'Travel' ? '← Travel' : c}</Box>
+          ))}
+        </g>
       ))}
-    </Figure>
+    </Diagram>
   )
 }
 
 /** A mocked-up text file: "# " lines are headings, "- " and "key: " lines hang. */
-export function File({ name, children }: { name: string; children: string }) {
+export function File({ name, tone = 'plain', children }: { name: string; tone?: Tone; children: string }) {
   return (
-    <figure className={styles.file}>
+    <figure className={`${styles.file} ${styles[tone]}`}>
       <figcaption>{name}</figcaption>
       <div>
         {children.trim().split('\n').map((line, i) => {
           if (!line) return <br key={i} />
           if (line.startsWith('# ')) return <p key={i}><b>{line}</b></p>
           const field = line.match(/^([a-z ]+:) (.*)$/)
-          if (field) return <p key={i} className={styles.hang}><i>{field[1]}</i> {field[2]}</p>
+          if (field) return <p key={i} className={styles.hang}><b>{field[1]}</b> {field[2]}</p>
           return <p key={i} className={line.startsWith('- ') ? styles.hang : undefined}>{line}</p>
         })}
       </div>
