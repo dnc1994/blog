@@ -42,7 +42,7 @@ export const GROUPS: DiveGroup[] = [
 ]
 
 const TAG_GROUP: Record<string, string> = {
-  AI: 'ai', Memory: 'ai', Product: 'ai',
+  AI: 'ai', Agents: 'ai', Memory: 'ai', Product: 'ai',
   Thinking: 'ideas', Writing: 'ideas', 'Personal Growth': 'ideas',
   Career: 'career', 'Tech Leadership': 'career', 'Software Engineering': 'career',
   Notes: 'books',

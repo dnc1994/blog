@@ -1061,26 +1061,34 @@ const inheritedBeat = (
   </>
 )
 
-// A grid of envelopes with one missing: the message that matters is about the one that never came.
-const missingEmail = (
-  <>
-    {R(20).map((i) => {
-      const x = 8 + (i % 4) * 22.5
-      const y = 7 + Math.floor(i / 4) * 18
-      return i === 10 ? (
-        <rect key={i} x={x} y={y} width={16.5} height={11.5} fill='none' stroke={A} strokeWidth={1.4} strokeDasharray='2.4 1.8' />
-      ) : (
-        <g key={i}>
-          <rect x={x} y={y} width={16.5} height={11.5} fill={I} />
-          <path d={`M${x + 0.8} ${y + 1}L${x + 8.25} ${y + 6.8}L${x + 15.7} ${y + 1}`} fill='none' stroke={B} strokeWidth={1.1} />
-        </g>
-      )
-    })}
-  </>
-)
+// Row after row of identical heartbeats, parting around an open eye.
+const partedBeats = (() => {
+  const beats = [14, 38, 62, 86]
+  const pulse: Record<number, number> = { [-2]: 0.2, 0: 1, 2: -0.45 }
+  const lid = (x: number) => 21 * Math.max(0, 1 - ((x - 50) / 40) ** 2) ** 1.15
+  const row = (side: 1 | -1, r: number) => {
+    const d = 2.5 + r * 4.2
+    const reach = 2 * Math.round(Math.sqrt(46 ** 2 - d ** 2) / 2) // rows shorten into a disc
+    const height = 4.4 * (d / 50) ** 0.7
+    return R(reach + 1).map((i): [number, number] => {
+      const x = 50 - reach + i * 2
+      const beat = beats.reduce((sum, c) => sum + (pulse[x - c] ?? 0), 0)
+      return [x, 50 + side * (lid(x) + d * (1 - lid(x) / 52)) - height * beat]
+    })
+  }
+  return (
+    <>
+      {([1, -1] as const).flatMap((side) =>
+        R(8).map((r) => <path key={`${side}${r}`} d={line(row(side, r))} fill='none' stroke={I} strokeWidth={1.4} strokeLinejoin='round' strokeLinecap='round' />)
+      )}
+      <circle cx={50} cy={50} r={15.5} fill={A} />
+      <circle cx={50} cy={50} r={7} fill={I} />
+    </>
+  )
+})()
 
 export const COVERS: Record<string, Cover> = {
-  'beyond-the-heartbeat': { palette: P.navy, layout: 'framed', art: missingEmail },
+  'beyond-the-heartbeat': { palette: P.red, layout: 'bleed', art: partedBeats },
   'in-silica': { palette: P.mint, layout: 'framed', art: inheritedBeat },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },
   hengding: { palette: P.ink, layout: 'inset', art: constantTime },
