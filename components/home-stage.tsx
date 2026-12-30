@@ -15,6 +15,7 @@ import { SoftLinks } from './soft-links'
  * The home header: the pinned posts (app/featured.ts) arranged as a still life.
  * Night and day each have their own arrangement. The order in featured.ts picks
  * the place: the second post gets the middle of the table, the sixth lies open.
+ * There is room for nine.
  */
 
 export type Arrangement = 'table' | 'rows'
@@ -41,8 +42,8 @@ function arrange(scene: Scene, pinned: PostCover[], arrangement: Arrangement) {
     if (p) scene.add(postBook(p), [middle(x + h / 3) - (SCALE * h) / 3, SCALE * y, z], SCALE * h, thickness(p.words, k), { yaw, delay })
   }
   if (arrangement === 'rows') {
-    const back: Slot[] = [[0, 74, 215, 12, 410], [1, 398, 215, -9, 446], [6, 742, 215, 11, 424], [5, 1022, 215, -8, 424]]
-    const front: Slot[] = [[7, 216, -128, -7, 300], [2, 524, -128, 10, 318], [3, 826, -128, -9, 300], [4, 1240, -128, 9, 276]]
+    const back: Slot[] = [[5, 4, 215, 10, 410], [0, 294, 215, -8, 410], [1, 574, 215, 9, 440], [6, 868, 215, -9, 424], [8, 1158, 215, 9, 410]]
+    const front: Slot[] = [[7, 296, -128, 8, 290], [2, 520, -128, -9, 300], [3, 748, -128, 9, 290], [4, 970, -128, -8, 276]]
     ;[...back, ...front].forEach((s, i) => stand(s, 0, 0.0155, i))
     return
   }
@@ -57,7 +58,8 @@ function arrange(scene: Scene, pinned: PostCover[], arrangement: Arrangement) {
     scene.add(postBook(p), [middle(1398 - 215 + dx) + SCALE * 215, SCALE * (-62 + n * 4), z], SCALE * 430, t, { yaw, lie: true, delay: 3 + n })
     z += t + 0.5
   })
-  stand([4, 1084, 70, 13, 338], z, 0.03, 7)
+  stand([4, 976, 70, 13, 318], z, 0.03, 7)
+  stand([8, 1172, 84, -7, 318], z, 0.02, 8)
 }
 
 /** Both pages of the open book: title and first lines left, the artwork right. */

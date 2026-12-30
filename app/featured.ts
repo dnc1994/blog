@@ -8,6 +8,7 @@ export const FEATURED_POSTS = [
   'hotel-california-2025',
   'ai-memory-negative-space',
   'how-to-be-great-101',
+  'beyond-the-heartbeat',
 ]
 
 /** The hand-picked posts, in order. Drafts and unknown slugs drop out. */
