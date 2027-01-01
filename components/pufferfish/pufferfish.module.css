@@ -1,5 +1,5 @@
 /* The Pufferfish Is There Because I Complained: pictures across the page, chat
-   quotes, the landmark map and the road of lamps. The bands and the map are
+   quotes, the review page and the road of lamps. The bands are
    artwork in the game's own colours, the same in both themes; everything you
    read between them uses the rurikon scale. */
 
@@ -57,43 +57,9 @@
 .tagNow { left: 0.6rem; background: #252338; color: #fff; }
 .tagNext { right: 0.6rem; background: #F2B23E; color: #252338; }
 
-/* The map */
-.review { margin-block: 2.75rem; padding: 2rem 1.25rem 2.5rem; background: #1D5A66; color: #fff; font-size: 1rem; line-height: 1.4; }
-.reviewIn { max-width: 1320px; margin-inline: auto; }
-.reviewHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.1rem; }
-.reviewHead p { margin: 0; font-size: clamp(1.4rem, 1rem + 1.6vw, 2.1rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
-.switch { display: flex; border: 2px solid #252338; background: #FBF1DC; }
-.switch button { min-height: 44px; padding: 0 1.1rem; font-weight: 700; color: #252338; cursor: pointer; }
-.switch button[aria-pressed='true'] { background: #F2B23E; }
-.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-.chart { position: relative; aspect-ratio: 1; border: 2px solid #252338; background: #EBD3A4; }
-.ground { position: absolute; inset: 0; width: 100%; height: 100%; }
-.charts figcaption { padding-top: 0.5rem; }
-.shelfBox { position: absolute; display: grid; place-items: center; aspect-ratio: 1; border: 2px dashed #B3372C; background: rgba(251, 241, 220, 0.6); font-size: 0.875rem; font-weight: 700; line-height: 1; text-align: center; color: #252338; }
-.pin { position: absolute; width: 18%; transform: translate(-50%, -50%); font-size: 0.8125rem; font-weight: 700; line-height: 1.15; color: #252338; cursor: pointer; }
-.pin:hover, .pin:focus-visible, .pin[aria-pressed='true'] { z-index: 2; }
-.pinArt { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid #252338; background: #20303A; }
-.pin:hover .pinArt, .pin:focus-visible .pinArt, .pin[aria-pressed='true'] .pinArt { outline: 3px solid #F2B23E; }
-.pinArt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.pinArt img + img { opacity: 0; transition: opacity 0.35s; }
-.pin[data-proposed] .pinArt img + img { opacity: 1; }
-.pinName { padding: 0 0.25rem; background: #FBF1DC; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.viewer { max-width: 960px; margin: 1.75rem auto 0; }
-.viewerFoot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.8rem; }
-.viewerFoot p { margin: 0; line-height: 1.35; }
-.viewerFoot strong { display: block; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
-.viewerFoot > div { display: flex; flex: none; align-items: center; gap: 0.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.viewerFoot button { width: 44px; height: 44px; border: 2px solid #252338; background: #FBF1DC; font-size: 1.2rem; font-weight: 700; color: #252338; cursor: pointer; }
-.switch button:focus-visible, .viewerFoot button:focus-visible { outline: 3px solid #F2B23E; outline-offset: 2px; }
-@media (width < 900px) {
-  .charts { grid-template-columns: minmax(0, 1fr); }
-}
-@media (width < 720px) {
-  .review { padding-inline: 0.6rem; }
-  .pin { width: 19%; }
-  .pin, .shelfBox { font-size: 0.6875rem; }
-  .pinArt { border-width: 1px; }
-}
+/* The review page: a screenshot on its own background colour */
+.review { margin-block: 2.75rem; background: #2F7F8D; }
+.review img { display: block; width: min(100%, 1320px); height: auto; margin-inline: auto; }
 
 /* The road */
 .road { margin-block: 2.75rem; background: #22335F; color: #fff; }
@@ -109,7 +75,3 @@
 .live .beats { position: absolute; z-index: 1; inset: 9vh 0 auto; max-width: none; text-align: center; }
 .live .beats p { position: absolute; inset-inline: 1.25rem; opacity: 0; transition: opacity 0.4s; text-wrap: balance; }
 .live .beats p.on { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .pinArt img + img { transition: none; }
-}

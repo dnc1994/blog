@@ -1,9 +1,8 @@
-/* Pictures, chat quotes and the landmark map for /posts/the-pufferfish-is-there. */
+/* Pictures, chat quotes and the review page for /posts/the-pufferfish-is-there. */
 import type { ReactNode } from 'react'
 import cn from 'clsx'
 import { Compare } from './compare'
 import { LampRoad } from './lamp-road'
-import { LandmarkMap } from './landmark-map'
 import { Picture } from './picture'
 import styles from './pufferfish.module.css'
 
@@ -62,6 +61,18 @@ export function Spoken({ children }: { children: ReactNode }) {
   return <blockquote className={styles.spoken}>{children}</blockquote>
 }
 
+/** A screenshot of the page Claude made for reviewing every landmark. Phones get the page's own narrow layout. */
+export function ReviewPage({ alt }: { alt: string }) {
+  return (
+    <figure className={cn(styles.bleed, styles.review)}>
+      <picture>
+        <source media='(max-width: 719px)' srcSet='/the-pufferfish/review-map-tall.webp' width={1290} height={3687} />
+        <img src='/the-pufferfish/review-map.webp' width={2640} height={1748} alt={alt} loading='lazy' decoding='async' draggable={false} />
+      </picture>
+    </figure>
+  )
+}
+
 export function Egg() {
   return (
     <figure className={styles.shot}>
@@ -71,4 +82,4 @@ export function Egg() {
   )
 }
 
-export { LampRoad, LandmarkMap }
+export { LampRoad }
