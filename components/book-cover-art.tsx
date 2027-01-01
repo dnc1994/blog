@@ -1104,8 +1104,46 @@ const oneThrough = (() => {
   )
 })()
 
+// Continuous waves crossing a crisp boundary into a discrete grid of blocks.
+const compilationBoundary = (() => {
+  const waves = [18, 34, 50, 66, 82]
+  const hotCells = new Set(['2-0', '2-1', '3-0', '3-1'])
+  return (
+    <>
+      {waves.map((y, i) => (
+        <path
+          key={i}
+          d={`M6 ${y}C16 ${y - 8} 24 ${y + 8} 34 ${y}C40 ${y - 4} 44 ${y + 2} 48 ${y}`}
+          fill='none'
+          stroke={I}
+          strokeWidth={1.8}
+        />
+      ))}
+      <line x1={50} y1={8} x2={50} y2={92} stroke={A} strokeWidth={2.4} />
+      {R(4).flatMap((r) =>
+        R(2).map((c) => {
+          const x = 57 + c * 17
+          const y = 13 + r * 19.5
+          const hot = hotCells.has(`${r}-${c}`)
+          return (
+            <rect
+              key={`${r}-${c}`}
+              x={x}
+              y={f(y)}
+              width={13.5}
+              height={15}
+              fill={hot ? A : I}
+            />
+          )
+        })
+      )}
+    </>
+  )
+})()
+
 export const COVERS: Record<string, Cover> = {
   'the-pufferfish-is-there': { palette: P.plum, layout: 'bleed', art: pufferfish },
+  'compilation-boundary-of-intelligence': { palette: P.paper, layout: 'framed', art: compilationBoundary },
   'beyond-the-heartbeat': { palette: P.lilac, layout: 'bleed', art: oneThrough },
   'in-silica': { palette: P.mint, layout: 'framed', art: inheritedBeat },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },

@@ -116,7 +116,7 @@ export function ArticleView({
 
       <main className='reading gutter'>
         <Toc headings={headings} />
-        <article lang={lang} className={cn('prose', chinese && 'text-justify font-zh')}>
+        <article lang={lang} className={cn('prose', chinese && 'font-zh')}>
           {children}
         </article>
       </main>
