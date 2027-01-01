@@ -1,3 +1,5 @@
+import { CompilationBoundaryDiagram } from '@/components/compilation-boundary'
+
 export const metadata = {
   title: '智能的编译边界：当神经网络遇上离散搜索',
   description: '神经网络是人类应对离散搜索难题的极致松弛，但代码也不会彻底取代神经网络。以可验证性与建模损耗为轴，智能系统更像带反优化守卫的 JIT 编译器。',
@@ -68,21 +70,7 @@ Tarunya 在文章里把工程中的复杂度问题分成两类。第一类是**�
 
 用这两个轴，就能画出智能系统的**编译边界（Compilation Boundary）**：
 
-```text
-                    高 Modeling Loss（噪声大、开放世界、难以无损形式化）
-                                        │
-        [ 开放式交互 / 审美 / 模糊意图 ]   │   [ 真实世界感知 / 深度估计 / 语义分割 ]
-        → 只能留在 Neural Interpreter    │   → NN 占优；离散代码易过拟合仿真器
-                                        │     (CamVid, NYU Depth, 25% sticky Atari)
-低 Verifiability ───────────────────────┼─────────────────────── 高 Verifiability
-(难验证 / 非 NP)                         │                       (廉价 Verifier / NP 舒适区)
-                                        │
-        [ 缺乏闭环的复杂工程探索 ]         │   [ 围棋 / 仿真控制 / 经典基准 / 编译器优化 ]
-        → 依赖人类或强模型直觉试错        │   → JIT 编译甜蜜区：HL + Swarm 碾压裸跑
-                                        │     (Go 75%, 转笔 365B, ImageNet 66%)
-                                        │
-                    低 Modeling Loss（规则清晰、确定性或干净仿真）
-```
+<CompilationBoundaryDiagram />
 
 这张图揭示了一个根本判断：**神经网络不只是「人类智力稀缺的 workaround」，它更是「物理现实无法无损形式化（lossy modeling）」时的 workaround。**
 
