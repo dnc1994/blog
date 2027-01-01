@@ -6,7 +6,7 @@ import { GROUND_BOX, GROUND_PHONE_BOX, headerGround } from '@/components/page-he
 import { SHELF_BOX, SHELF_GROUND, shelfDrawing } from '@/components/shelf'
 import { pinnedPosts } from '@/app/featured'
 import { getCovers } from '@/lib/covers'
-import { renderPicture } from '@/lib/picture'
+import { encodePicture, renderPicture, renderPictureRaw } from '@/lib/picture'
 
 /** Header drawings as images for touch devices, made during the build. */
 export const dynamic = 'force-static'
@@ -28,26 +28,55 @@ const PICTURES: Record<string, () => Promise<Buffer>> = {
     return renderPicture(markup, { box, theme: 'night', pixels: 1200, background: '#24837B' })
   },
 }
+
 async function home(theme: Theme, size: Size) {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const pinned = pinnedPosts(await getCovers())
   const { markup } = await stageDrawing(pinned, theme === 'night' ? 'table' : 'rows')
   const art = Object.fromEntries(pinned.map((p) => [p.slug, renderToStaticMarkup(coverFor(p.slug, p.title).art)]))
-  return renderPicture(`<defs>${await byteDefsMarkup(STAGE_GROUND)}</defs>${markup}`, { box: STAGE_BOX, theme, art, ...SIZES[size] })
+  const raster = await renderPictureRaw(`<defs>${await byteDefsMarkup(STAGE_GROUND)}</defs>${markup}`, {
+    box: STAGE_BOX,
+    theme,
+    art,
+    pixels: SIZES['.webp'].pixels,
+    cache: true,
+  })
+  const { pixels, quality, format } = SIZES[size]
+  return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
 
 async function shelf(theme: Theme, size: Size) {
   const { markup } = shelfDrawing(await getCovers())
-  return renderPicture(`<defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}`, { box: SHELF_BOX, theme, ...SIZES[size] })
+  const raster = await renderPictureRaw(`<defs>${await byteDefsMarkup(SHELF_GROUND)}</defs>${markup}`, {
+    box: SHELF_BOX,
+    theme,
+    pixels: SIZES['.webp'].pixels,
+    cache: true,
+  })
+  const { pixels, quality, format } = SIZES[size]
+  return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
 
-const ground = async (theme: Theme, size: Size) =>
-  renderPicture(await headerGround(), {
+async function ground(theme: Theme, size: Size) {
+  const raster = await renderPictureRaw(await headerGround(), {
+    box: GROUND_BOX,
     theme,
-    ...(size === '.webp'
-      ? { box: GROUND_BOX, pixels: 2880, quality: 50 }
-      : { box: GROUND_PHONE_BOX, pixels: 1440, quality: 40, format: SIZES[size].format }),
+    pixels: 2880,
+    cache: true,
   })
+  if (size === '.webp') return encodePicture(raster, { format: 'webp', quality: 50 })
+  const scale = raster.width / GROUND_BOX.width
+  return encodePicture(raster, {
+    format: SIZES[size].format,
+    quality: 40,
+    extract: {
+      left: Math.round((GROUND_PHONE_BOX.x - GROUND_BOX.x) * scale),
+      top: 0,
+      width: Math.round(GROUND_PHONE_BOX.width * scale),
+      height: raster.height,
+    },
+  })
+}
 
 for (const [name, draw] of Object.entries({ home, shelf, ground }))
   for (const theme of ['night', 'day'] as const)

@@ -4,10 +4,13 @@ import { bytePatch, clamp01, seeded } from '@/lib/bytes'
 import { contrast } from '@/lib/contrast'
 import { LINES } from '@/lib/covers'
 import { toHex } from '@/lib/dump'
-import { renderPicture } from '@/lib/picture'
+import { encodePicture, renderPicture, renderPictureRaw, type Raster } from '@/lib/picture'
 import { textWidth, TRACKING, wrapTitle } from '@/lib/title-metrics'
 
 const GRID = { cols: 40, rows: 56 }
+/** bytePatch is zero for y <= 440 (rows 0..39); only the bottom 16 rows are ever visible. */
+const BYTE_BAND = { x: 0, y: 440, width: 720, height: 172 }
+const BYTE_START_ROW = 40
 
 export const ART_BOX = { x: 0, y: 0, width: 720, height: 612 }
 
@@ -33,35 +36,85 @@ export function titleSize(title: string, width: number, height: number, max: num
   return 24
 }
 
+const byteLayersCache = new Map<number, Promise<{ multiply: string; teal: string }>>()
+
+/**
+ * The bottom byte band is identical for every article; rasterizing its two layers
+ * once avoids flattening and rasterizing 4.7 MB of hex paths for every post.
+ */
+function byteBandLayers(pixels: number): Promise<{ multiply: string; teal: string }> {
+  let pending = byteLayersCache.get(pixels)
+  if (!pending) {
+    pending = (async () => {
+      const defs = `<defs>${await byteDefsMarkup({ rows: GRID.rows, fromRow: BYTE_START_ROW })}</defs>`
+      const [multiplyBuf, tealBuf] = await Promise.all([
+        renderPicture(`${defs}<use href="#bytes" fill="#fff" stroke="#fff" stroke-width=".5"/>`, {
+          box: BYTE_BAND,
+          theme: 'night',
+          pixels,
+          format: 'png',
+          background: '#080B0B',
+        }),
+        renderPicture(`${defs}<use href="#bytes" fill="#3AA99F" opacity=".34"/>`, {
+          box: BYTE_BAND,
+          theme: 'night',
+          pixels,
+          format: 'png',
+          background: 'none',
+        }),
+      ])
+      return { multiply: multiplyBuf.toString('base64'), teal: tealBuf.toString('base64') }
+    })()
+    byteLayersCache.set(pixels, pending)
+  }
+  return pending
+}
+
 /**
  * The cover's artwork at full height, with only its bottom edge breaking into
  * bytes so the picture stays readable.
  */
-async function artMarkup(slug: string, { bg, ink, accent }: Palette): Promise<string> {
+async function artMarkup(slug: string, { bg, ink, accent }: Palette, pixels: number): Promise<string> {
   const patch = bytePatch(GRID, (_, y) => Math.pow(clamp01((y - 440) / 150), 1.3), seeded(slug.length + 7))
+  const { multiply, teal } = await byteBandLayers(pixels)
+  const { x, y, width, height } = BYTE_BAND
   return (
-    `<defs>${await byteDefsMarkup({ rows: GRID.rows })}<clipPath id="jag"><path d="${patch}"/></clipPath></defs>` +
+    `<defs><clipPath id="jag"><path d="${patch}"/></clipPath></defs>` +
     `<rect width="720" height="612" fill="${bg}"/>` +
     `<g style="--bg:${bg};--ink:${ink};--accent:${accent}">` +
     `<svg x="90" y="64" width="540" height="540" viewBox="0 0 100 100"><use href="#art-${slug}"/></svg></g>` +
-    '<g clip-path="url(#jag)" style="mix-blend-mode:multiply"><g><rect width="720" height="612" fill="#080B0B"/><use href="#bytes" fill="#fff" stroke="#fff" stroke-width=".5"/></g></g>' +
-    '<g clip-path="url(#jag)"><use href="#bytes" fill="#3AA99F" opacity=".34"/></g>'
+    `<g clip-path="url(#jag)" style="mix-blend-mode:multiply"><image href="data:image/png;base64,${multiply}" x="${x}" y="${y}" width="${width}" height="${height}"/></g>` +
+    `<g clip-path="url(#jag)"><image href="data:image/png;base64,${teal}" x="${x}" y="${y}" width="${width}" height="${height}"/></g>`
   )
 }
 
-async function cover(slug: string, title: string) {
+async function cover(slug: string, title: string, pixels: number) {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const { palette, art } = coverFor(slug, title)
-  return { palette, markup: await artMarkup(slug, palette), art: { [slug]: renderToStaticMarkup(art) } }
+  return { palette, markup: await artMarkup(slug, palette, pixels), art: { [slug]: renderToStaticMarkup(art) } }
 }
+
+const artRasters = new Map<string, { raster: Promise<Raster>; uses: number }>()
+const ART_SIZE_COUNT = Object.keys(ART_SIZES).length
 
 /**
  * The art page of an opened article. Always an image (app/pictures/posts):
  * drawn live, it took as long to show as the rest of the article together.
  */
 export async function articleArt(slug: string, title: string, pixels: number): Promise<Buffer> {
-  const { markup, art } = await cover(slug, title)
-  return renderPicture(markup, { box: ART_BOX, theme: 'night', art, pixels, quality: 60 })
+  const full = ART_SIZES['']
+  let entry = artRasters.get(slug)
+  if (!entry) {
+    entry = {
+      raster: cover(slug, title, full).then(({ markup, art }) => renderPictureRaw(markup, { box: ART_BOX, theme: 'night', art, pixels: full })),
+      uses: 0,
+    }
+    artRasters.set(slug, entry)
+  }
+  entry.uses++
+  const raster = await entry.raster
+  if (entry.uses >= ART_SIZE_COUNT) artRasters.delete(slug)
+  return encodePicture(raster, { format: 'webp', quality: 60, resize: pixels === full ? undefined : pixels })
 }
 
 export const CARD = { x: 0, y: 0, width: 1200, height: 630 }
@@ -84,7 +137,7 @@ function cardTitle(slug: string, title: string, width: number) {
 
 /** What a shared link to an article shows: the opened book, art left and title right. */
 export async function articleCard(slug: string, title: string, coverSlug = slug): Promise<Buffer> {
-  const { palette, markup, art } = await cover(coverSlug, title)
+  const { palette, markup, art } = await cover(coverSlug, title, ART_BOX.width)
   const ink = pageInk(palette)
   const [x, width] = [FOLD + MARGIN, CARD.width - FOLD - 2 * MARGIN]
   const { lines, size, leading } = cardTitle(slug, title, width)

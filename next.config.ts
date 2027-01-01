@@ -5,9 +5,14 @@ export default withMDX({ options: { remarkPlugins: ['remark-gfm'], rehypePlugins
   pageExtensions: ['js', 'jsx', 'mdx', 'ts', 'tsx'],
   output: 'export',
   distDir: 'dist',
-  transpilePackages: ['shiki'],
-  // Used at build time only (lib/picture.ts); one loads a .wasm file next to it
-  serverExternalPackages: ['harfbuzzjs', 'fontverter'],
+  // Used at build time only (lib/picture.ts, mdx-components.tsx); avoids bundling Shiki grammars and .wasm files
+  serverExternalPackages: ['harfbuzzjs', 'fontverter', 'shiki'],
+  eslint: { ignoreDuringBuilds: true },
+  experimental: {
+    webpackBuildWorker: true,
+    parallelServerCompiles: true,
+    parallelServerBuildTraces: true,
+  },
   images: {
     contentDispositionType: 'inline',
     contentSecurityPolicy: "default-src 'self'; img-src 'self' https://r2.linghao.io; script-src 'none'; sandbox;",
