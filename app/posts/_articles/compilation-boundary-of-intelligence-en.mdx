@@ -1,0 +1,115 @@
+import { CompilationBoundaryDiagram } from '@/components/compilation-boundary'
+
+export const metadata = {
+  title: 'The Compilation Boundary of Intelligence',
+  description: 'Neural networks are the largest relaxation humans have built for discrete search, yet code will not replace them. Along verifiability and modeling loss, intelligent systems look like a JIT compiler with deopt guards.',
+  date: '2026.12.31',
+  tags: ['AI', 'Software Engineering'],
+  language: 'en',
+  translationId: 'compilation-boundary-of-intelligence',
+}
+
+Two essays from late 2026 started from completely different questions, and reading them side by side fills in what each leaves out.
+
+The first is Jiayi Weng's Christmas Eve post, [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/). He had GPT-6.3 Astra tackle classic deep learning benchmarks without neural networks or gradient descent, writing code directly instead. With 237 lines of Python inference code (Fisher Vector, ridge regression, and 512-class co-occurrence rescoring), it hit 66.0% top-1 on ImageNet-1K, ahead of AlexNet's 56.5%. With roughly 2,000 lines of C++ and 36,000 self-play games, it built a 19x19 Go engine that beat Pachi 500 75.0% of the time, whereas 6.3 Astra playing move by move over two days won only 18.75%. A few days later he added a Unitree dexterous hand pen-spinning task: given only a simulator, with no demonstrations and no reward function, the model wrote 365 bytes of Python that caught a randomly dropped pen and spun it for a full minute with an 89.2% success rate.
+
+From those results, Weng draws a bold conclusion: neural networks are only a workaround for scarce human intelligence, a stepping stone on the way to AGI. Once we have a first-generation neural AGI, he argues, we should use it to search discrete code space and build a Heuristic AGI that relies on no neural nets at all.
+
+The second piece is an engineering essay @tarunyaa_ published a few weeks earlier, [*What would P=NP mean for engineering?*](https://x.com/tarunyaa_/status/2127466258744365467). Prompted by recent algorithmic work on 3-SAT, VP != VNP, and matrix multiplication bounds, she asks what happens to engineering when complexity barriers loosen. Almost every engineering discipline in history has built scaffolding around NP-hardness; as better algorithms and parallel agent swarms push search costs down, we can finally tell how much of today's engineering compromise comes from physics and how much came from our own cognitive limits.
+
+My view splits from Weng's. Even if coding agents drive the cost of searching discrete code space near zero, pure code will not replace neural networks. A **compilation boundary** separates them along two axes -- verifiability and modeling loss -- so intelligent systems will end up looking like a JIT compiler with deopt guards, keeping a neural net for the open world while compiling frequent, verifiable subtasks into discrete code. And once search gets cheap enough for agents to optimize across human module boundaries, the resulting code stops being readable and turns into a black box more brittle than neural weights.
+
+---
+
+## 1. Neural networks in engineering history: relaxation at scale
+
+Tarunya divides engineering complexity into two problems. The first is **combinatorial optimization**: finding a solution that satisfies constraints inside an exponentially huge discrete design space, such as placing and routing billions of transistors on a chip, arranging atoms in a drug molecule, or coordinating robot trajectories.
+
+Because brute-force search is out of the question, engineers settled on three standard workarounds:
+
+1. **Decomposition**: split a large problem into subproblems -- synthesis, floorplanning, placement, and routing for chips; aerodynamics, structures, and propulsion for aircraft. Each stage reaches a local optimum, but the boundaries are artificial and the pieces rarely combine into a global optimum.
+2. **Relaxation**: relax hard discrete constraints (material here vs. empty space) into a continuous space so you can optimize with gradients, then project back to a discrete solution. The continuous optimum often misses the true discrete one.
+3. **Heuristics**: use human intuition and rules of thumb to prune the search space until it fits a compute budget, at the risk of missing counterintuitive moves like AlphaGo's Move 37.
+
+Seen against that backdrop, the last decade of deep learning is easy to place: neural networks trained with gradient descent are the largest relaxation humans have ever built. What we wanted were discrete programs or rules that could recognize cats, play Go, or spin a pen. Because discrete program space is non-differentiable and combinatorially huge, human engineers could not search it by hand. So we relaxed the whole problem into a high-dimensional continuous weight space, gathered massive datasets, picked a wide architecture, and handed optimization to gradient descent.
+
+Continuous space buys smooth interpolation and noise tolerance, at the cost of heavy representational redundancy -- millions or billions of floats to encode a handful of compact behaviors. Weng's 1.62 MB CIFAR-100 classifier reaching 72.07% (beating ResNet-20's 69.06%) and his 365-byte controller encoding eight hand poses at 89.2% pen-spinning success show what happens when you squeeze that redundancy back out.
+
+What Weng calls **Heuristic Learning (HL)** uses a coding agent to step out of relaxation and search discrete program space directly. The output looks very different from 1980s hand-coded if-else expert systems: the ImageNet classifier still carries 992 visual codebooks and 62.18 MiB of linear weights, the Go engine still carries 34.9 MiB of self-play pattern tables and decision trees, and the MuJoCo controller used trajectory fitting, evolutionary search, and policy gradients during development. The real shift is in the outer loop, where end-to-end continuous gradient descent gives way to an agent forming hypotheses, editing code, running checks, and selecting survivors.
+
+This matches Tarunya's trajectory for a world where P != NP still holds. Even without polynomial-time exact solvers, pushing discrete search costs down with parallel agent swarms brings back classical methods that deep learning shelved in the 2010s -- Fisher vectors, decision trees with MCTS, classical control. Many of those approaches lost less because of hard expressiveness ceilings and more because human engineering bandwidth ran out. Weng points out that six months earlier he wrote that code could not express ImageNet; Python's expressiveness did not change in those six months, only the model writing it moved from GPT-5.4 to 6.3 Astra.
+
+---
+
+## 2. The compilation boundary and the JIT model
+
+The failures in Weng's main text and appendix show where discrete code runs out of road.
+
+6.3 Astra's Fisher + Ridge pipeline beat AlexNet on ImageNet, yet lost to plain CNNs on all four other from-scratch vision benchmarks: Fashion-MNIST (93.61% vs. 94.77%), Omniglot one-shot classification (90.00% vs. 93.25%), CamVid street-scene segmentation on unseen video (45.1 vs. 55.2 mIoU), and NYU Depth V2 monocular depth estimation (0.83m vs. 0.71m RMSE).
+
+Two details in the appendix are even more telling:
+
+- **Montezuma's Revenge**: with sticky actions turned off, the agent averaged 389,348. Turning on 25% sticky actions -- adding a small amount of environment stochasticity -- dropped the exact same grayscale policy to 15,973.
+- **Seaquest**: running identical code with zero-noop starts, Linux x86-64 scored 615,070 while macOS arm64 scored 569,800, a gap of 45,270 points. Tracing the divergence came down to frame 9,544, where a single resized pixel on the edge of a submarine had a grayscale value of `161.5`. OpenCV rounded it to `161` on Linux and `162` on macOS, and that one-level difference on one pixel sent the policy down a completely different trajectory.
+
+Tarunya puts her finger on the underlying limit when discussing what even P = NP could not fix:
+
+> There is a bitter thing about engineering: even if we eliminated computational complexity entirely, we are still dealing with mathematics and physical reality, and that translation is lossy. An exact solver can only solve the problem we feed it.
+
+Whether a task belongs in continuous weights or compiled discrete code depends on two orthogonal axes:
+
+1. **Verifiability**: can you get objective, cheap, automated feedback in milliseconds to seconds? Go can run 36,000 self-play games, pen spinning can drop a pen 1,024 times in simulation, and ImageNet has 16,000 dev labels. All of them sit comfortably where verification is cheap.
+2. **Modeling Loss**: when you formalize a real-world problem as rules, metrics, or a simulator, how much open-world noise, continuity, and long-tail variation gets left behind?
+
+Plotted together, those two axes trace the compilation boundary:
+
+<CompilationBoundaryDiagram lang='en' />
+
+**Neural nets aren't just a workaround for scarce human intelligence; they are also a workaround for physical reality that can't be formalized without loss.**
+
+I find it more useful to think of neural networks and compiled code as the two halves of a modern JIT runtime like V8 or the JVM:
+
+- **Neural Interpreter**: slow, expensive (burning tokens or large matrix multiplies on every step), and representationally redundant, yet able to absorb high-dimensional, noisy, unseen open-world inputs and degrade smoothly out of distribution instead of crashing.
+- **Speculative JIT Compiler**: when a subtask runs frequently and sits in the bottom-right region of low modeling loss and high verifiability, an outer-loop model compiles test-time intelligence into tiny, fast, zero-token deterministic code -- as Weng puts it, conditioned reflexes as a cache for intelligence. Unlike a traditional compiler, this translation only approximates the Neural Interpreter inside a subdomain where its assumptions hold, trading strict equivalence for orders of magnitude in efficiency.
+- **Deopt Guard**: native machine code emitted by a speculative JIT always depends on hidden assumptions (for example, that an object's shape has not changed). When runtime reality breaks an assumption, the guard triggers a **deopt**, falling back to the Neural Interpreter and, if needed, resampling and recompiling.
+
+The Unitree pen-spinning addendum is a clean deopt-and-recompile cycle in miniature. The 365-byte open-loop gesture cycle is hot-path code compiled for a 16mm pen. When the pen gets 10% thicker at 17.6mm, the assumption drifts and success slips from 89.2% to 84.9%; the system reads 8 seconds of trajectory and spends 1.3 seconds computing a new grip, bringing success back to 90.1%. Seaquest's one-pixel fork and Montezuma's sticky-action collapse show the opposite case: aggressive compilation with no Deopt Guard.
+
+Under this model, the strongest systems will keep pushing the compilation boundary up and to the right while keeping a capable Neural Interpreter underneath as the fallback.
+
+---
+
+## 3. When code turns into a black box too
+
+Weng argues that recursive self-improvement (RSI) stalls on neural networks because iteration is slow -- spot a failure, collect data, retrain, guard against catastrophic forgetting -- whereas a Heuristic AGI lets you inspect the code for a failing skill, patch it, run regression tests, and ship continual learning in seconds, with interpretability and alignment thrown in.
+
+That argument rests on an unspoken assumption: code searched by an AI in discrete space will still respect human-style module boundaries.
+
+Tarunya's second class of complexity -- **correctness verification** -- points to an easy-to-miss fact about modern engineering. SAT solvers and formal verification tools can handle million-variable circuits and distributed protocols because humans deliberately build systems out of clean hierarchies and modular interfaces, giving verifiers internal equivalence points to prune the search tree.
+
+Human modularity has always done two jobs at once:
+
+1. **Make search tractable**: human brains cannot hold a whole system at once, so we carve it into modules and optimize them separately.
+2. **Make verification and maintenance tractable**: local edits stay local, humans can read the interfaces, and verification tools can prune.
+
+Once parallel agent swarms remove the search bottleneck, legibility and optimality collide. To squeeze out more performance, an agent has every incentive to break artificial boundaries and jointly optimize across layers, with no reason to preserve abstractions invented for human working memory. The result is tightly coupled, counterintuitive code that humans cannot follow. Early signs are already in Weng's experiments: 365 bytes packing 22 joint angles across 8 poses into a loop of magic numbers, and 34.9 MiB of local Go pattern tables no person can inspect by eye.
+
+Even when the artifact is still a `.cpp` or `.py` file, its readability, local editability, and maintainability degrade into another black box -- and a more dangerous one than a neural network. Continuous weight spaces at least have local smoothness; a cross-layer discrete program optimized as a single coupled object has no smooth degradation, and editing one line can break everything. Being written in code does not automatically buy interpretability or safe RSI.
+
+Once humans can no longer trust a system by reading its source, correctness has to be welded directly into the search loop. We have to express intent as machine-checkable specifications, invariants, and verifiers that fence in the search space so candidate programs satisfy constraints as they are constructed.
+
+---
+
+## 4. What stays hard after intelligence gets cheap
+
+At the end of her essay, Tarunya separates three things that history has always tangled together:
+
+1. **Our ability to navigate computational intractability**
+2. **Our ability to model physics**
+3. **Physics itself**
+
+For decades, engineering turned the first limit into standard layers of abstraction; for the last decade, deep learning routed around it with massive relaxation. Now, whether by spending inference tokens or dispatching agent swarms to search code, finding solutions and writing implementations inside a clear boundary with a working verifier is rapidly turning into a commodity, and layers built purely for human cognitive bandwidth will come down.
+
+My bet is that intelligent systems settle into a two-level split. Inside the machine, they run as a Neural Interpreter paired with a Speculative JIT Compiler and Deopt Guards. At the boundary between humans and machines, as unit tests, simulators, and local specs for subproblems are increasingly generated by models themselves, the hardest work left outside the loop narrows to two jobs: modeling the real world with lower Modeling Loss, and defining specifications and verifiers anchored in physical reality and human values.
+
+That leaves a concrete engineering question I don't yet see a clean answer to: as a Speculative JIT Compiler produces code that looks more and more like unreadable tables of magic numbers, how do we automatically synthesize reliable Deopt Guards for it? Wherever the modeling loss of the guard itself costs more than the compute saved by compiling, the compilation boundary will stop moving.

@@ -340,8 +340,9 @@ article[lang='en'] :is(p, li, blockquote) {
   text-wrap: pretty;
 }
 
-/* Chinese posts justify body text; headings (often long English titles)
-   would get stretched word gaps, so keep them start-aligned. */
-.text-justify :is(h1, h2, h3, h4, h5, h6) {
+/* Keep Chinese prose start-aligned so embedded English words don't stretch
+   character gaps; strict line-break prevents awkward CJK punctuation wraps. */
+article[lang='zh-Hans'] {
   text-align: start;
+  line-break: strict;
 }
