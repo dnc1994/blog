@@ -46,14 +46,22 @@ export function coverFace(slug: string, title: string, offset: string, tags: str
   return { slug, ...palette, layout, offset, poster, ...(poster ? { lines: [title], size: 43 } : setTitle(slug, title, layout)) }
 }
 
+let coversCache: Promise<PostCover[]> | undefined
+
 /** Every listed post as a cover, newest first. */
-export async function getCovers(): Promise<PostCover[]> {
-  const books = await getBooks()
-  const about = new Map((await getDedupedArticlesFromSection('posts')).map((p) => [p.slug, p]))
-  return books.map((b, i) => ({
-    ...b,
-    ...coverFace(b.slug, b.title, toOffset(books.length - 1 - i), b.tags),
-    description: about.get(b.slug)?.description ?? '',
-    zh: CJK.test(b.title[0]),
-  }))
+export function getCovers(): Promise<PostCover[]> {
+  const isDev = process.env.NODE_ENV === 'development'
+  if (!isDev && coversCache) return coversCache
+  const promise = (async () => {
+    const books = await getBooks()
+    const about = new Map((await getDedupedArticlesFromSection('posts')).map((p) => [p.slug, p]))
+    return books.map((b, i) => ({
+      ...b,
+      ...coverFace(b.slug, b.title, toOffset(books.length - 1 - i), b.tags),
+      description: about.get(b.slug)?.description ?? '',
+      zh: CJK.test(b.title[0]),
+    }))
+  })()
+  if (!isDev) coversCache = promise
+  return promise
 }

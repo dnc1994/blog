@@ -55,9 +55,9 @@ export async function pileDrawing(): Promise<{ markup: string; spots: Spot[]; bo
     { shapes: cast + contact, blur: 9, opacity: 1 },
   ])
   const markup =
-    `<defs>${scene.defs()}` +
+    `<defs>${scene.defs()}<g id="fbytes" class="bytes">${field}</g>` +
     `<mask id="fshadow" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="${x0 - 120}" y="${y0 - 40}" width="${x1 - x0 + 260}" height="${y1 - y0 + 120}">${shadow}</mask></defs>` +
-    `<g mask="url(#fshadow)" class="bytes" fill="#06231f" aria-hidden="true">${field}</g>` +
+    '<g mask="url(#fshadow)" aria-hidden="true"><use href="#fbytes" fill="#06231f"/></g>' +
     boxes
       .map((b) => `<a href="${b.book!.href}" target="_blank" rel="noopener noreferrer" class="bk" aria-label="${escapeHtml(b.book!.title)}">${scene.draw(b)}</a>`)
       .join('')

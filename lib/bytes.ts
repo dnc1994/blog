@@ -21,10 +21,13 @@ export function seeded(seed: number): () => number {
 }
 
 /** Rows of hex text covering cols x rows cells, as <text> elements. */
-export function byteField(titles: string[], { x = 0, y = 0, cols, rows }: { x?: number; y?: number; cols: number; rows: number }): string {
+export function byteField(
+  titles: string[],
+  { x = 0, y = 0, cols, rows, fromRow = 0 }: { x?: number; y?: number; cols: number; rows: number; fromRow?: number }
+): string {
   const bytes = toHex(titles.join(' '), Infinity).split(' ')
   let out = ''
-  for (let r = 0; r < rows; r++) {
+  for (let r = fromRow; r < rows; r++) {
     const line = Array.from({ length: cols }, (_, c) => bytes[(r * cols + c) % bytes.length])
     out += `<text x="${x}" y="${(y + r * CELL_H + 9.2).toFixed(1)}" textLength="${cols * CELL_W - 4}">${line.join('\u00a0')}</text>`
   }

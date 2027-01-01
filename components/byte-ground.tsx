@@ -11,8 +11,8 @@ export async function groundTitles(): Promise<string[]> {
 }
 
 /** `#bytes`, the grid of hex that headers draw, light through and cut. */
-export async function byteDefsMarkup({ rows, y = 0 }: { rows: number; y?: number }): Promise<string> {
-  return `<g id="bytes" class="bytes">${byteField(await groundTitles(), { y, cols: COLS, rows })}</g>`
+export async function byteDefsMarkup({ rows, y = 0, fromRow = 0 }: { rows: number; y?: number; fromRow?: number }): Promise<string> {
+  return `<g id="bytes" class="bytes">${byteField(await groundTitles(), { y, cols: COLS, rows, fromRow })}</g>`
 }
 
 /** Teal light falling on the bytes at night, centred on (cx, cy). */
