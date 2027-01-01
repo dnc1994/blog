@@ -26,11 +26,15 @@ const DOOR = { x: LEFT + WIDTH + 6, width: 28, height: 372, href: '/dive', title
 
 export const SHELF_GROUND = { rows: Math.ceil(HEIGHT / CELL_H), y: TOP }
 export const SHELF_BOX = { x: 0, y: TOP, width: 1440, height: HEIGHT }
+/** Where the spines and years are in it, down to its bottom edge. Phones get them once more, sharp. */
+export const SHELF_BOOKS_BOX = { x: 0, y: 30, width: 1440, height: TOP + HEIGHT - 30 }
+/** That picture's two halves, by their left edge and width: what a phone shows first, and the rest. app/theme.css has their sizes too. */
+export const SHELF_PARTS = { books: { x: 0, width: 580 }, rest: { x: 560, width: 880 } }
 
 const f1 = (n: number) => String(Math.round(n * 10) / 10)
 
-/** The shelf as SVG markup, and where its spines are. */
-export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[] } {
+/** The shelf as SVG markup, its spines alone, and where they are. */
+export function shelfDrawing(posts: PostCover[]): { markup: string; books: string; spots: Spot[] } {
   const spots: Spot[] = []
   // The longest post is nearly 100 times the shortest, so cap what width can show.
   const length = (p: PostCover) => Math.min(p.words, 7000)
@@ -99,12 +103,13 @@ export function shelfDrawing(posts: PostCover[]): { markup: string; spots: Spot[
     '<linearGradient id="round"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".16" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>' +
     '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
     `<mask id="under"><rect x="${LEFT}" y="${BASE}" width="1400" height="84" fill="url(#fade)"/></mask>`
+  const books = `<g class="years" fill="currentColor">${years}</g>${spines}`
   const markup =
     `<defs>${defs}</defs>${groundMarkup('pool')}` +
     '<g class="day" mask="url(#under)"><use href="#bytes" fill="#2b1500"/></g>' +
-    `<g class="years" fill="currentColor">${years}</g>${spines}` +
+    books +
     undecodedMarkup('jag', TOP, BASE - TOP)
-  return { markup, spots }
+  return { markup, books: `<defs>${defs}</defs>${books}`, spots }
 }
 
 const VIEW = `0 ${TOP} 1440 ${HEIGHT}`
@@ -116,7 +121,7 @@ export const shelfLive = async (posts: PostCover[]) =>
 
 export async function Shelf({ posts }: { posts: PostCover[] }) {
   const live = await shelfLive(posts)
-  const picture = headerPicture('shelf', live)
+  const picture = headerPicture('shelf', live, { books: true, rest: true })
   return (
     <SoftLinks className='shelf'>
       <LiveDrawing src={versioned('/pictures/live/shelf.txt', live)} viewBox={VIEW} />

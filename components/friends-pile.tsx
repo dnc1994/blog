@@ -85,7 +85,7 @@ export async function FriendsPile() {
   return (
     <div className='pile'>
       <LiveDrawing src={versioned('/pictures/live/friends.txt', live)} viewBox={viewBox(box)} />
-      <FlatPicture picture={{ night: versioned('/pictures/friends.webp', live) }} box={box} spots={spots} label={LABEL} />
+      <FlatPicture picture={{ night: versioned('/pictures/friends.webp', live), 'night-avif': versioned('/pictures/friends.avif', live) }} box={box} spots={spots} label={LABEL} />
     </div>
   )
 }

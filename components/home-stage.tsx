@@ -30,6 +30,8 @@ const SCALE = 0.82
 const SPREAD = 0.94
 /** The picture for touch devices includes the bytes that run up behind the title. */
 export const STAGE_BOX = { x: 0, y: STAGE_GROUND.y, width: 1440, height: HEIGHT - STAGE_GROUND.y }
+/** Where the books are in it, down to its bottom edge. Phones get them once more, sharp. */
+export const STAGE_BOOKS_BOX = { x: 0, y: -40, width: 1440, height: HEIGHT + 40 }
 
 const thickness = (words: number, k: number) => SCALE * (14 + Math.min(words, 3000) * k)
 const middle = (x: number) => 720 + (x - 720) * SPREAD
@@ -81,8 +83,8 @@ function spread(id: string, p: PostCover) {
   )
 }
 
-/** The header as SVG markup, and where its books are. It draws `#bytes` and the covers' artwork by reference. */
-export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement): Promise<{ markup: string; spots: Spot[] }> {
+/** The header as SVG markup, its books alone, and where they are. It draws `#bytes` and the covers' artwork by reference. */
+export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement): Promise<{ markup: string; books: string; spots: Spot[] }> {
   const id = arrangement[0]
   const scene = new Scene(id, 26, 418)
   arrange(scene, pinned, arrangement)
@@ -109,9 +111,9 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
 
   const link = (href: string, title: string, delay: number, body: string) =>
     `<a href="${href}" class="bk" aria-label="${escapeHtml(title)}" style="animation-delay:${(0.07 * delay).toFixed(2)}s">${body}</a>`
-  const books = scene.boxes
-    .map((b) => (b.book ? link(b.book.href, b.book.title, b.delay, scene.draw(b)) : ''))
-    .join('')
+  const books =
+    scene.boxes.map((b) => (b.book ? link(b.book.href, b.book.title, b.delay, scene.draw(b)) : '')).join('') +
+    (open ? link(open.href, open.title, 1, lying!.body) : '')
 
   const spots = scene.boxes.flatMap((b) => {
     const target = b.book ?? open
@@ -121,9 +123,8 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
     `<defs>${defs}</defs>${groundMarkup(`${id}pool`)}` +
     (day ? `<g mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` : shadow) +
     books +
-    (open ? link(open.href, open.title, 1, lying!.body) : '') +
     (day ? '' : undecodedMarkup(`${id}jag`, y, HEIGHT - y))
-  return { markup, spots }
+  return { markup, books: `<defs>${defs}</defs>${books}`, spots }
 }
 
 const LABEL = 'Pinned posts, as books'
@@ -140,7 +141,7 @@ export async function HomeStage({ pinned }: { pinned: PostCover[] }) {
   const { spots: night } = await stageDrawing(pinned, 'table')
   const { spots: day } = await stageDrawing(pinned, 'rows')
   const live = await stageLive(pinned)
-  const picture = headerPicture('home', live)
+  const picture = headerPicture('home', live, { books: true })
   return (
     <SoftLinks className='stage' centerOnPhones>
       <LiveDrawing src={versioned('/pictures/live/home.txt', live)} viewBox={`0 0 1440 ${HEIGHT}`} />
