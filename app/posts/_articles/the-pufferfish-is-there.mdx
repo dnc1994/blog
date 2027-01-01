@@ -1,0 +1,167 @@
+import { Egg, LampRoad, LandmarkMap, Opening, Say, Shot, Spoken, Stop } from '@/components/pufferfish'
+
+export const metadata = {
+  title: 'The Pufferfish Is There Because I Complained',
+  description: 'A walk across a drained ocean, with the arguments left in. How Claude and I made a browser game.',
+  date: '2026.12.31',
+  tags: ['AI', 'Games'],
+  language: 'en',
+  translationId: 'the-pufferfish-is-there',
+  canonical: true,
+}
+
+<Opening img='fish' alt='Three characters glide down over the sea floor: one holding a string tied to a round pufferfish, the diver under a striped jellyfish parasol, one under a patched tarp.' />
+
+In my game, when you jump off something tall, your friend Pell jumps after you, holding a string. On the other end of the string is a pufferfish. The pufferfish looks worried.
+
+This is why it exists:
+
+<Say>when i use the paraglider, if i have a companion following me, they would just float in the air and look ridiculous</Say>
+
+A reasonable coworker would have stopped Pell floating. Claude went and found Pell a fish.
+
+<Shot img='worried' alt='Close up of the round orange pufferfish, wide-eyed, with Pell hanging from its string.' />
+
+That’s how the two of us made [*Where the Sea Was*](https://ebb.linghao.io), a game about walking around on the bottom of an ocean after the water has gone. It took six days. I’d say what was wrong, usually in lowercase. Claude would come back with a fix, or an objection, or a fish. I could tell you about it in order, but it’s better if you come for a walk. I’ll point at things.
+
+<Stop img='bell' tone='bell' alt='The diver stands on sand in front of an enormous orange bell, hung from a beam between two cliffs, with a rope hanging from it.'>
+
+## Ring the bell
+
+You start on a high shelf of sand. Somebody has hung an enormous bell between two cliffs, and somebody has left you the rope.
+
+</Stop>
+
+<Stop img='sea' tone='sea' alt='The same sea floor under water: light falls through the surface onto a town built in the ribs of a whale, and the diver swims above it.'>
+
+You pull it, and the ocean comes back. Light runs over the sand. Fish arrive as if they’d only stepped out. For sixty-two seconds you can swim up anything you were standing under, and then it’s gone, and you’re a person on some sand, holding a rope.
+
+</Stop>
+
+I never asked for that. I’d told Claude its first version was a great idea that needed polish, and it went and reviewed its own work much more harshly than I had:
+
+<Say who='Claude'>The red mesas and canyon walls say “Utah”, the kelp says “corn”, and the landmarks aren’t giant enough. It also lacks one unforgettable thing to do.</Say>
+
+Then it built the unforgettable thing. Then it asked if we could have fights in it.
+
+<Say who='Claude'>[…] ringing it mid-battle floods the arena and changes what everyone can do. Does that sound right, or should the sea stay peaceful?</Say>
+
+<Say>actually i want to first expand the map by at least 10x</Say>
+
+So that’s why it’s a long walk, and why nobody has tried to kill you.
+
+<Stop img='anna' tone='anna' alt='A rusting cargo ship fills the view, split open, with coloured containers spilling onto the sand.'>
+
+## Climb the Anna
+
+Through a gap in the rock lies a cargo ship more than three hundred metres long. Nobody down here knows what a cargo ship is. There’s a ladder up the side. You take the ladder.
+
+</Stop>
+
+You take the ladder because of me. For most of the project you could climb straight up the hull, or a cliff, or anything else, like a very determined gecko. Claude had listed this as a feature. The ladder was decorative.
+
+<Say>right now it’s ridiculous that player can climb any vertical surfaces. […] this is wrong</Say>
+
+I also asked it to check that you could still get to all the pearls, which are the treasure. There are 21. Without the gecko business, nine of them were impossible. The most ridiculous thing in the game had been quietly holding up almost half of it.
+
+Every one of the nine has an honest way up now. Now you’re at the top, so jump off. Hello again, pufferfish.
+
+<Stop img='bridge' tone='bridge' alt='A huge red suspension bridge at sunset over a deep terraced canyon, with the middle of its span missing.'>
+
+## Cross the bridge
+
+The man guarding it is Corporal Lyle. “The middle of the bridge fell out in the spring,” he says. “I put up a sign. The sign was on the middle.”
+
+</Stop>
+
+I have some sympathy, because I once lost rather more of this bridge than he did.
+
+<Shot img='half-bridge' width={1440} height={1560} alt='My screenshot at night: the near half of the bridge is sharp, and the far half and its legs vanish into haze.' caption='The screenshot I sent Claude.' />
+
+I’d complained that you could see too many things on the horizon, so Claude had rolled a haze over the entire ocean floor. It worked. Everything was mysterious again, including the parts of the bridge holding it up.
+
+<Say>i am concerned if this is now overcorrecting […] i think a photo mode worthy visual is very important for this project</Say>
+
+<Say who='Claude'>You’re right, and your screenshot shows exactly why: the haze is applied by distance to each point, so it cuts one bridge in half and rubs out its legs. A giant should be clear or hazy <b>as a whole</b>.</Say>
+
+That became a rule for every giant in the game. Stand far enough back from one and the air opens until you can see all of it. We also got a photo mode, in case you’d like to check.
+
+<Stop img='priest' page tone='duck' alt='A page of the in-game book, showing a yellow rubber duck titled The Yellow Priest: Found wherever there was bathing. It does not sink. Draw your own conclusions.'>
+
+## Pick something up
+
+There’s something small and yellow sitting on the ground. The people here call it the Yellow Priest. You write that down in your book, because what else would it be?
+
+</Stop>
+
+I’d asked for the whole world to feel “lost in history”, so that nobody in it knows what anything used to be. Claude replied with fourteen holy relics, including a toaster called the Bread Coffin.
+
+The joke needs two people, though. They don’t know it’s a duck, and you do. Keep that in mind for the next bit.
+
+<Stop img='kelp' tone='kelp' alt='The diver, tiny, stands at a gap in a forest of giant green kelp with a string of flags across it.'>
+
+## Walk into the kelp
+
+It closes over your head. There’s a clearing in the middle, and something is waiting in it.
+
+</Stop>
+
+I won’t say what. But I can show you what it nearly was, because I still have my favourite page of the whole project.
+
+I’d asked to see every place on the map, with a before and after for each. Twenty-eight minutes later Claude sent me this. (It’s every place in the game, so scroll quickly if you’d like to find them yourself.)
+
+<LandmarkMap />
+
+All 21 landmarks, pinned where they stand on the sea floor. I could flip the whole world between now and proposed, and then drag a divider across any place that caught my eye. Seven Claudes had each rebuilt three of them in separate copies of the game, so every picture was of something that had really been built. On my copy, every place also had buttons for Build it, Change it and Leave as is, and a box for notes.
+
+With a written plan I’d have had to imagine the game at the end of it. Here I only had to look. It was an amazing way to make 21 decisions.
+
+I said yes nineteen times. Then I came to the kelp, where Claude had put a pod more than sixty metres tall, with horns, and somebody asleep inside.
+
+<Egg />
+
+<Say>i’m not sure what the egg case is supposed to mean?</Say>
+
+<Say who='Claude'>[…] the egg case was meant to be a giant shark’s egg, which nobody could have guessed, so it’s gone.</Say>
+
+It had failed the duck test. Somewhere there’s a version of the game that nobody will ever play, and it’s still asleep in there.
+
+<Stop img='yun' tone='yun' alt='Dusk. The diver looks toward a small lamplit station built around a giant crab, with unlit lamps along the road.'>
+
+## Deliver the letter
+
+By dusk you reach Quiet Post. All day you’ve been carrying a letter for the woman who lives here, along a road of dead lamps. Her name is Mender Yun. “A letter,” she says. “For me?”
+
+</Stop>
+
+Until the last day, that was where she started.
+
+I’d already said the game felt “pretty ready”. Then I asked for one more thing, a playthrough of all of it, from the title screen to the last letter. Claude spent two hours and twenty minutes of game time going everywhere there is to go, and came back with this:
+
+<Say who='Claude'>Most keepers never introduced themselves, because you usually meet them with their letter in hand.</Say>
+
+You’d turned up with a letter, so they dealt with the letter. Nothing had crashed, and you’d have finished the whole game without noticing. But every keeper had been given something to say to you when you met, and most of them were never getting the chance.
+
+Claude fixed it that same hour. So now, before she takes the letter, this is what Mender Yun has been waiting to tell you:
+
+<Spoken>“I fix lamps. I have fixed all of mine and they still will not light. It is not a mending problem, is it?”</Spoken>
+
+<LampRoad />
+
+They stay on, too. The sea only ever gives you sixty-two seconds, but a road you’ve carried a letter down is lit for good.
+
+I didn’t plan for that to be what the game was about. On the first day I wrote this:
+
+<Say>Let’s make it feel like it’s a game worth buying.</Say>
+
+It’s free. I meant it anyway. What it took was one of us saying “this is wrong” and the other going all the way back to do it again: for a bridge, for a ladder, for a hello that nobody would have missed.
+
+Mender Yun is right that it isn’t a mending problem. Somebody has to come down the road.
+
+So go and ring the bell: [ebb.linghao.io](https://ebb.linghao.io). It’s in Early Access, it runs in a browser, and it’s best on a computer. If anything in there looks ridiculous, there’s a “Send feedback” line in the menu, and I’d really like to know. We’ll fix it.
+
+There may be a fish.
+
+---
+
+Generative AI Usage Disclosure: Claude wrote the game’s code, and drafted this post from our chat history. The quotes are real, some of them shortened.

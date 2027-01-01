@@ -48,6 +48,27 @@ function Leaf({ x, y, dir, s = 12, fill = I }: { x: number; y: number; dir: 1 | 
 
 /* ---------- 2026 ---------- */
 
+// A worried pufferfish, somebody's string, and a long way down.
+const pufferfish = (
+  <>
+    {R(14).map((i) => (
+      <path key={i} d='M-2.6 -29L0 -38L2.6 -29Z' transform={`translate(50 42) rotate(${f(i * (360 / 14) + 12)})`} fill={I} />
+    ))}
+    <path d='M79 36L95 27V53L79 47Z' fill={A} />
+    <circle cx={50} cy={42} r={30} fill={A} />
+    <path d='M20 46A30 30 0 0 0 80 46Z' fill={I} />
+    {[34, 58].map((x) => (
+      <g key={x}>
+        <circle cx={x} cy={34} r={8.5} fill={I} />
+        <circle cx={x - 1.5} cy={36.5} r={3.8} fill={B} />
+      </g>
+    ))}
+    <path d='M22 26L33 19M70 26L59 19' stroke={B} strokeWidth={3} fill='none' />
+    <circle cx={45} cy={50} r={3.4} fill={B} />
+    <path d='M50 72V100' stroke={I} strokeWidth={1.4} />
+  </>
+)
+
 // Five talks: five spotlights on a stage, the first pick lit.
 const talks = (
   <>
@@ -1084,6 +1105,7 @@ const oneThrough = (() => {
 })()
 
 export const COVERS: Record<string, Cover> = {
+  'the-pufferfish-is-there': { palette: P.plum, layout: 'bleed', art: pufferfish },
   'beyond-the-heartbeat': { palette: P.lilac, layout: 'bleed', art: oneThrough },
   'in-silica': { palette: P.mint, layout: 'framed', art: inheritedBeat },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },

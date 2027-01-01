@@ -1,0 +1,115 @@
+/* The Pufferfish Is There Because I Complained: pictures across the page, chat
+   quotes, the landmark map and the road of lamps. The bands and the map are
+   artwork in the game's own colours, the same in both themes; everything you
+   read between them uses the rurikon scale. */
+
+/* Breaks out of the article column, and passes over the sticky contents list */
+.bleed { position: relative; z-index: 1; width: 100vw; margin-left: calc(-352px - var(--gutter)); }
+@media (width < 1440px) { .bleed { margin-left: calc(-300px - var(--gutter)); } }
+@media (width < 1100px) { .bleed { margin-left: calc(50% - 50vw); } }
+/* 100vw includes the scrollbar */
+:global(body):has(.bleed) { overflow-x: clip; }
+
+.opening { margin-top: -52px; }
+@media (width < 720px) { .opening { margin-top: -36px; } }
+.opening img, .stop > img { display: block; width: 100%; height: min(78vh, 56.25vw); min-height: 260px; object-fit: cover; }
+.opening img { object-position: 50% 35%; }
+
+.stop { margin-block: 3.25rem; }
+.band { max-width: 47rem; margin-inline: auto; padding: 2.1rem 1.25rem 2.4rem; }
+/* In line with the article's text when there is a contents column */
+@media (width >= 1100px) { .band { max-width: 44rem; margin-left: calc(var(--gutter) + 300px); padding-inline: 0; } }
+@media (width >= 1440px) { .band { margin-left: calc(var(--gutter) + 352px); } }
+.band h2 { margin: 0 0 0.9rem; color: inherit; }
+.band p { margin: 0; font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.6rem); font-weight: 500; line-height: 1.42; letter-spacing: -0.01em; text-wrap: pretty; }
+.stop + .stop { margin-top: -3.25rem; }
+
+.bell { background: #F4DCAE; color: #252338; }
+.sea { background: #14526A; color: #fff; }
+.anna { background: #17697A; color: #fff; }
+.bridge { background: #F0A98F; color: #252338; }
+.duck { background: #A8343F; color: #fff; }
+.kelp { background: #D9E2A0; color: #252338; }
+.yun { background: #4D3A6D; color: #fff; }
+.page { padding-top: 2.5rem; }
+.page > img { width: min(845px, 100% - 2rem); height: auto; min-height: 0; margin-inline: auto; }
+
+.shot { margin-block: 2rem; }
+.shot > img { display: block; width: 100%; height: auto; }
+.shot figcaption { padding-top: 0.7rem; font-size: 0.875rem; line-height: 1.5; color: var(--color-rurikon-400); }
+
+/* Chat */
+.say, .spoken { box-shadow: none; }
+.say { width: fit-content; max-width: min(34rem, 92%); margin: 1.5rem 0 1.5rem auto; padding: 0.8rem 1.1rem 0.95rem; border-radius: 1rem 1rem 0.2rem 1rem; background: color-mix(in oklab, var(--color-rurikon-signal) 20%, var(--background)); color: var(--color-rurikon-600); }
+.say.it { margin: 1.5rem auto 1.5rem 0; border-radius: 1rem 1rem 1rem 0.2rem; background: color-mix(in oklab, var(--color-rurikon-accent) 20%, var(--background)); }
+.say cite { display: block; margin-bottom: 0.15rem; font-size: 0.85rem; font-style: normal; font-weight: 700; color: var(--color-rurikon-400); }
+.spoken { margin: 2rem 0; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--color-rurikon-600); text-wrap: balance; }
+
+/* Before and after */
+.compare { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #20303A; touch-action: pan-y; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.compare .after { clip-path: inset(0 0 0 var(--at)); }
+.compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.compare:has(:focus-visible) { outline: 3px solid #F2B23E; outline-offset: 2px; }
+.divider { position: absolute; inset: 0 auto 0 var(--at); width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 1px #252338; }
+.divider::after { content: ''; position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px; border: 2px solid #252338; border-radius: 50%; background: #fff; }
+.tagNow, .tagNext { position: absolute; top: 0.6rem; padding: 0.15rem 0.6rem; font-size: 0.875rem; font-weight: 700; line-height: 1.5; }
+.tagNow { left: 0.6rem; background: #252338; color: #fff; }
+.tagNext { right: 0.6rem; background: #F2B23E; color: #252338; }
+
+/* The map */
+.review { margin-block: 2.75rem; padding: 2rem 1.25rem 2.5rem; background: #1D5A66; color: #fff; font-size: 1rem; line-height: 1.4; }
+.reviewIn { max-width: 1320px; margin-inline: auto; }
+.reviewHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.1rem; }
+.reviewHead p { margin: 0; font-size: clamp(1.4rem, 1rem + 1.6vw, 2.1rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
+.switch { display: flex; border: 2px solid #252338; background: #FBF1DC; }
+.switch button { min-height: 44px; padding: 0 1.1rem; font-weight: 700; color: #252338; cursor: pointer; }
+.switch button[aria-pressed='true'] { background: #F2B23E; }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.chart { position: relative; aspect-ratio: 1; border: 2px solid #252338; background: #EBD3A4; }
+.ground { position: absolute; inset: 0; width: 100%; height: 100%; }
+.charts figcaption { padding-top: 0.5rem; }
+.shelfBox { position: absolute; display: grid; place-items: center; aspect-ratio: 1; border: 2px dashed #B3372C; background: rgba(251, 241, 220, 0.6); font-size: 0.875rem; font-weight: 700; line-height: 1; text-align: center; color: #252338; }
+.pin { position: absolute; width: 18%; transform: translate(-50%, -50%); font-size: 0.8125rem; font-weight: 700; line-height: 1.15; color: #252338; cursor: pointer; }
+.pin:hover, .pin:focus-visible, .pin[aria-pressed='true'] { z-index: 2; }
+.pinArt { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid #252338; background: #20303A; }
+.pin:hover .pinArt, .pin:focus-visible .pinArt, .pin[aria-pressed='true'] .pinArt { outline: 3px solid #F2B23E; }
+.pinArt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pinArt img + img { opacity: 0; transition: opacity 0.35s; }
+.pin[data-proposed] .pinArt img + img { opacity: 1; }
+.pinName { padding: 0 0.25rem; background: #FBF1DC; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.viewer { max-width: 960px; margin: 1.75rem auto 0; }
+.viewerFoot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.8rem; }
+.viewerFoot p { margin: 0; line-height: 1.35; }
+.viewerFoot strong { display: block; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.viewerFoot > div { display: flex; flex: none; align-items: center; gap: 0.6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viewerFoot button { width: 44px; height: 44px; border: 2px solid #252338; background: #FBF1DC; font-size: 1.2rem; font-weight: 700; color: #252338; cursor: pointer; }
+.switch button:focus-visible, .viewerFoot button:focus-visible { outline: 3px solid #F2B23E; outline-offset: 2px; }
+@media (width < 900px) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width < 720px) {
+  .review { padding-inline: 0.6rem; }
+  .pin { width: 19%; }
+  .pin, .shelfBox { font-size: 0.6875rem; }
+  .pinArt { border-width: 1px; }
+}
+
+/* The road */
+.road { margin-block: 2.75rem; background: #22335F; color: #fff; }
+.view { position: relative; overflow: hidden; }
+.view img { display: block; width: 100%; height: min(78vh, 56.25vw); min-height: 300px; object-fit: cover; object-position: 57% 60%; }
+.beats { max-width: 47rem; margin-inline: auto; padding: 2rem 1.25rem; font-size: clamp(1.6rem, 1.1rem + 2vw, 2.6rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
+.beats p { margin: 0 0 0.6rem; }
+.live { height: 340vh; }
+.live .view { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.live .view img { position: absolute; inset: 0; height: 100%; opacity: 0; transition: opacity 0.5s; }
+.live .view img.on { opacity: 1; }
+.live .view::after { content: ''; position: absolute; inset: 0 0 50%; background: linear-gradient(#16234AE0, #16234A00); }
+.live .beats { position: absolute; z-index: 1; inset: 9vh 0 auto; max-width: none; text-align: center; }
+.live .beats p { position: absolute; inset-inline: 1.25rem; opacity: 0; transition: opacity 0.4s; text-wrap: balance; }
+.live .beats p.on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pinArt img + img { transition: none; }
+}
