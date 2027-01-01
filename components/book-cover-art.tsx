@@ -63,7 +63,7 @@ const pufferfish = (
         <circle cx={x - 1.5} cy={36.5} r={3.8} fill={B} />
       </g>
     ))}
-    <path d='M22 26L33 19M70 26L59 19' stroke={B} strokeWidth={3} fill='none' />
+    <path d='M27.5 27L38 20.5M64.5 27L54 20.5' stroke={B} strokeWidth={3} fill='none' />
     <circle cx={45} cy={50} r={3.4} fill={B} />
     <path d='M50 72V100' stroke={I} strokeWidth={1.4} />
   </>
