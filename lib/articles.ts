@@ -23,8 +23,22 @@ export function isHiddenDraft(metadata?: { draft?: boolean }): boolean {
   return !!metadata?.draft && !isDev
 }
 
+const sectionCache = new Map<'posts' | 'misc', Promise<PostWithTags[]>>()
+
 // Helper function to dynamically import articles from a specific section
-export async function getArticlesFromSection(
+export function getArticlesFromSection(
+  section: 'posts' | 'misc'
+): Promise<PostWithTags[]> {
+  if (!isDev) {
+    const cached = sectionCache.get(section)
+    if (cached) return cached
+  }
+  const promise = loadArticlesFromSection(section)
+  if (!isDev) sectionCache.set(section, promise)
+  return promise
+}
+
+async function loadArticlesFromSection(
   section: 'posts' | 'misc'
 ): Promise<PostWithTags[]> {
   const articlesDir = path.join(process.cwd(), 'app', section, '_articles')
