@@ -10,7 +10,7 @@ import styles from './attention.module.css'
 type Tone = 'gen' | 'steward' | 'state' | 'time' | 'explore' | 'user' | 'plain'
 
 /** A labelled box. Solid boxes are the main parts; tinted ones are details. */
-function Box({ x, y, w, h, tone = 'plain', solid = false, n, size = solid ? 16 : 14, children }: {
+export function Box({ x, y, w, h, tone = 'plain', solid = false, n, size = solid ? 16 : 14, children }: {
   x: number; y: number; w: number; h: number; tone?: Tone; solid?: boolean
   /** Section number, shown in a badge */
   n?: number
@@ -37,7 +37,7 @@ function Box({ x, y, w, h, tone = 'plain', solid = false, n, size = solid ? 16 :
   )
 }
 
-function Text({ x, y, strong, anchor = 'start', children }: { x: number; y: number; strong?: boolean; anchor?: 'start' | 'middle' | 'end'; children: ReactNode }) {
+export function Text({ x, y, strong, anchor = 'start', children }: { x: number; y: number; strong?: boolean; anchor?: 'start' | 'middle' | 'end'; children: ReactNode }) {
   return <text x={x} y={y} textAnchor={anchor} className={strong ? styles.strong : styles.note}>{children}</text>
 }
 
@@ -50,7 +50,7 @@ function Figure({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Diagram({ id, title, label, height, arrows = [], twoWay = [], under, children }: {
+export function Diagram({ id, title, label, height, arrows = [], twoWay = [], under, children }: {
   id: string
   title: string
   label: string
