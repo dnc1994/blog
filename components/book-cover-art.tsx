@@ -1083,7 +1083,18 @@ const oneThrough = (() => {
   )
 })()
 
+// The compilation boundary: a loose continuous curve crosses a line and comes out as discrete steps.
+const compiled = (
+  <>
+    <path d='M0 74C10 74 10 34 20 34S30 66 39 66S45 50 50 50' fill='none' stroke={I} strokeWidth={3.4} />
+    <path d='M50 8V92' stroke={I} strokeWidth={1.4} strokeDasharray='4 3' />
+    <path d='M50 50H60V38H70V58H80V26H90V44H100' fill='none' stroke={A} strokeWidth={3.4} strokeLinejoin='miter' />
+    <rect x={45} y={45} width={10} height={10} fill={A} />
+  </>
+)
+
 export const COVERS: Record<string, Cover> = {
+  'compilation-boundary-of-intelligence': { palette: P.sky, layout: 'bleed', art: compiled },
   'beyond-the-heartbeat': { palette: P.lilac, layout: 'bleed', art: oneThrough },
   'in-silica': { palette: P.mint, layout: 'framed', art: inheritedBeat },
   'my-sokoban-model-repeats-itself': { palette: P.forest, layout: 'framed', art: repeatingRooms },

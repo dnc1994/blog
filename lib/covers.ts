@@ -21,6 +21,7 @@ export const LINES: Record<string, string[]> = {
   'liqi-interview': ['利器访谈：', '创造者和', '他们的工具'],
   'gradapply-diy': ['DIY 留学申请', '全攻略'],
   'david-perell-writing-online': ['David Perell', '关于在线写作', '的建议'],
+  'compilation-boundary-of-intelligence': ['智能的编译边界：', '当神经网络', '遇上离散搜索'],
   'freedom-of-95': ['The Freedom', 'of 95%'],
 }
 
