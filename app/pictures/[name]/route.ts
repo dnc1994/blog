@@ -2,7 +2,7 @@ import { coverFor } from '@/components/book-cover'
 import { byteDefsMarkup } from '@/components/byte-ground'
 import { pileDrawing } from '@/components/friends-pile'
 import { STAGE_BOOKS_BOX, STAGE_BOX, STAGE_GROUND, stageDrawing } from '@/components/home-stage'
-import { GROUND_BOX, GROUND_PHONE_BOX, headerGround } from '@/components/page-header'
+import { GROUND_BOX, headerGround } from '@/components/page-header'
 import { SHELF_BOOKS_BOX, SHELF_BOX, SHELF_GROUND, SHELF_PARTS, shelfDrawing } from '@/components/shelf'
 import { pinnedPosts } from '@/app/featured'
 import { getCovers } from '@/lib/covers'
@@ -93,32 +93,16 @@ async function shelf(theme: Theme, size: Size) {
   return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
 
-async function ground(theme: Theme, size: Size) {
-  const raster = await renderPictureRaw(await headerGround(), {
-    box: GROUND_BOX,
-    theme,
-    pixels: 2880,
-    cache: true,
-  })
-  if (size === '.webp') return encodePicture(raster, { format: 'webp', quality: 50 })
-  const scale = raster.width / GROUND_BOX.width
-  return encodePicture(raster, {
-    format: SIZES[size].format,
-    quality: 40,
-    extract: {
-      left: Math.round((GROUND_PHONE_BOX.x - GROUND_BOX.x) * scale),
-      top: 0,
-      width: Math.round(GROUND_PHONE_BOX.width * scale),
-      height: raster.height,
-    },
-  })
+async function ground(theme: Theme) {
+  return renderPicture(await headerGround(), { box: GROUND_BOX, theme, pixels: 2880, quality: 50 })
 }
 
-for (const [name, draw] of Object.entries({ home, shelf, ground }))
+for (const [name, draw] of Object.entries({ home, shelf }))
   for (const theme of ['night', 'day'] as const)
     for (const size of Object.keys(SIZES) as Size[]) PICTURES[`${name}-${theme}${size}`] = () => draw(theme, size)
 
 for (const theme of ['night', 'day'] as const) {
+  PICTURES[`ground-${theme}.webp`] = () => ground(theme)
   PICTURES[`home-${theme}-books.avif`] = async () => encodePicture(await homeBooks(theme), { format: 'avif', quality: 40 })
   for (const part of ['books', 'rest'] as const) PICTURES[`shelf-${theme}-${part}.avif`] = () => shelfPart(theme, part)
 }

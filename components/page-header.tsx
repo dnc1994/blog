@@ -8,10 +8,8 @@ import Navbar from './navbar'
 const ROWS = 30
 
 export const GROUND_BOX = { x: 0, y: 0, width: 1440, height: ROWS * 11 }
-/** The part phones see: the middle, enlarged. */
-export const GROUND_PHONE_BOX = { ...GROUND_BOX, x: 360, width: 720 }
 
-/** The bytes behind the title. */
+/** The bytes behind the title. Phones go without. */
 export const headerGround = async () =>
   `<defs>${await byteDefsMarkup({ rows: ROWS })}${poolGradient('pool', 760, 240, 900, false)}</defs>${groundMarkup('pool')}`
 
@@ -33,7 +31,7 @@ export async function PageHeader({
   stage?: ReactNode
 }) {
   const live = await groundLive()
-  const picture = headerPicture('ground', live)
+  const picture = headerPicture('ground', live, { phones: false })
   return (
     <header className='hero'>
       {!stage && (
