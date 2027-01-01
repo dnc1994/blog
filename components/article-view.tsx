@@ -76,7 +76,7 @@ export function ArticleView({
         <Navbar />
         <div className='spread-art'>
           <picture>
-            <source media='(max-width: 719px)' srcSet={articleArtSrc(coverSlug, '-small')} />
+            <source media='(max-width: 719px)' srcSet={articleArtSrc(coverSlug, '-phone')} />
             <img src={articleArtSrc(coverSlug)} width={ART_BOX.width} height={ART_BOX.height} alt='' fetchPriority='high' decoding='async' draggable={false} />
           </picture>
         </div>

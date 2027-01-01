@@ -424,6 +424,22 @@ export function encodePicture(raster: Raster, { format = 'webp', quality = 74, r
   return encodePipeline(pipeline, format, quality)
 }
 
+/**
+ * What a phone shows until the sharp books arrive, and what lies behind them:
+ * the picture with its books blurred, so that hardly any of its size goes to
+ * them. `books` are the books alone, ending where the picture ends.
+ */
+export async function encodeBackdrop(raster: Raster, books: Raster, { pixels, quality }: { pixels: number; quality: number }): Promise<Buffer> {
+  const from = ({ data, width, height, channels }: Raster) => sharp(data, { raw: { width, height, channels } })
+  const picture = await from(raster).removeAlpha().resize(pixels).raw().toBuffer({ resolveWithObject: true })
+  const size = { width: pixels, height: Math.round((pixels * books.height) / books.width) }
+  const top = picture.info.height - size.height
+  const shape = await from(books).extractChannel(3).resize({ ...size, fit: 'fill' }).raw().toBuffer()
+  const whole = { raw: { width: pixels, height: picture.info.height, channels: 3 as const } }
+  const blurred = await sharp(picture.data, whole).extract({ left: 0, top, ...size }).blur(5).joinChannel(shape, { raw: { ...size, channels: 1 } }).png({ compressionLevel: 1 }).toBuffer()
+  return sharp(picture.data, whole).composite([{ input: blurred, left: 0, top }]).avif({ quality, effort: 2 }).toBuffer()
+}
+
 /** Draws SVG markup as an image `pixels` wide. `art` holds the covers' artwork by slug. */
 export async function renderPicture(
   markup: string,

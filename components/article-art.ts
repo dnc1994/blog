@@ -14,8 +14,8 @@ const BYTE_START_ROW = 40
 
 export const ART_BOX = { x: 0, y: 0, width: 720, height: 612 }
 
-/** Image widths by file suffix; phones show the art about 390 points wide. */
-export const ART_SIZES = { '': 1440, '-small': 780 }
+/** Image widths by file suffix; phones show the art up to 430 points wide, with 3 pixels to a point. */
+export const ART_SIZES = { '': 1440, '-phone': 1290 }
 
 export const articleArtSrc = (slug: string, size: keyof typeof ART_SIZES = '') => `/pictures/posts/${slug}${size}.webp`
 

@@ -1,12 +1,12 @@
 import { coverFor } from '@/components/book-cover'
 import { byteDefsMarkup } from '@/components/byte-ground'
 import { pileDrawing } from '@/components/friends-pile'
-import { STAGE_BOX, STAGE_GROUND, stageDrawing } from '@/components/home-stage'
+import { STAGE_BOOKS_BOX, STAGE_BOX, STAGE_GROUND, stageDrawing } from '@/components/home-stage'
 import { GROUND_BOX, GROUND_PHONE_BOX, headerGround } from '@/components/page-header'
-import { SHELF_BOX, SHELF_GROUND, shelfDrawing } from '@/components/shelf'
+import { SHELF_BOOKS_BOX, SHELF_BOX, SHELF_GROUND, SHELF_PARTS, shelfDrawing } from '@/components/shelf'
 import { pinnedPosts } from '@/app/featured'
 import { getCovers } from '@/lib/covers'
-import { encodePicture, renderPicture, renderPictureRaw } from '@/lib/picture'
+import { encodeBackdrop, encodePicture, renderPicture, renderPictureRaw } from '@/lib/picture'
 
 /** Header drawings as images for touch devices, made during the build. */
 export const dynamic = 'force-static'
@@ -23,17 +23,51 @@ type Theme = 'night' | 'day'
 type Size = keyof typeof SIZES
 
 const PICTURES: Record<string, () => Promise<Buffer>> = {
-  'friends.webp': async () => {
-    const { markup, box } = await pileDrawing()
-    return renderPicture(markup, { box, theme: 'night', pixels: 1200, background: '#24837B' })
-  },
+  'friends.webp': () => friends('webp', 74),
+  'friends.avif': () => friends('avif', 45),
 }
 
-async function home(theme: Theme, size: Size) {
+async function friends(format: 'webp' | 'avif', quality: number) {
+  const { markup, box } = await pileDrawing()
+  return renderPicture(markup, { box, theme: 'night', pixels: 1200, background: '#24837B', format, quality })
+}
+
+async function homeDrawing(theme: Theme) {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const pinned = pinnedPosts(await getCovers())
-  const { markup } = await stageDrawing(pinned, theme === 'night' ? 'table' : 'rows')
   const art = Object.fromEntries(pinned.map((p) => [p.slug, renderToStaticMarkup(coverFor(p.slug, p.title).art)]))
+  return { ...(await stageDrawing(pinned, theme === 'night' ? 'table' : 'rows')), art }
+}
+
+/**
+ * The books without the bytes, for phones. The bytes take most of a picture's
+ * size, so a picture with both has to be small and squeezed hard, which blurred
+ * the covers. Apart, the books can be sharp and the bytes behind them small.
+ */
+async function homeBooks(theme: Theme) {
+  const { books, art } = await homeDrawing(theme)
+  // The open book is cut into strips. Each has to be drawn whole before it is clipped, or its edges show as hairlines.
+  const whole = books.replace(/<g clip-path="[^"]*">/g, (g) => g.replace('>', ' opacity=".999">'))
+  return renderPictureRaw(whole, { box: STAGE_BOOKS_BOX, theme, art, pixels: 2880, background: 'none', cache: true })
+}
+
+async function shelfBooks(theme: Theme) {
+  const { books } = shelfDrawing(await getCovers())
+  return renderPictureRaw(books, { box: SHELF_BOOKS_BOX, theme, pixels: 2880, background: 'none', cache: true })
+}
+
+async function shelfPart(theme: Theme, part: keyof typeof SHELF_PARTS) {
+  const raster = await shelfBooks(theme)
+  const scale = raster.width / SHELF_BOOKS_BOX.width
+  const { x, width } = SHELF_PARTS[part]
+  return encodePicture(raster, { format: 'avif', quality: 36, extract: { left: x * scale, top: 0, width: width * scale, height: raster.height } })
+}
+
+/** The picture behind the sharp books. */
+const BACKDROP = { pixels: 1600, quality: 27 }
+
+async function home(theme: Theme, size: Size) {
+  const { markup, art } = await homeDrawing(theme)
   const raster = await renderPictureRaw(`<defs>${await byteDefsMarkup(STAGE_GROUND)}</defs>${markup}`, {
     box: STAGE_BOX,
     theme,
@@ -41,6 +75,7 @@ async function home(theme: Theme, size: Size) {
     pixels: SIZES['.webp'].pixels,
     cache: true,
   })
+  if (size === '-small.avif') return encodeBackdrop(raster, await homeBooks(theme), BACKDROP)
   const { pixels, quality, format } = SIZES[size]
   return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
@@ -53,6 +88,7 @@ async function shelf(theme: Theme, size: Size) {
     pixels: SIZES['.webp'].pixels,
     cache: true,
   })
+  if (size === '-small.avif') return encodeBackdrop(raster, await shelfBooks(theme), BACKDROP)
   const { pixels, quality, format } = SIZES[size]
   return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
@@ -81,6 +117,11 @@ async function ground(theme: Theme, size: Size) {
 for (const [name, draw] of Object.entries({ home, shelf, ground }))
   for (const theme of ['night', 'day'] as const)
     for (const size of Object.keys(SIZES) as Size[]) PICTURES[`${name}-${theme}${size}`] = () => draw(theme, size)
+
+for (const theme of ['night', 'day'] as const) {
+  PICTURES[`home-${theme}-books.avif`] = async () => encodePicture(await homeBooks(theme), { format: 'avif', quality: 40 })
+  for (const part of ['books', 'rest'] as const) PICTURES[`shelf-${theme}-${part}.avif`] = () => shelfPart(theme, part)
+}
 
 export const generateStaticParams = () => Object.keys(PICTURES).map((name) => ({ name }))
 
