@@ -57,7 +57,7 @@ Keep text at 4.5:1 or better.
 - **Dive**: always dark. Books are the brightest thing; everything else is near-black with one faint teal line, and grain, glow and fringing stay behind the books. Years and shelf names in title type, one hint that goes away. Its sound is a place (hull, paper, murmuring), with one chord at the end; nothing answers a hover.
 - **Everything else**: `components/plain-page.tsx`.
 
-Never put gradient-filled SVG text on a page phones see: iPhones paint each piece of it through its own off-screen image. Bytes on touch devices are build-time images (`app/pictures`), including the ground behind plain page titles.
+Never put gradient-filled SVG text on a page phones see: iPhones paint each piece of it through its own off-screen image. Bytes on tablets are build-time images (`app/pictures`), including the ground behind plain page titles. On phones they are plain text in one colour, lit by a small see-through picture laid over them.
 
 All sections share one heading (`section-head.tsx`): big title left, link right.
 

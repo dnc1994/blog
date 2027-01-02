@@ -424,20 +424,52 @@ export function encodePicture(raster: Raster, { format = 'webp', quality = 74, r
   return encodePipeline(pipeline, format, quality)
 }
 
+/** The colour of the bytes phones draw as text. Keep in step with `.phone-bytes` in app/theme.css. */
+const BYTES: Record<Theme, [number, number, number]> = { night: [0x3a, 0xa9, 0x9f], day: [0x2b, 0x15, 0x00] }
+
 /**
- * What a phone shows until the sharp books arrive, and what lies behind them:
- * the picture with its books blurred, so that hardly any of its size goes to
- * them. `books` are the books alone, ending where the picture ends.
+ * The light on the bytes, as a see-through picture to lay over them. Phones
+ * draw the bytes as text in one colour, so that they're sharp; this turns them
+ * into the drawing's colours. It is smooth, so a small image will do.
+ *
+ * Drawing `ground` once with every byte solid and once with none gives the two
+ * colours each spot should show, and from them its tint and how much it hides.
+ * `books`, which end where the picture ends, are in it as a blur, to show until
+ * the sharp ones arrive.
  */
-export async function encodeBackdrop(raster: Raster, books: Raster, { pixels, quality }: { pixels: number; quality: number }): Promise<Buffer> {
-  const from = ({ data, width, height, channels }: Raster) => sharp(data, { raw: { width, height, channels } })
-  const picture = await from(raster).removeAlpha().resize(pixels).raw().toBuffer({ resolveWithObject: true })
-  const size = { width: pixels, height: Math.round((pixels * books.height) / books.width) }
-  const top = picture.info.height - size.height
-  const shape = await from(books).extractChannel(3).resize({ ...size, fit: 'fill' }).raw().toBuffer()
-  const whole = { raw: { width: pixels, height: picture.info.height, channels: 3 as const } }
-  const blurred = await sharp(picture.data, whole).extract({ left: 0, top, ...size }).blur(5).joinChannel(shape, { raw: { ...size, channels: 1 } }).png({ compressionLevel: 1 }).toBuffer()
-  return sharp(picture.data, whole).composite([{ input: blurred, left: 0, top }]).avif({ quality, effort: 2 }).toBuffer()
+export async function renderVeil(ground: string, { box, theme, pixels, books }: { box: ViewBox; theme: Theme; pixels: number; books?: Raster }): Promise<Buffer> {
+  const { x, y, width, height } = box
+  const draw = (bytes: (fill: string) => string) =>
+    renderPictureRaw(
+      ground
+        .replace(/<g id="bytes"[\s\S]*?<\/g>/, '')
+        .replace(/<use href="#bytes"([^>]*)\/>/g, (_, attrs) => bytes(attrs)),
+      { box, theme, pixels }
+    )
+  const solid = await draw((attrs) => `<rect x="${x}" y="${y}" width="${width}" height="${height}"${attrs}/>`)
+  const empty = await draw(() => '')
+  const text = BYTES[theme]
+  const page = [1, 3, 5].map((i) => parseInt(PAGE[theme]['--hero'].slice(i, i + 2), 16))
+  const range = text.map((t, i) => t - page[i])
+  // The channel where bytes and page differ most
+  const main = range.reduce((best, r, i) => (Math.abs(r) > Math.abs(range[best]) ? i : best), 0)
+  const size = { width: solid.width, height: solid.height }
+  const veil = Buffer.alloc(size.width * size.height * 4)
+  for (let p = 0; p < size.width * size.height; p++) {
+    const at = (r: Raster, c: number) => r.data[p * r.channels + c]
+    const shown = Math.max(0, Math.min(0.98, (at(solid, main) - at(empty, main)) / range[main]))
+    for (let c = 0; c < 3; c++) veil[p * 4 + c] = Math.max(0, Math.min(255, Math.round((at(solid, c) - text[c] * shown) / (1 - shown))))
+    veil[p * 4 + 3] = Math.round(255 * (1 - shown))
+  }
+  let picture = sharp(veil, { raw: { ...size, channels: 4 } })
+  if (books) {
+    const small = { width: pixels, height: Math.round((pixels * books.height) / books.width) }
+    const blurred = await sharp(books.data, { raw: { width: books.width, height: books.height, channels: 4 } }).resize({ ...small, fit: 'fill' }).blur(2).raw().toBuffer()
+    // Keep the blur inside the books' edges, or it glows around the sharp ones
+    for (let i = 3; i < blurred.length; i += 4) blurred[i] = Math.max(0, 2 * blurred[i] - 255)
+    picture = picture.composite([{ input: blurred, raw: { ...small, channels: 4 }, left: 0, top: size.height - small.height }])
+  }
+  return picture.avif({ quality: 50, effort: 4 }).toBuffer()
 }
 
 /** Draws SVG markup as an image `pixels` wide. `art` holds the covers' artwork by slug. */

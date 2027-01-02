@@ -33,8 +33,8 @@ export const SHELF_PARTS = { books: { x: 0, width: 580 }, rest: { x: 560, width:
 
 const f1 = (n: number) => String(Math.round(n * 10) / 10)
 
-/** The shelf as SVG markup, its spines alone, and where they are. */
-export function shelfDrawing(posts: PostCover[]): { markup: string; books: string; spots: Spot[] } {
+/** The shelf as SVG markup, its spines and its bytes alone, and where they are. */
+export function shelfDrawing(posts: PostCover[]): { markup: string; books: string; ground: string; spots: Spot[] } {
   const spots: Spot[] = []
   // The longest post is nearly 100 times the shortest, so cap what width can show.
   const length = (p: PostCover) => Math.min(p.words, 7000)
@@ -104,12 +104,12 @@ export function shelfDrawing(posts: PostCover[]): { markup: string; books: strin
     '<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
     `<mask id="under"><rect x="${LEFT}" y="${BASE}" width="1400" height="84" fill="url(#fade)"/></mask>`
   const books = `<g class="years" fill="currentColor">${years}</g>${spines}`
+  const ground = `<defs>${defs}</defs>${groundMarkup('pool')}<g class="day" mask="url(#under)"><use href="#bytes" fill="#2b1500"/></g>`
   const markup =
-    `<defs>${defs}</defs>${groundMarkup('pool')}` +
-    '<g class="day" mask="url(#under)"><use href="#bytes" fill="#2b1500"/></g>' +
+    ground +
     books +
     undecodedMarkup('jag', TOP, BASE - TOP)
-  return { markup, books: `<defs>${defs}</defs>${books}`, spots }
+  return { markup, books: `<defs>${defs}</defs>${books}`, ground, spots }
 }
 
 const VIEW = `0 ${TOP} 1440 ${HEIGHT}`
@@ -126,7 +126,7 @@ export async function Shelf({ posts }: { posts: PostCover[] }) {
     <SoftLinks className='shelf'>
       <LiveDrawing src={versioned('/pictures/live/shelf.txt', live)} viewBox={VIEW} />
       <LoadEarly picture={picture} />
-      <FlatPicture picture={picture} box={SHELF_BOX} spots={shelfDrawing(posts).spots} label={LABEL} />
+      <FlatPicture picture={picture} box={SHELF_BOX} spots={shelfDrawing(posts).spots} label={LABEL} bytes />
     </SoftLinks>
   )
 }

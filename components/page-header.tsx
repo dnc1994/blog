@@ -4,6 +4,7 @@ import { byteDefsMarkup, groundMarkup, poolGradient } from './byte-ground'
 import { headerPicture, LoadEarly, pictureVars } from './header-picture'
 import { LiveDrawing } from './live-drawing'
 import Navbar from './navbar'
+import { PhoneBytes } from './phone-bytes'
 
 const ROWS = 30
 
@@ -40,7 +41,9 @@ export async function PageHeader({
         <>
           <LiveDrawing src={versioned('/pictures/live/ground.txt', live)} viewBox={GROUND_VIEW} className='hero-ground' />
           <LoadEarly picture={picture} />
-          <div aria-hidden='true' className='flat-ground' style={pictureVars(picture)} />
+          <div aria-hidden='true' className='flat-ground' style={pictureVars(picture)}>
+            <PhoneBytes />
+          </div>
         </>
       )}
       <Navbar />

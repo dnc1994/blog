@@ -6,7 +6,7 @@ import { GROUND_BOX, GROUND_PHONE_BOX, headerGround } from '@/components/page-he
 import { SHELF_BOOKS_BOX, SHELF_BOX, SHELF_GROUND, SHELF_PARTS, shelfDrawing } from '@/components/shelf'
 import { pinnedPosts } from '@/app/featured'
 import { getCovers } from '@/lib/covers'
-import { encodeBackdrop, encodePicture, renderPicture, renderPictureRaw } from '@/lib/picture'
+import { encodePicture, renderPicture, renderPictureRaw, renderVeil } from '@/lib/picture'
 
 /** Header drawings as images for touch devices, made during the build. */
 export const dynamic = 'force-static'
@@ -16,7 +16,6 @@ export const dynamicParams = false
 const SIZES = {
   '.webp': { pixels: 2160, quality: 74, format: 'webp' },
   '-small.webp': { pixels: 1880, quality: 50, format: 'webp' },
-  '-small.avif': { pixels: 1880, quality: 27, format: 'avif' },
 } as const
 
 type Theme = 'night' | 'day'
@@ -40,9 +39,8 @@ async function homeDrawing(theme: Theme) {
 }
 
 /**
- * The books without the bytes, for phones. The bytes take most of a picture's
- * size, so a picture with both has to be small and squeezed hard, which blurred
- * the covers. Apart, the books can be sharp and the bytes behind them small.
+ * The books without the bytes, for phones. Bytes make a picture large: with
+ * them in it, either they or the covers ended up blurred.
  */
 async function homeBooks(theme: Theme) {
   const { books, art } = await homeDrawing(theme)
@@ -63,8 +61,12 @@ async function shelfPart(theme: Theme, part: keyof typeof SHELF_PARTS) {
   return encodePicture(raster, { format: 'avif', quality: 36, extract: { left: x * scale, top: 0, width: width * scale, height: raster.height } })
 }
 
-/** The picture behind the sharp books. */
-const BACKDROP = { pixels: 1600, quality: 27 }
+/** The light on a phone's bytes, with the books blurred into it. */
+const VEILS: Record<string, (theme: Theme) => Promise<Buffer>> = {
+  home: async (theme) => renderVeil((await homeDrawing(theme)).ground, { box: STAGE_BOX, theme, pixels: 480, books: await homeBooks(theme) }),
+  shelf: async (theme) => renderVeil(shelfDrawing(await getCovers()).ground, { box: SHELF_BOX, theme, pixels: 480, books: await shelfBooks(theme) }),
+  ground: async (theme) => renderVeil(await headerGround(), { box: GROUND_PHONE_BOX, theme, pixels: 240 }),
+}
 
 async function home(theme: Theme, size: Size) {
   const { markup, art } = await homeDrawing(theme)
@@ -75,7 +77,6 @@ async function home(theme: Theme, size: Size) {
     pixels: SIZES['.webp'].pixels,
     cache: true,
   })
-  if (size === '-small.avif') return encodeBackdrop(raster, await homeBooks(theme), BACKDROP)
   const { pixels, quality, format } = SIZES[size]
   return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
@@ -88,7 +89,6 @@ async function shelf(theme: Theme, size: Size) {
     pixels: SIZES['.webp'].pixels,
     cache: true,
   })
-  if (size === '-small.avif') return encodeBackdrop(raster, await shelfBooks(theme), BACKDROP)
   const { pixels, quality, format } = SIZES[size]
   return encodePicture(raster, { format, quality, resize: pixels === raster.width ? undefined : pixels })
 }
@@ -119,6 +119,7 @@ for (const [name, draw] of Object.entries({ home, shelf, ground }))
     for (const size of Object.keys(SIZES) as Size[]) PICTURES[`${name}-${theme}${size}`] = () => draw(theme, size)
 
 for (const theme of ['night', 'day'] as const) {
+  for (const [name, draw] of Object.entries(VEILS)) PICTURES[`${name}-${theme}-veil.avif`] = () => draw(theme)
   PICTURES[`home-${theme}-books.avif`] = async () => encodePicture(await homeBooks(theme), { format: 'avif', quality: 40 })
   for (const part of ['books', 'rest'] as const) PICTURES[`shelf-${theme}-${part}.avif`] = () => shelfPart(theme, part)
 }

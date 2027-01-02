@@ -1,4 +1,5 @@
 import { pinnedPosts } from '@/app/featured'
+import { byteText } from '@/components/byte-ground'
 import { coverArtMarkup } from '@/components/cover-art-defs'
 import { pileLive } from '@/components/friends-pile'
 import { stageLive } from '@/components/home-stage'
@@ -16,6 +17,7 @@ const DRAWINGS: Record<string, () => Promise<string>> = {
   'covers.txt': async () => coverArtMarkup(await getCovers()),
   'friends.txt': pileLive,
   'ground.txt': groundLive,
+  'bytes.txt': byteText,
 }
 
 export const generateStaticParams = () => Object.keys(DRAWINGS).map((name) => ({ name }))

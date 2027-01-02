@@ -140,19 +140,40 @@ html.theme-light .flat { background-image: var(--day, var(--night)); }
 .flat a { position: absolute; }
 .flat-ground { position: absolute; inset: 0; display: none; background: var(--night) 50% 0 / cover; }
 html.theme-light .flat-ground { background-image: var(--day); }
+/* A byte is 18 units wide and a row 11 high, like CELL_W and CELL_H in lib/bytes.ts. --k is a unit. */
+.phone-bytes {
+  --k: 0.85px;
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #3AA99F;
+  font: 800 calc(11.4 * var(--k)) / calc(11 * var(--k)) var(--font-mono);
+  letter-spacing: -0.0733em;
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+}
+html.theme-light .phone-bytes { color: #2B1500; }
+.stage .phone-bytes { --k: calc(240vw / 1440); }
+.shelf .phone-bytes { --k: calc(1180px / 1440); }
 @media (max-width: 719px) {
   .flat, .flat-ground { background-image: var(--night-small, var(--night)); }
   html.theme-light :is(.flat, .flat-ground) { background-image: var(--day-small, var(--night)); }
   /* Same test as in header-picture.tsx */
   @supports (background-image: image-set(url("a") type("image/avif"))) {
-    .flat, .flat-ground { background-image: var(--night-avif); }
-    html.theme-light :is(.flat, .flat-ground) { background-image: var(--day-avif, var(--night-avif)); }
-    /* The books, sharp, over a picture that has them blurred and shows first. Both end at the same edge. */
-    .stage .flat { background: var(--night-books) 0 100% / 100% auto no-repeat, var(--night-avif) 0 0 / 100% 100%; }
-    html.theme-light .stage .flat { background-image: var(--day-books), var(--day-avif); }
-    /* On /posts in two parts that overlap a little (SHELF_PARTS in shelf.tsx), so the part on screen comes sooner */
-    .shelf .flat { background: var(--night-books) 0 100% / 40.278% auto no-repeat, var(--night-rest) 100% 100% / 61.111% auto no-repeat, var(--night-avif) 0 0 / 100% 100%; }
-    html.theme-light .shelf .flat { background-image: var(--day-books), var(--day-rest), var(--day-avif); }
+    .pile .flat, html.theme-light .pile .flat { background-image: var(--night-avif); }
+    /* In layers: the bytes as text, then the light on them with the books blurred into it, then the books. */
+    :is(.stage, .shelf) .flat, .flat-ground, html.theme-light :is(.stage .flat, .shelf .flat, .flat-ground) { background: none; }
+    :is(.stage, .shelf) .flat::after, .flat-ground::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+    .phone-bytes { display: block; }
+    .stage .flat::after { background: var(--night-books) 0 100% / 100% auto no-repeat, var(--night-veil) 0 0 / 100% 100%; }
+    html.theme-light .stage .flat::after { background-image: var(--day-books), var(--day-veil); }
+    /* The shelf's books are in two parts that overlap a little (SHELF_PARTS in shelf.tsx), so the part on screen comes sooner */
+    .shelf .flat::after { background: var(--night-books) 0 100% / 40.278% auto no-repeat, var(--night-rest) 100% 100% / 61.111% auto no-repeat, var(--night-veil) 0 0 / 100% 100%; }
+    html.theme-light .shelf .flat::after { background-image: var(--day-books), var(--day-rest), var(--day-veil); }
+    .flat-ground::after { background: var(--night-veil) 0 0 / 100% 100%; }
+    html.theme-light .flat-ground::after { background-image: var(--day-veil); }
   }
 }
 @media (pointer: coarse) {

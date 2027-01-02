@@ -83,8 +83,8 @@ function spread(id: string, p: PostCover) {
   )
 }
 
-/** The header as SVG markup, its books alone, and where they are. It draws `#bytes` and the covers' artwork by reference. */
-export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement): Promise<{ markup: string; books: string; spots: Spot[] }> {
+/** The header as SVG markup, its books and its bytes alone, and where they are. It draws `#bytes` and the covers' artwork by reference. */
+export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement): Promise<{ markup: string; books: string; ground: string; spots: Spot[] }> {
   const id = arrangement[0]
   const scene = new Scene(id, 26, 418)
   arrange(scene, pinned, arrangement)
@@ -119,12 +119,14 @@ export async function stageDrawing(pinned: PostCover[], arrangement: Arrangement
     const target = b.book ?? open
     return target ? [{ href: target.href, title: target.title, outline: scene.outline(b) }] : []
   })
-  const markup =
+  const ground =
     `<defs>${defs}</defs>${groundMarkup(`${id}pool`)}` +
-    (day ? `<g mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` : shadow) +
+    (day ? `<g mask="url(#${id}shadow)"><use href="#bytes" fill="#2b1500"/></g>` : shadow)
+  const markup =
+    ground +
     books +
     (day ? '' : undecodedMarkup(`${id}jag`, y, HEIGHT - y))
-  return { markup, books: `<defs>${defs}</defs>${books}`, spots }
+  return { markup, books: `<defs>${defs}</defs>${books}`, ground, spots }
 }
 
 const LABEL = 'Pinned posts, as books'
@@ -147,10 +149,10 @@ export async function HomeStage({ pinned }: { pinned: PostCover[] }) {
       <LiveDrawing src={versioned('/pictures/live/home.txt', live)} viewBox={`0 0 1440 ${HEIGHT}`} />
       <LoadEarly picture={picture} />
       <div className='night-only'>
-        <FlatPicture picture={picture} box={STAGE_BOX} spots={night} label={LABEL} />
+        <FlatPicture picture={picture} box={STAGE_BOX} spots={night} label={LABEL} bytes />
       </div>
       <div className='day-only'>
-        <FlatPicture picture={picture} box={STAGE_BOX} spots={day} label={LABEL} />
+        <FlatPicture picture={picture} box={STAGE_BOX} spots={day} label={LABEL} bytes />
       </div>
     </SoftLinks>
   )

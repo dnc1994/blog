@@ -1,4 +1,4 @@
-import { byteField } from '@/lib/bytes'
+import { byteField, byteLines } from '@/lib/bytes'
 import { getDedupedArticlesFromSection } from '@/lib/articles'
 
 /** Column and row counts that cover a 1440-unit-wide header. */
@@ -14,6 +14,9 @@ export async function groundTitles(): Promise<string[]> {
 export async function byteDefsMarkup({ rows, y = 0, fromRow = 0 }: { rows: number; y?: number; fromRow?: number }): Promise<string> {
   return `<g id="bytes" class="bytes">${byteField(await groundTitles(), { y, cols: COLS, rows, fromRow })}</g>`
 }
+
+/** The same bytes as text, for phones (phone-bytes.tsx): enough rows for the tallest header, and some spare because Safari rounds their height down. */
+export const byteText = async () => byteLines(await groundTitles(), COLS, 110)
 
 /** Teal light falling on the bytes at night, centred on (cx, cy). */
 export const poolGradient = (id: string, cx: number, cy: number, r: number, bright: boolean) =>

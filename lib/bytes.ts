@@ -34,6 +34,12 @@ export function byteField(
   return out
 }
 
+/** The same rows as plain text, one line each. */
+export function byteLines(titles: string[], cols: number, rows: number): string {
+  const bytes = toHex(titles.join(' '), Infinity).split(' ')
+  return Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => bytes[(r * cols + c) % bytes.length]).join(' ')).join('\n')
+}
+
 /** A path covering whole cells, each included with probability `p(x, y)`. */
 export function bytePatch(
   { x = 0, y = 0, cols, rows }: { x?: number; y?: number; cols: number; rows: number },
